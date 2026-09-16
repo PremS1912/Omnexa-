@@ -33,6 +33,8 @@ class GatewayRequest(BaseModel):
 
 
 class GatewayResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     content: str = ''
     model: str = ''
     finish_reason: str = ''

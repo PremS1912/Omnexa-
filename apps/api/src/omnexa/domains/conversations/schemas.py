@@ -54,7 +54,7 @@ class MessageCreate(BaseModel):
 
 
 class MessageResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
     id: UUID
     conversation_id: UUID
@@ -66,7 +66,7 @@ class MessageResponse(BaseModel):
     usage_total_tokens: int | None = None
     model: str | None = None
     provider: str | None = None
-    metadata: dict[str, Any] | None = None
+    metadata: dict[str, Any] | None = Field(default=None, alias='metadata_json')
     created_at: datetime
     updated_at: datetime
 

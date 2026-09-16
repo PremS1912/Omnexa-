@@ -6,28 +6,28 @@ from typing import Any
 from omnexa.domains.ai_gateway.exceptions import (
     GatewayNotImplemented,
     GatewayRetryExhausted,
-    ProviderAuthError,
     ProviderBusy,
-    ProviderContentFiltered,
-    ProviderRateLimited,
     ProviderTimeout,
 )
 from omnexa.domains.ai_gateway.protocol import (
     BaseProviderAdapter,
     ChatCompletionRequest,
     ChatCompletionResponse,
-    CompletionChunk,
     GatewayErrorMapping,
-    TestProviderAdapter,
 )
 from omnexa.domains.ai_gateway.schemas import GatewayConfig
+from omnexa.domains.models.exceptions import (
+    ModelDisabled,
+    ModelNotRegistered,
+)
 
 
 class GatewayService:
     """Manages provider adapters and routes requests."""
 
-    def __init__(self) -> None:
+    def __init__(self, registry: Any | None = None) -> None:
         self._adapters: dict[str, BaseProviderAdapter] = {}
+        self._registry = registry
 
     def register(self, adapter: BaseProviderAdapter) -> None:
         self._adapters[adapter.provider_name] = adapter
@@ -47,12 +47,48 @@ class GatewayService:
         except Exception as exc:
             raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
 
-    async def stream(
-        self, provider_name: str, request: ChatCompletionRequest
-    ) -> Any:
+    async def stream(self, provider_name: str, request: ChatCompletionRequest) -> Any:
         adapter = self.get_adapter(provider_name)
         try:
-            return adapter.stream(request)
+            async for chunk in adapter.stream(request):
+                yield chunk
+        except Exception as exc:
+            raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
+
+    async def resolve_and_chat(
+        self, model_id: str, request: ChatCompletionRequest
+    ) -> ChatCompletionResponse:
+        if self._registry is None:
+            raise GatewayNotImplemented(provider='registry')
+        try:
+            model = await self._registry.resolve_by_canonical_id(model_id)
+        except ModelNotRegistered as exc:
+            raise GatewayNotImplemented(provider=model_id) from exc
+        except ModelDisabled as exc:
+            raise GatewayNotImplemented(provider=model_id) from exc
+        provider_name = model.name if hasattr(model, 'name') else None
+        if provider_name is None:
+            provider_name = str(model.provider_id)
+        adapter = self.get_adapter(provider_name)
+        try:
+            return await adapter.chat(request)
+        except Exception as exc:
+            raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
+
+    async def resolve_and_stream(self, model_id: str, request: ChatCompletionRequest) -> Any:
+        if self._registry is None:
+            raise GatewayNotImplemented(provider='registry')
+        try:
+            model = await self._registry.resolve_by_canonical_id(model_id)
+        except (ModelNotRegistered, ModelDisabled) as exc:
+            raise GatewayNotImplemented(provider=model_id) from exc
+        provider_name = model.name if hasattr(model, 'name') else None
+        if provider_name is None:
+            provider_name = str(model.provider_id)
+        adapter = self.get_adapter(provider_name)
+        try:
+            async for chunk in adapter.stream(request):
+                yield chunk
         except Exception as exc:
             raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
 
@@ -71,11 +107,9 @@ class GatewayService:
             except (ProviderTimeout, ProviderBusy) as exc:
                 last_error = exc
                 if attempt < max_retries:
-                    delay = base_delay * (2 ** attempt)
+                    delay = base_delay * (2**attempt)
                     await asyncio.sleep(delay)
-        raise GatewayRetryExhausted(
-            provider=provider_name, attempts=max_retries
-        ) from last_error
+        raise GatewayRetryExhausted(provider=provider_name, attempts=max_retries) from last_error
 
 
 def create_gateway_service_from_config(
@@ -87,11 +121,11 @@ def create_gateway_service_from_config(
         if config.provider == 'test':
             from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
 
-            adapter = TestProviderAdapter()
+            adapter: BaseProviderAdapter = TestProviderAdapter()
             service.register(adapter)
         else:
             from omnexa.domains.ai_gateway.adapters import CloudProviderAdapter
 
-            adapter = CloudProviderAdapter(config.model_config)
+            adapter = CloudProviderAdapter(dict(config.model_config))
             service.register(adapter)
     return service

@@ -67,7 +67,7 @@ class TestGatewayStreaming:
             headers={'Authorization': f'Bearer {token}'},
         )
         assert response.status_code == 200
-        assert response.headers['content-type'] == 'text/event-stream'
+        assert response.headers['content-type'].startswith('text/event-stream')
 
 
 class TestGatewayRetry:

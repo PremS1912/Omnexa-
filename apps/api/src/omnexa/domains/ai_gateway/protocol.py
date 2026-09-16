@@ -1,7 +1,8 @@
 """AI Gateway domain - provider abstraction."""
 
-from typing import Any, AsyncGenerator
 from abc import ABC, abstractmethod
+from collections.abc import AsyncGenerator
+from typing import Any
 
 
 class GatewayError(Exception):
@@ -68,11 +69,13 @@ class CompletionChunk:
         role: str | None = None,
         usage: dict[str, int] | None = None,
         tool_calls: list[dict[str, Any]] | None = None,
+        done: bool = False,
     ) -> None:
         self.content = content
         self.role = role
         self.usage = usage
         self.tool_calls = tool_calls or []
+        self.done = done
 
 
 class ChatCompletionRequest:
@@ -130,12 +133,9 @@ class BaseProviderAdapter(ABC):
         """Send a chat completion request."""
         ...
 
-    @abstractmethod
-    async def stream(
-        self, request: ChatCompletionRequest
-    ) -> AsyncGenerator[CompletionChunk, None]:
+    def stream(self, request: ChatCompletionRequest) -> AsyncGenerator[CompletionChunk, None]:
         """Send a streaming chat completion request."""
-        ...
+        raise NotImplementedError
 
     @abstractmethod
     async def embed(self, texts: list[str], model: str = '') -> list[list[float]]:
@@ -151,9 +151,7 @@ class TestProviderAdapter(BaseProviderAdapter):
     def __init__(self, response_text: str = 'Test response') -> None:
         self.response_text = response_text
 
-    async def chat(
-        self, request: ChatCompletionRequest
-    ) -> ChatCompletionResponse:
+    async def chat(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         return ChatCompletionResponse(
             content=self.response_text,
             model=request.model,
@@ -161,9 +159,7 @@ class TestProviderAdapter(BaseProviderAdapter):
             usage={'prompt_tokens': len(request.messages), 'completion_tokens': 1},
         )
 
-    async def stream(
-        self, request: ChatCompletionRequest
-    ) -> AsyncGenerator[CompletionChunk, None]:
+    async def stream(self, request: ChatCompletionRequest) -> AsyncGenerator[CompletionChunk, None]:
         yield CompletionChunk(content=self.response_text, role='assistant')
         yield CompletionChunk(done=True)
 

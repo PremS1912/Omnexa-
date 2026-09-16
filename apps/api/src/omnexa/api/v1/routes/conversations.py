@@ -28,7 +28,9 @@ from omnexa.domains.conversations.service import (
     ProjectService,
 )
 
-router = APIRouter(tags=['Conversations'])
+projects_router = APIRouter(tags=['Projects'])
+conversations_router = APIRouter(tags=['Conversations'])
+messages_router = APIRouter(tags=['Messages'])
 
 
 class ProjectListResponse(BaseModel):
@@ -53,7 +55,8 @@ class MessageListResponse(BaseModel):
 # Projects
 # ---------------------------------------------------------------------------
 
-@router.post('/projects', status_code=status.HTTP_201_CREATED)
+
+@projects_router.post('', status_code=status.HTTP_201_CREATED)
 async def create_project(
     request: Request,
     body: ProjectCreate,
@@ -69,7 +72,7 @@ async def create_project(
     )
 
 
-@router.get('/projects', response_model=ProjectListResponse)
+@projects_router.get('', response_model=ProjectListResponse)
 async def list_projects(
     request: Request,
     cursor: str | None = Query(None, description='Pagination cursor'),
@@ -95,7 +98,7 @@ async def list_projects(
     )
 
 
-@router.get('/projects/{project_id}')
+@projects_router.get('/{project_id}')
 async def get_project(
     request: Request,
     project_id: uuid.UUID,
@@ -115,7 +118,8 @@ async def get_project(
 # Conversations
 # ---------------------------------------------------------------------------
 
-@router.post('/conversations', status_code=status.HTTP_201_CREATED)
+
+@conversations_router.post('', status_code=status.HTTP_201_CREATED)
 async def create_conversation(
     request: Request,
     body: ConversationCreate,
@@ -131,7 +135,7 @@ async def create_conversation(
     )
 
 
-@router.get('/conversations', response_model=ConversationListResponse)
+@conversations_router.get('', response_model=ConversationListResponse)
 async def list_conversations(
     request: Request,
     cursor: str | None = Query(None, description='Pagination cursor'),
@@ -147,7 +151,7 @@ async def list_conversations(
         organization_id=uuid.UUID(str(org_id)),
         cursor=uuid.UUID(cursor) if cursor else None,
         limit=limit,
-        project_id=uuid.UUID(project_id) if project_id else None,
+        project_id=project_id,
     )
     has_more = len(conversations) > limit
     if has_more:
@@ -159,7 +163,7 @@ async def list_conversations(
     )
 
 
-@router.get('/conversations/{conversation_id}')
+@conversations_router.get('/{conversation_id}')
 async def get_conversation(
     request: Request,
     conversation_id: uuid.UUID,
@@ -170,7 +174,7 @@ async def get_conversation(
     if org_id is None:
         raise HTTPException(status_code=401, detail='Authentication required')
     conversation = await service.get_by_id(conversation_id)
-    if conversation is None:
+    if conversation is None or str(conversation.organization_id) != str(org_id):
         raise HTTPException(status_code=404, detail='Conversation not found')
     return conversation
 
@@ -179,7 +183,8 @@ async def get_conversation(
 # Messages
 # ---------------------------------------------------------------------------
 
-@router.post('/messages', status_code=status.HTTP_201_CREATED)
+
+@messages_router.post('', status_code=status.HTTP_201_CREATED)
 async def create_message(
     request: Request,
     body: MessageCreate,
@@ -195,7 +200,7 @@ async def create_message(
     )
 
 
-@router.get('/messages', response_model=MessageListResponse)
+@messages_router.get('', response_model=MessageListResponse)
 async def list_messages(
     request: Request,
     conversation_id: uuid.UUID | None = Query(None, description='Filter by conversation'),
@@ -209,7 +214,7 @@ async def list_messages(
         raise HTTPException(status_code=401, detail='Authentication required')
     messages = await service.list_by_organization(
         organization_id=uuid.UUID(str(org_id)),
-        conversation_id=uuid.UUID(conversation_id) if conversation_id else None,
+        conversation_id=conversation_id,
         cursor=uuid.UUID(cursor) if cursor else None,
         limit=limit,
     )
@@ -223,7 +228,7 @@ async def list_messages(
     )
 
 
-@router.get('/messages/{message_id}')
+@messages_router.get('/{message_id}')
 async def get_message(
     request: Request,
     message_id: uuid.UUID,
@@ -234,7 +239,7 @@ async def get_message(
     if org_id is None:
         raise HTTPException(status_code=401, detail='Authentication required')
     message = await service.get_by_id(message_id)
-    if message is None:
+    if message is None or str(message.organization_id) != str(org_id):
         raise HTTPException(status_code=404, detail='Message not found')
     return message
 
@@ -243,7 +248,8 @@ async def get_message(
 # SSE Chat Stream (P6)
 # ---------------------------------------------------------------------------
 
-@router.post('/chat/stream')
+
+@conversations_router.post('/chat/stream')
 async def chat_stream(
     request: Request,
     body: MessageCreate,
@@ -254,20 +260,20 @@ async def chat_stream(
     async def event_generator() -> Any:
         try:
             from omnexa.domains.ai_gateway.protocol import (
-                TestProviderAdapter,
                 ChatCompletionRequest,
+                TestProviderAdapter,
             )
 
             adapter = TestProviderAdapter()
             chat_req = ChatCompletionRequest(
                 model='test-model',
-                messages=[{'role': body.role, 'content': body.content}],
+                messages=[{'role': body.role or '', 'content': body.content or ''}],
                 stream=True,
                 timeout=body.metadata.get('timeout', 30) if body.metadata else 30,
             )
             async for chunk in adapter.stream(chat_req):
                 if chunk.done:
-                    yield f'data: {{"event": "done", "done": true}}\n\n'
+                    yield 'data: {"event": "done", "done": true}\n\n'
                 else:
                     yield f'data: {{"event": "delta", "content": {chr(34)}{chunk.content}{chr(34)}}}\n\n'
         except Exception as exc:

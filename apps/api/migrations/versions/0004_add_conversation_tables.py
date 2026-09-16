@@ -13,7 +13,7 @@ def upgrade() -> None:
     op.create_table(
         'projects',
         sa.Column('id', sa.Uuid(), primary_key=True),
-        sa.Column('organization_id', sa.Uuid(), nullable=False, index=True),
+        sa.Column('organization_id', sa.Uuid(), nullable=False),
         sa.Column('name', sa.String(255), nullable=False),
         sa.Column('description', sa.Text(), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
@@ -27,8 +27,8 @@ def upgrade() -> None:
     op.create_table(
         'conversations',
         sa.Column('id', sa.Uuid(), primary_key=True),
-        sa.Column('project_id', sa.Uuid(), nullable=True, index=True),
-        sa.Column('organization_id', sa.Uuid(), nullable=False, index=True),
+        sa.Column('project_id', sa.Uuid(), nullable=True),
+        sa.Column('organization_id', sa.Uuid(), nullable=False),
         sa.Column('title', sa.String(255), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
@@ -45,8 +45,8 @@ def upgrade() -> None:
     op.create_table(
         'messages',
         sa.Column('id', sa.Uuid(), primary_key=True),
-        sa.Column('conversation_id', sa.Uuid(), nullable=False, index=True),
-        sa.Column('organization_id', sa.Uuid(), nullable=False, index=True),
+        sa.Column('conversation_id', sa.Uuid(), nullable=False),
+        sa.Column('organization_id', sa.Uuid(), nullable=False),
         sa.Column('role', sa.String(50), nullable=False),
         sa.Column('content', sa.Text(), nullable=True),
         sa.Column('usage_prompt_tokens', sa.Integer(), nullable=True),

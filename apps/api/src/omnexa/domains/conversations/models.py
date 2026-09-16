@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -54,7 +54,12 @@ class Message(Base):
     __tablename__ = 'messages'
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
-    conversation_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
+    conversation_id = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey('conversations.id', ondelete='CASCADE'),
+        nullable=False,
+        index=True,
+    )
     organization_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
     role = mapped_column(String(50), nullable=False)
     content = mapped_column(Text(), nullable=True)

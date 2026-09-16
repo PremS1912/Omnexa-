@@ -1,19 +1,10 @@
 """Conversation domain services."""
 
-import uuid
-from datetime import UTC, datetime
-from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from omnexa.core.exceptions import DomainError
 from omnexa.domains.conversations.exceptions import (
-    ConversationArchived,
-    ConversationNotFound,
-    MessageNotFound,
-    ProjectNotFound,
     InvalidMessageRole,
 )
 from omnexa.domains.conversations.models import (

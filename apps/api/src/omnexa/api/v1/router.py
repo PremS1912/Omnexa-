@@ -8,20 +8,22 @@ from omnexa.api.v1.routes import (
     conversations,
     health,
     jobs,
+    models,
     organizations,
+    providers,
 )
 
 api_router = APIRouter()
 
 api_router.include_router(auth.router, prefix='/auth', tags=['Auth'])
-api_router.include_router(
-    organizations.router, prefix='/organizations', tags=['Organizations']
-)
+api_router.include_router(organizations.router, prefix='/organizations', tags=['Organizations'])
 api_router.include_router(jobs.router, prefix='/jobs', tags=['Jobs'])
+api_router.include_router(conversations.projects_router, prefix='/projects', tags=['Projects'])
 api_router.include_router(
-    conversations.router, prefix='/conversations', tags=['Conversations']
+    conversations.conversations_router, prefix='/conversations', tags=['Conversations']
 )
-api_router.include_router(
-    ai_gateway.router, prefix='/gateway', tags=['AI Gateway']
-)
+api_router.include_router(conversations.messages_router, prefix='/messages', tags=['Messages'])
+api_router.include_router(ai_gateway.router, prefix='/gateway', tags=['AI Gateway'])
+api_router.include_router(providers.router, prefix='/providers', tags=['Providers'])
+api_router.include_router(models.router, prefix='/models', tags=['Models'])
 api_router.include_router(health.router)
