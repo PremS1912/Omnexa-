@@ -43,7 +43,7 @@ check() {
 # ---------------------------------------------------------------------------
 
 echo ""
-echo "=== OMEXNA Bootstrap — Environment Verification ==="
+echo "=== OMNEXA Bootstrap — Environment Verification ==="
 echo ""
 
 echo "--- Prerequisites ---"

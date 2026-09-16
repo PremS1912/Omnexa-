@@ -1,0 +1,16 @@
+{
+  "name": "@omnexa/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generated TypeScript types from OpenAPI specification",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "generate": "node scripts/generate.js",
+    "check": "node scripts/check-drift.js"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^6.7.0",
+    "typescript": "^5.3.3"
+  }
+}

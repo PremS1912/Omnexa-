@@ -1,0 +1,6 @@
+# Web app specific ignores
+.next
+out
+build
+dist
+*.tsbuildinfo

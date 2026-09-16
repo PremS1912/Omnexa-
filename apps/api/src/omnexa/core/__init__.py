@@ -1,0 +1,1 @@
+"""OMNEXA core package."""

@@ -1,0 +1,445 @@
+openapi: 3.1.0
+info:
+  title: OMNEXA API
+  version: 0.1.0
+  description: AI-powered growth operating system API
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.omnexa.invalid
+    description: Production server
+paths:
+  /healthz:
+    get:
+      summary: Liveness check
+      description: Returns the liveness status of the API. Does not check dependencies.
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Service is not alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /readyz:
+    get:
+      summary: Readiness check
+      description: Returns the readiness status of the API. Checks database and critical dependencies.
+      operationId: getReadiness
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+        '503':
+          description: Service is not ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+  /api/v1/jobs:
+    get:
+      summary: List jobs
+      description: Returns a paginated list of job records.
+      operationId: listJobs
+      tags:
+        - Jobs
+      parameters:
+        - name: cursor
+          in: query
+          description: Pagination cursor
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of items to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: status
+          in: query
+          description: Filter by job status
+          schema:
+            $ref: '#/components/schemas/JobStatus'
+        - name: type
+          in: query
+          description: Filter by job type
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobListResponse'
+        '400':
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    post:
+      summary: Create a job
+      description: Creates a new job and returns its identifier.
+      operationId: createJob
+      tags:
+        - Jobs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobCreateRequest'
+      responses:
+        '202':
+          description: Job accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobCreateResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /api/v1/jobs/{job_id}:
+    get:
+      summary: Get job by ID
+      description: Returns a single job record by its identifier.
+      operationId: getJob
+      tags:
+        - Jobs
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          description: Job identifier
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+            - healthy
+            - degraded
+            - unhealthy
+          description: Overall health status
+        timestamp:
+          type: string
+          format: date-time
+          description: UTC timestamp of the check
+        version:
+          type: string
+          description: Application version
+          nullable: true
+    ReadinessResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+        - checks
+      properties:
+        status:
+          type: string
+          enum:
+            - ready
+            - not_ready
+          description: Overall readiness status
+        timestamp:
+          type: string
+          format: date-time
+          description: UTC timestamp of the check
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessCheck'
+          description: Individual dependency checks
+    ReadinessCheck:
+      type: object
+      required:
+        - name
+        - status
+      properties:
+        name:
+          type: string
+          description: Name of the check
+        status:
+          type: string
+          enum:
+            - pass
+            - fail
+          description: Check result
+        detail:
+          type: string
+          description: Additional detail about the check
+          nullable: true
+    JobStatus:
+      type: string
+      enum:
+        - queued
+        - running
+        - completed
+        - failed
+        - cancelled
+      description: Current job status
+    JobListResponse:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobSummary'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Cursor for the next page
+        has_more:
+          type: boolean
+          description: Whether there are more items
+    JobSummary:
+      type: object
+      required:
+        - id
+        - type
+        - status
+        - created_at
+        - updated_at
+        - progress
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Job identifier
+        type:
+          type: string
+          description: Job type identifier
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+        progress:
+          type: number
+          minimum: 0
+          maximum: 100
+          nullable: true
+          description: Progress percentage (0-100)
+    JobResponse:
+      type: object
+      required:
+        - id
+        - type
+        - status
+        - created_at
+        - updated_at
+        - progress
+        - result
+        - error
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Job identifier
+        type:
+          type: string
+          description: Job type identifier
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+        progress:
+          type: number
+          minimum: 0
+          maximum: 100
+          nullable: true
+          description: Progress percentage (0-100)
+        result:
+          type: object
+          nullable: true
+          description: Job result payload
+        error:
+          type: object
+          nullable: true
+          description: Error details if failed
+    JobCreateRequest:
+      type: object
+      required:
+        - type
+        - payload
+      properties:
+        type:
+          type: string
+          description: Job type identifier
+        payload:
+          type: object
+          description: Job input payload
+        idempotency_key:
+          type: string
+          description: Optional idempotency key
+          nullable: true
+    JobCreateResponse:
+      type: object
+      required:
+        - job_id
+        - status
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          description: Created job identifier
+        status:
+          $ref: '#/components/schemas/JobStatus'
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+        - detail
+        - instance
+        - request_id
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Problem type URI
+        title:
+          type: string
+          description: Human-readable title
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code
+        code:
+          type: string
+          description: Stable machine-readable error code
+        detail:
+          type: string
+          description: Human-readable detail
+        instance:
+          type: string
+          format: uri
+          description: Request instance URI
+        request_id:
+          type: string
+          description: Correlation identifier
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          required:
+            - errors
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required:
+                  - field
+                  - code
+                  - message
+                properties:
+                  field:
+                    type: string
+                    description: Field name
+                  code:
+                    type: string
+                    description: Validation error code
+                  message:
+                    type: string
+                    description: Human-readable message

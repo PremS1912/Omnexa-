@@ -1,0 +1,123 @@
+# Development Docker Compose
+# Run with: docker-compose -f infra/compose/docker-compose.yml up -d
+#
+# This brings up:
+#   - postgres: PostgreSQL 16 with pgvector
+#   - api: FastAPI backend (bind-mounted for hot reload)
+#   - web: Next.js frontend (bind-mounted for hot reload)
+#
+# Migrations are run explicitly: docker-compose -f infra/compose/docker-compose.yml run --rm api-migrate
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: omnexa-postgres
+    environment:
+      POSTGRES_DB: omnexa
+      POSTGRES_USER: omnexa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omnexa -d omnexa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - omnexa-internal
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 256M
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/api/Dockerfile
+      target: builder
+    container_name: omnexa-api
+    environment:
+      APP_ENV: development
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
+      LOG_LEVEL: debug
+    volumes:
+      - ../apps/api:/app:cached
+      - ../packages:/app/packages:cached
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - omnexa-internal
+    command: uvicorn omnexa.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/src
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 256M
+
+  api-migrate:
+    build:
+      context: ..
+      dockerfile: infra/docker/api/Dockerfile
+      target: runner
+    container_name: omnexa-api-migrate
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
+    volumes:
+      - ../apps/api:/app:cached
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - omnexa-internal
+    command: alembic upgrade head
+    profiles:
+      - migrate
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/web/Dockerfile
+      target: builder
+    container_name: omnexa-web
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    volumes:
+      - ../apps/web:/app:cached
+      - ../packages:/app/packages:cached
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    networks:
+      - omnexa-internal
+    command: npm run dev
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 256M
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  omnexa-internal:
+    driver: bridge
+    name: omnexa-internal
