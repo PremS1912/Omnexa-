@@ -37,4 +37,4 @@ class CloudProviderAdapter(BaseProviderAdapter):
         yield CompletionChunk(done=True)
 
     async def embed(self, texts: list[str], model: str = '') -> list[list[float]]:
-        return [[0.0] * 8 for _ in texts]]
+        return [[0.0] * 8 for _ in texts]

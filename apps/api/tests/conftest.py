@@ -5,8 +5,8 @@ from collections.abc import AsyncGenerator
 
 import pytest
 import sqlalchemy as sa
-from alembic.config import Config
 from alembic import command
+from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -23,7 +23,6 @@ TEST_DATABASE_URL = os.environ.get(
     'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa',
 )
 
-from omnexa.db.base import Base
 from omnexa.db.session import get_session
 from omnexa.main import app
 
@@ -52,7 +51,9 @@ def _reset_database() -> None:
 def _alembic_upgrade() -> None:
     """Run Alembic migrations to head."""
     alembic_cfg = Config()
-    alembic_cfg.set_main_option('script_location', os.path.join(os.getcwd(), 'apps/api/migrations'))
+    alembic_cfg.set_main_option(
+        'script_location', os.path.join(os.getcwd(), 'migrations')
+    )
     command.upgrade(alembic_cfg, 'head')
 
 
@@ -85,7 +86,7 @@ def _tables_exist() -> bool:
 
 def _ensure_schema() -> None:
     """Ensure the database schema is properly migrated."""
-    if _alembic_version() == '0003' and _tables_exist():
+    if _alembic_version() == '0004' and _tables_exist():
         return
     _reset_database()
     _alembic_upgrade()

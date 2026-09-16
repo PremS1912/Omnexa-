@@ -1,6 +1,5 @@
 """AI Gateway routes."""
 
-import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -8,8 +7,8 @@ from starlette.requests import Request
 
 from omnexa.domains.ai_gateway.exceptions import GatewayNotImplemented
 from omnexa.domains.ai_gateway.protocol import ChatCompletionRequest
-from omnexa.domains.ai_gateway.service import GatewayService, create_gateway_service_from_config
-from omnexa.domains.ai_gateway.schemas import GatewayConfig, GatewayResponse
+from omnexa.domains.ai_gateway.schemas import GatewayResponse
+from omnexa.domains.ai_gateway.service import GatewayService
 from omnexa.domains.auth.deps import get_current_user
 from omnexa.domains.auth.models import User
 
@@ -17,12 +16,16 @@ router = APIRouter(tags=['AI Gateway'])
 
 
 def get_gateway_service() -> GatewayService:
-    """Create gateway service from config."""
-    configs: list[GatewayConfig] = []
-    return create_gateway_service_from_config(configs)
+    """Create gateway service from config with default test adapter."""
+    from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
+
+    service = GatewayService()
+    test_adapter = TestProviderAdapter()
+    service.register(test_adapter)
+    return service
 
 
-@router.post('/gateway/chat')
+@router.post('/chat')
 async def gateway_chat(
     request: Request,
     user: User = Depends(get_current_user),
@@ -47,7 +50,7 @@ async def gateway_chat(
         ) from exc
 
 
-@router.post('/gateway/chat/{provider}/stream')
+@router.post('/chat/{provider}/stream')
 async def gateway_chat_stream(
     request: Request,
     provider: str,
@@ -67,7 +70,7 @@ async def gateway_chat_stream(
         try:
             async for chunk in service.stream(provider, chat_req):
                 yield f'data: {{"event": "delta", "content": {chr(34)}{chunk.content}{chr(34)}}}\n\n'
-            yield f'data: {{"event": "done", "done": true}}\n\n'
+            yield 'data: {"event": "done", "done": true}\n\n'
         except Exception as exc:
             yield f'data: {{"event": "error", "error": {chr(34)}{str(exc)}{chr(34)}}}\n\n'
 

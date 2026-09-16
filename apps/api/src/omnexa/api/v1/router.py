@@ -19,7 +19,13 @@ api_router.include_router(
 )
 api_router.include_router(jobs.router, prefix='/jobs', tags=['Jobs'])
 api_router.include_router(
-    conversations.router, prefix='/conversations', tags=['Conversations']
+    conversations.projects_router, prefix='/projects', tags=['Projects']
+)
+api_router.include_router(
+    conversations.conversations_router, prefix='/conversations', tags=['Conversations']
+)
+api_router.include_router(
+    conversations.messages_router, prefix='/messages', tags=['Messages']
 )
 api_router.include_router(
     ai_gateway.router, prefix='/gateway', tags=['AI Gateway']

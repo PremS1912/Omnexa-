@@ -52,7 +52,8 @@ class GatewayService:
     ) -> Any:
         adapter = self.get_adapter(provider_name)
         try:
-            return adapter.stream(request)
+            async for chunk in adapter.stream(request):
+                yield chunk
         except Exception as exc:
             raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
 
