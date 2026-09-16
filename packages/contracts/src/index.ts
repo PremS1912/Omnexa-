@@ -58,6 +58,106 @@ export interface JobCreateResponse {
   status: JobStatus;
 }
 
+export type ProjectStatus = 'active' | 'archived';
+
+export interface ProjectResponse {
+  id: string;
+  organization_id: string;
+  name: string;
+  description?: string | null;
+  status: ProjectStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProjectCreate {
+  name: string;
+  description?: string | null;
+}
+
+export interface ProjectListResponse {
+  items: ProjectResponse[];
+  next_cursor: string | null;
+  has_more: boolean;
+}
+
+export type ConversationStatus = 'active' | 'archived';
+
+export interface ConversationResponse {
+  id: string;
+  project_id: string | null;
+  organization_id: string;
+  title?: string | null;
+  status: ConversationStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationCreate {
+  project_id?: string | null;
+  title?: string | null;
+}
+
+export interface ConversationListResponse {
+  items: ConversationResponse[];
+  next_cursor: string | null;
+  has_more: boolean;
+}
+
+export type MessageRole = 'user' | 'assistant' | 'system' | 'tool';
+
+export interface MessageResponse {
+  id: string;
+  conversation_id: string;
+  organization_id: string;
+  role: MessageRole;
+  content?: string | null;
+  usage_prompt_tokens: number | null;
+  usage_completion_tokens: number | null;
+  usage_total_tokens: number | null;
+  model: string | null;
+  provider: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MessageCreate {
+  conversation_id: string;
+  role: MessageRole;
+  content?: string | null;
+  model?: string | null;
+  provider?: string | null;
+  usage_prompt_tokens?: number | null;
+  usage_completion_tokens?: number | null;
+  usage_total_tokens?: number | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface MessageListResponse {
+  items: MessageResponse[];
+  next_cursor: string | null;
+  has_more: boolean;
+}
+
+export interface GatewayResponse {
+  content: string;
+  model: string;
+  finish_reason?: string | null;
+  usage?: Record<string, number> | null;
+  tool_calls?: Record<string, unknown>[] | null;
+}
+
+export interface GatewayStreamEvent {
+  event: string;
+  content?: string | null;
+  usage?: Record<string, number> | null;
+  done: boolean;
+  error?: string | null;
+}
+
+export type GatewayProvider = 'test' | 'cloud';
+
 export interface ProblemDetails {
   type: string;
   title: string;
@@ -83,6 +183,23 @@ export interface JobListParams {
   limit?: number;
   status?: JobStatus;
   type?: string;
+}
+
+export interface ProjectListParams {
+  cursor?: string;
+  limit?: number;
+}
+
+export interface ConversationListParams {
+  cursor?: string;
+  limit?: number;
+  project_id?: string;
+}
+
+export interface MessageListParams {
+  conversation_id?: string;
+  cursor?: string;
+  limit?: number;
 }
 
 export interface paths {
@@ -137,6 +254,157 @@ export interface paths {
         401: ProblemDetails;
         403: ProblemDetails;
         404: ProblemDetails;
+      };
+    };
+  };
+  '/api/v1/projects': {
+    get: {
+      parameters: {
+        query: ProjectListParams;
+      };
+      responses: {
+        200: ProjectListResponse;
+        401: ProblemDetails;
+      };
+    };
+    post: {
+      requestBody: ProjectCreate;
+      responses: {
+        201: ProjectResponse;
+        400: ProblemDetails;
+        401: ProblemDetails;
+        422: ValidationError;
+      };
+    };
+  };
+  '/api/v1/projects/{project_id}': {
+    get: {
+      parameters: {
+        path: {
+          project_id: string;
+        };
+      };
+      responses: {
+        200: ProjectResponse;
+        401: ProblemDetails;
+        404: ProblemDetails;
+      };
+    };
+  };
+  '/api/v1/conversations': {
+    get: {
+      parameters: {
+        query: ConversationListParams;
+      };
+      responses: {
+        200: ConversationListResponse;
+        401: ProblemDetails;
+      };
+    };
+    post: {
+      requestBody: ConversationCreate;
+      responses: {
+        201: ConversationResponse;
+        400: ProblemDetails;
+        401: ProblemDetails;
+        422: ValidationError;
+      };
+    };
+  };
+  '/api/v1/conversations/{conversation_id}': {
+    get: {
+      parameters: {
+        path: {
+          conversation_id: string;
+        };
+      };
+      responses: {
+        200: ConversationResponse;
+        401: ProblemDetails;
+        404: ProblemDetails;
+      };
+    };
+  };
+  '/api/v1/messages': {
+    get: {
+      parameters: {
+        query: MessageListParams;
+      };
+      responses: {
+        200: MessageListResponse;
+        401: ProblemDetails;
+      };
+    };
+    post: {
+      requestBody: MessageCreate;
+      responses: {
+        201: MessageResponse;
+        400: ProblemDetails;
+        401: ProblemDetails;
+        422: ValidationError;
+      };
+    };
+  };
+  '/api/v1/messages/{message_id}': {
+    get: {
+      parameters: {
+        path: {
+          message_id: string;
+        };
+      };
+      responses: {
+        200: MessageResponse;
+        401: ProblemDetails;
+        404: ProblemDetails;
+      };
+    };
+  };
+  '/conversations/chat/stream': {
+    post: {
+      requestBody: MessageCreate;
+      responses: {
+        200: {
+          description: SSE stream;
+        };
+        401: ProblemDetails;
+      };
+    };
+  };
+  '/gateway/chat': {
+    post: {
+      requestBody: {
+        provider?: GatewayProvider;
+        model: string;
+        messages: Array<Record<string, string>>;
+        temperature?: number;
+        max_tokens?: number;
+        timeout?: number;
+      };
+      responses: {
+        200: GatewayResponse;
+        401: ProblemDetails;
+        404: ProblemDetails;
+      };
+    };
+  };
+  '/gateway/chat/{provider}/stream': {
+    post: {
+      parameters: {
+        path: {
+          provider: string;
+        };
+      };
+      requestBody: {
+        model: string;
+        messages: Array<Record<string, string>>;
+        stream?: boolean;
+        timeout?: number;
+      };
+      responses: {
+        200: {
+          description: SSE stream;
+        };
+        401: ProblemDetails;
       };
     };
   };

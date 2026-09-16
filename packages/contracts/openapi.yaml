@@ -188,6 +188,488 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/projects:
+    get:
+      summary: List projects
+      description: Returns a paginated list of projects for the authenticated organization.
+      operationId: listProjects
+      tags:
+        - Conversations
+      parameters:
+        - name: cursor
+          in: query
+          description: Pagination cursor
+          schema:
+            type: string
+            nullable: true
+        - name: limit
+          in: query
+          description: Maximum items to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectListResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    post:
+      summary: Create a project
+      operationId: createProject
+      tags:
+        - Conversations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreate'
+      responses:
+        '201':
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /api/v1/projects/{project_id}:
+    get:
+      summary: Get project by ID
+      operationId: getProject
+      tags:
+        - Conversations
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          description: Project identifier
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/conversations:
+    get:
+      summary: List conversations
+      description: Returns a paginated list of conversations for the authenticated organization.
+      operationId: listConversations
+      tags:
+        - Conversations
+      parameters:
+        - name: cursor
+          in: query
+          description: Pagination cursor
+          schema:
+            type: string
+            nullable: true
+        - name: limit
+          in: query
+          description: Maximum items to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: project_id
+          in: query
+          description: Filter by project
+          schema:
+            type: string
+            format: uuid
+            nullable: true
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationListResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    post:
+      summary: Create a conversation
+      operationId: createConversation
+      tags:
+        - Conversations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationCreate'
+      responses:
+        '201':
+          description: Conversation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /api/v1/conversations/{conversation_id}:
+    get:
+      summary: Get conversation by ID
+      operationId: getConversation
+      tags:
+        - Conversations
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          description: Conversation identifier
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/messages:
+    get:
+      summary: List messages
+      description: Returns a paginated list of messages for the authenticated organization.
+      operationId: listMessages
+      tags:
+        - Conversations
+      parameters:
+        - name: conversation_id
+          in: query
+          description: Filter by conversation
+          schema:
+            type: string
+            format: uuid
+            nullable: true
+        - name: cursor
+          in: query
+          description: Pagination cursor
+          schema:
+            type: string
+            nullable: true
+        - name: limit
+          in: query
+          description: Maximum items to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageListResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    post:
+      summary: Create a message
+      operationId: createMessage
+      tags:
+        - Conversations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+      responses:
+        '201':
+          description: Message created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /api/v1/messages/{message_id}:
+    get:
+      summary: Get message by ID
+      operationId: getMessage
+      tags:
+        - Conversations
+      parameters:
+        - name: message_id
+          in: path
+          required: true
+          description: Message identifier
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Message not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /conversations/chat/stream:
+    post:
+      summary: Stream chat response
+      description: SSE streaming endpoint for chat responses with partial-output preservation.
+      operationId: chatStream
+      tags:
+        - Conversations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+      responses:
+        '200':
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema:
+                type: object
+                properties:
+                  event:
+                    type: string
+                  content:
+                    type: string
+                    nullable: true
+                  done:
+                    type: boolean
+                  error:
+                    type: string
+                    nullable: true
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /gateway/chat:
+    post:
+      summary: Chat completion through gateway
+      description: Send a chat completion request through the AI Gateway with provider routing.
+      operationId: gatewayChat
+      tags:
+        - AI Gateway
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider
+                - model
+                - messages
+              properties:
+                provider:
+                  type: string
+                  description: Provider name (e.g. test, cloud)
+                model:
+                  type: string
+                  description: Model identifier
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties:
+                      type: string
+                temperature:
+                  type: number
+                  nullable: true
+                max_tokens:
+                  type: integer
+                  nullable: true
+                timeout:
+                  type: number
+                  nullable: true
+      responses:
+        '200':
+          description: Chat completion response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Provider not implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /gateway/chat/{provider}/stream:
+    post:
+      summary: Stream chat completion from provider
+      description: SSE streaming chat completion from a specific provider through the gateway.
+      operationId: gatewayChatStream
+      tags:
+        - AI Gateway
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          description: Provider name
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - model
+                - messages
+              properties:
+                model:
+                  type: string
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties:
+                      type: string
+                stream:
+                  type: boolean
+                timeout:
+                  type: number
+                  nullable: true
+      responses:
+        '200':
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema:
+                type: object
+                properties:
+                  event:
+                    type: string
+                  content:
+                    type: string
+                    nullable: true
+                  done:
+                    type: boolean
+                  error:
+                    type: string
+                    nullable: true
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
 components:
   schemas:
     HealthResponse:
@@ -252,16 +734,61 @@ components:
           type: string
           description: Additional detail about the check
           nullable: true
-    JobStatus:
+    ProjectStatus:
       type: string
       enum:
-        - queued
-        - running
-        - completed
-        - failed
-        - cancelled
-      description: Current job status
-    JobListResponse:
+        - active
+        - archived
+      description: Project status
+    ProjectResponse:
+      type: object
+      required:
+        - id
+        - organization_id
+        - name
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Project identifier
+        organization_id:
+          type: string
+          format: uuid
+          description: Organization identifier (tenant scope)
+        name:
+          type: string
+          description: Project name
+        description:
+          type: string
+          nullable: true
+          description: Project description
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+    ProjectCreate:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Project name
+        description:
+          type: string
+          nullable: true
+          description: Project description
+    ProjectListResponse:
       type: object
       required:
         - items
@@ -271,7 +798,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/JobSummary'
+            $ref: '#/components/schemas/ProjectResponse'
         next_cursor:
           type: string
           nullable: true
@@ -279,25 +806,39 @@ components:
         has_more:
           type: boolean
           description: Whether there are more items
-    JobSummary:
+    ConversationStatus:
+      type: string
+      enum:
+        - active
+        - archived
+      description: Conversation status
+    ConversationResponse:
       type: object
       required:
         - id
-        - type
-        - status
+        - organization_id
         - created_at
         - updated_at
-        - progress
       properties:
         id:
           type: string
           format: uuid
-          description: Job identifier
-        type:
+          description: Conversation identifier
+        project_id:
           type: string
-          description: Job type identifier
+          format: uuid
+          nullable: true
+          description: Project identifier
+        organization_id:
+          type: string
+          format: uuid
+          description: Organization identifier (tenant scope)
+        title:
+          type: string
+          nullable: true
+          description: Conversation title
         status:
-          $ref: '#/components/schemas/JobStatus'
+          $ref: '#/components/schemas/ConversationStatus'
         created_at:
           type: string
           format: date-time
@@ -306,83 +847,212 @@ components:
           type: string
           format: date-time
           description: Last update timestamp
-        progress:
-          type: number
-          minimum: 0
-          maximum: 100
+    ConversationCreate:
+      type: object
+      properties:
+        project_id:
+          type: string
+          format: uuid
           nullable: true
-          description: Progress percentage (0-100)
-    JobResponse:
+          description: Project identifier
+        title:
+          type: string
+          nullable: true
+          description: Conversation title
+    ConversationListResponse:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationResponse'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Cursor for the next page
+        has_more:
+          type: boolean
+          description: Whether there are more items
+    MessageRole:
+      type: string
+      enum:
+        - user
+        - assistant
+        - system
+        - tool
+      description: Message role
+    MessageResponse:
       type: object
       required:
         - id
-        - type
-        - status
+        - conversation_id
+        - organization_id
+        - role
         - created_at
         - updated_at
-        - progress
-        - result
-        - error
       properties:
         id:
           type: string
           format: uuid
-          description: Job identifier
-        type:
+          description: Message identifier
+        conversation_id:
           type: string
-          description: Job type identifier
-        status:
-          $ref: '#/components/schemas/JobStatus'
-        created_at:
+          format: uuid
+          description: Conversation identifier
+        organization_id:
           type: string
-          format: date-time
-          description: Creation timestamp
-        updated_at:
+          format: uuid
+          description: Organization identifier (tenant scope)
+        role:
+          $ref: '#/components/schemas/MessageRole'
+        content:
           type: string
-          format: date-time
-          description: Last update timestamp
-        progress:
-          type: number
-          minimum: 0
-          maximum: 100
           nullable: true
-          description: Progress percentage (0-100)
-        result:
+          description: Message content
+        usage_prompt_tokens:
+          type: integer
+          nullable: true
+          description: Prompt tokens used
+        usage_completion_tokens:
+          type: integer
+          nullable: true
+          description: Completion tokens used
+        usage_total_tokens:
+          type: integer
+          nullable: true
+          description: Total tokens used
+        model:
+          type: string
+          nullable: true
+          description: Model identifier
+        provider:
+          type: string
+          nullable: true
+          description: Provider identifier
+        metadata:
           type: object
           nullable: true
-          description: Job result payload
+          description: Additional metadata
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+    MessageCreate:
+      type: object
+      required:
+        - conversation_id
+        - role
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: Conversation identifier
+        role:
+          $ref: '#/components/schemas/MessageRole'
+        content:
+          type: string
+          nullable: true
+          description: Message content
+        model:
+          type: string
+          nullable: true
+          description: Model identifier
+        provider:
+          type: string
+          nullable: true
+          description: Provider identifier
+        usage_prompt_tokens:
+          type: integer
+          nullable: true
+        usage_completion_tokens:
+          type: integer
+          nullable: true
+        usage_total_tokens:
+          type: integer
+          nullable: true
+        metadata:
+          type: object
+          nullable: true
+          description: Additional metadata
+    MessageListResponse:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageResponse'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Cursor for the next page
+        has_more:
+          type: boolean
+          description: Whether there are more items
+    GatewayProvider:
+      type: string
+      enum:
+        - test
+        - cloud
+      description: Provider name
+    GatewayResponse:
+      type: object
+      required:
+        - content
+        - model
+      properties:
+        content:
+          type: string
+          description: Response content
+        model:
+          type: string
+          description: Model identifier
+        finish_reason:
+          type: string
+          nullable: true
+          description: Finish reason
+        usage:
+          type: object
+          nullable: true
+          description: Token usage
+        tool_calls:
+          type: array
+          nullable: true
+          items:
+            type: object
+            description: Tool call results
+    GatewayStreamEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          description: Event type (delta, done, error)
+        content:
+          type: string
+          nullable: true
+          description: Content chunk
+        usage:
+          type: object
+          nullable: true
+          description: Token usage
+        done:
+          type: boolean
+          description: Whether stream is complete
         error:
-          type: object
+          type: string
           nullable: true
-          description: Error details if failed
-    JobCreateRequest:
-      type: object
-      required:
-        - type
-        - payload
-      properties:
-        type:
-          type: string
-          description: Job type identifier
-        payload:
-          type: object
-          description: Job input payload
-        idempotency_key:
-          type: string
-          description: Optional idempotency key
-          nullable: true
-    JobCreateResponse:
-      type: object
-      required:
-        - job_id
-        - status
-      properties:
-        job_id:
-          type: string
-          format: uuid
-          description: Created job identifier
-        status:
-          $ref: '#/components/schemas/JobStatus'
+          description: Error message if failed
     ProblemDetails:
       type: object
       required:

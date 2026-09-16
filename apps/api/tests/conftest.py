@@ -36,6 +36,9 @@ def _reset_database() -> None:
     """Drop all tables using a synchronous engine."""
     sync_engine = sa.create_engine(TEST_DATABASE_URL)
     with sync_engine.connect() as conn:
+        conn.execute(text('DROP TABLE IF EXISTS messages CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS conversations CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS projects CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS refresh_tokens CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS organization_memberships CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS organizations CASCADE'))
