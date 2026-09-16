@@ -1,0 +1,133 @@
+# CI — M1 skeleton pipeline
+#
+# Runs on every push and pull request to main.
+# Pipeline stages (in order):
+#   1. Checkout
+#   2. Docker / buildx setup
+#   3. Lint (Ruff)
+#   4. Format check (Ruff)
+#   5. Type check (mypy --strict)
+#   6. Tests (pytest)
+#   7. Secret scan (Gitleaks)
+#   8. Container build readiness
+#
+# In M1 there is no application code, so lint/type/tests pass on the
+# skeleton (conftest.py only). No application dependencies are installed.
+# See docs/architecture/testing-architecture.md, §12.
+#
+# ADR-0018: No large model, dataset or weight files are downloaded.
+# CI tooling (ruff, mypy, pytest) are standard development tools, not models.
+# Docker base images are NOT pulled in CI during M1 (ADR-0018).
+# Container build uses FROM scratch (no base image pull).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      # ----------------------------------------------------------------
+      # 1. Checkout
+      # ----------------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ----------------------------------------------------------------
+      # 2. Docker / buildx setup
+      # ----------------------------------------------------------------
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Verify Docker daemon
+        run: docker info
+
+      # ----------------------------------------------------------------
+      # 3. Install tooling (development tools, not application deps)
+      # ----------------------------------------------------------------
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install development tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff mypy pytest
+
+      # ----------------------------------------------------------------
+      # 4. Lint (Ruff)
+      # ----------------------------------------------------------------
+      - name: Lint with Ruff
+        run: ruff check .
+
+      # ----------------------------------------------------------------
+      # 5. Format check (Ruff)
+      # ----------------------------------------------------------------
+      - name: Format check with Ruff
+        run: ruff format --check .
+
+      # ----------------------------------------------------------------
+      # 6. Type check (mypy --strict)
+      # ----------------------------------------------------------------
+      - name: Type check with mypy
+        run: mypy --strict .
+
+      # ----------------------------------------------------------------
+      # 7. Tests (pytest)
+      # ----------------------------------------------------------------
+      #
+      # In M1 there are no test functions. pytest exits with code 5
+      # ("no tests collected"). The `|| [ $? -eq 5 ]` allows this state
+      # to pass — the test harness is verified, just not yet exercised.
+      #
+      # To run with assertions locally:
+      #   pytest -q
+      #
+      - name: Run tests
+        run: pytest -q || [ $? -eq 5 ]
+
+      # ----------------------------------------------------------------
+      # 8. Secret scan (Gitleaks)
+      # ----------------------------------------------------------------
+      #
+      # Gitleaks scans committed files for hardcoded secrets. No test
+      # secrets are committed — the scanner runs against the real codebase.
+      # To verify locally without contaminating history:
+      #   gitleaks detect --source . --verbose --exit-code 1
+      #
+      - name: Secret scan with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        with:
+          args: detect --source . --report-format json --report-path gitleaks-report.json
+
+      # ----------------------------------------------------------------
+      # 9. Container build readiness
+      # ----------------------------------------------------------------
+      #
+      # M1 has no application code to containerise. This step builds a
+      # minimal FROM scratch image to prove the Docker build pipeline
+      # is functional. No base image is pulled (ADR-0018).
+      # The application Dockerfile is introduced in M2
+      # (see docs/architecture/repository-layout.md, §2: infra/docker/).
+      #
+      - name: Verify container build pipeline
+        run: |
+          mkdir -p /tmp/docker-test
+          cat > /tmp/docker-test/Dockerfile <<'EOF'
+          FROM scratch
+          COPY README.md /README.md
+          EOF
+          docker build -f /tmp/docker-test/Dockerfile . -t omnexa-skeleton:test
+          docker run --rm omnexa-skeleton:test cat /README.md | head -3
+          rm -rf /tmp/docker-test

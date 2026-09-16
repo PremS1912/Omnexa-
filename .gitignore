@@ -141,3 +141,127 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# ===========================================================================
+# AI artifacts — NEVER commit. See docs/development/getting-started.md §4
+# and ADR-0018. This directory holds model weights, datasets, checkpoints,
+# virtual environments, and other large local artifacts.
+# ===========================================================================
+
+ai/
+
+# direnv
+.envrc
+.env
+
+# ===========================================================================
+# Python
+# ===========================================================================
+
+# Byte-compiled / optimized
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+*.egg
+*.egg-info/
+*.egg-info
+.eggs/
+.eggs
+sdist/
+var/
+wheels/
+share/python-wheels/
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+coverage.*.sqlite
+
+# Translations
+*.mo
+*.pot
+
+# Django / Flask
+db.sqlite3
+db.sqlite3-journal
+instance/
+
+# Jupyter
+.ipynb_checkpoints
+
+# Hatch / Poetry / PDM / PEP 660
+__editable__/
+*.egg-link
+
+# Django / Celery logs
+celerybeat-schedule
+celerybeat.pid
+
+# mkdocs build output
+/site
+
+# ===========================================================================
+# Virtual environments
+# ===========================================================================
+
+.venv/
+venv/
+env/
+
+# ===========================================================================
+# Databases (local / development)
+# ===========================================================================
+
+*.db
+*.sqlite3
+*.sqlite3-journal
+postgres_data/
+.pgdata/
+
+# ===========================================================================
+# Operating system / editor clutter
+# ===========================================================================
+
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+*.lnk
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Kilo agent manager state — tooling state, not project config
+.kilo/
+kilo.json
+AGENTS.md

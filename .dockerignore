@@ -1,0 +1,77 @@
+# Docker build-context exclusions.
+# Ensures ai/, virtual environments, local configuration and caches never
+# enter a container image. See docs/architecture/deployment-architecture.md, §2.2 and §4.
+
+# AI artifacts and local tooling — never in an image
+ai/
+.env
+.env.*
+!.env.example
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Git and editor
+.git/
+.gitignore
+.gitattributes
+.editorconfig
+.github/
+
+# Test and coverage output
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+coverage/
+
+# Build output
+build/
+dist/
+.next/
+.nuxt
+.nuxt/
+
+# OS clutter
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.lnk
+*~
+*.swp
+*.swo
+
+# Editor directories
+.vscode/
+.idea/
+
+# Local databases — excluded per docs/architecture/deployment-architecture.md, §4
+*.db
+*.sqlite3
+*.sqlite3-journal
+
+# Log files
+*.log
+logs/
+
+# This Docker config itself
+.dockerignore
+Dockerfile
+docker-compose*.yml
+
+# Documentation is not needed in runtime images
+*.md
+docs/
+CONTRIBUTING.md
+LICENSE
