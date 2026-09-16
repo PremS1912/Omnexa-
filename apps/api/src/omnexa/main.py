@@ -1,0 +1,140 @@
+"""OMNEXA API — FastAPI application factory."""
+
+import asyncio
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
+
+from omnexa.api.v1.router import api_router
+from omnexa.api.v1.routes import health
+from omnexa.core.config import settings
+from omnexa.core.exceptions import DomainError
+from omnexa.core.logging import configure_logging, get_logger
+from omnexa.db import close_db, init_db
+from omnexa.domains.auth.exceptions import InvalidCredentials, UserAlreadyExists
+from omnexa.middleware import (
+    AccessLogMiddleware,
+    BodyLimitMiddleware,
+    CorrelationIdMiddleware,
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
+
+if os.name == 'nt':
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+logger = get_logger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Application lifespan handler."""
+    configure_logging()
+    logger.info('Application starting', environment=settings.app_env)
+
+    await init_db()
+
+    yield
+
+    logger.info('Application shutting down')
+    await close_db()
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application."""
+    app = FastAPI(
+        title='OMNEXA API',
+        version='0.1.0',
+        description='AI-powered growth operating system API',
+        docs_url='/docs' if settings.app_env != 'production' else None,
+        redoc_url='/redoc' if settings.app_env != 'production' else None,
+        lifespan=lifespan,
+    )
+
+    if settings.app_env == 'production':
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=['api.omnexa.invalid'])
+
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
+    app.add_middleware(BodyLimitMiddleware, max_body_size=10 * 1024 * 1024)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=['*'],
+        allow_headers=['*'],
+    )
+    app.add_middleware(AccessLogMiddleware)
+    app.add_middleware(CorrelationIdMiddleware)
+
+    app.include_router(health.router)
+    app.include_router(api_router, prefix='/api/v1')
+
+    @app.exception_handler(InvalidCredentials)
+    async def invalid_credentials_handler(
+        request: Request, exc: InvalidCredentials
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=401,
+            content={
+                'type': 'https://omnexa.invalid/problems/unauthorized',
+                'title': 'Unauthorized',
+                'status': 401,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(UserAlreadyExists)
+    async def user_exists_handler(request: Request, exc: UserAlreadyExists) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                'type': 'https://omnexa.invalid/problems/conflict',
+                'title': 'Conflict',
+                'status': 409,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(DomainError)
+    async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
+        return JSONResponse(
+            status_code=500,
+            content={
+                'type': 'https://omnexa.invalid/problems/domain-error',
+                'title': 'Domain error',
+                'status': 500,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(Exception)
+    async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        try:
+            logger.exception('Unhandled exception', path=request.url.path)
+        except Exception:
+            pass
+        return JSONResponse(
+            status_code=500,
+            content={
+                'type': 'https://omnexa.invalid/problems/internal-error',
+                'title': 'Internal server error',
+                'status': 500,
+                'code': 'internal_error',
+                'detail': 'An unexpected error occurred',
+                'instance': str(request.url),
+            },
+        )
+
+    return app
+
+
+app = create_app()

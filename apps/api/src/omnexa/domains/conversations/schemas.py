@@ -1,0 +1,86 @@
+"""Conversation domain schemas."""
+
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from omnexa.domains.conversations.models import Message
+
+
+class ProjectCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    description: str | None = None
+
+
+class ProjectResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    organization_id: UUID
+    name: str
+    description: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ConversationCreate(BaseModel):
+    project_id: UUID | None = None
+    title: str | None = None
+
+
+class ConversationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    project_id: UUID | None = None
+    organization_id: UUID
+    title: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class MessageCreate(BaseModel):
+    conversation_id: UUID
+    role: str = Field(pattern='^(user|assistant|system|tool)$')
+    content: str | None = None
+    model: str | None = None
+    provider: str | None = None
+    usage_prompt_tokens: int | None = None
+    usage_completion_tokens: int | None = None
+    usage_total_tokens: int | None = None
+    metadata: dict[str, Any] | None = None
+
+
+class MessageResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    conversation_id: UUID
+    organization_id: UUID
+    role: str
+    content: str | None = None
+    usage_prompt_tokens: int | None = None
+    usage_completion_tokens: int | None = None
+    usage_total_tokens: int | None = None
+    model: str | None = None
+    provider: str | None = None
+    metadata: dict[str, Any] | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class MessageStreamEvent(BaseModel):
+    event: str
+    conversation_id: UUID
+    message_id: UUID | None = None
+    content: str | None = None
+    role: str | None = None
+    usage: dict[str, int] | None = None
+    done: bool = False
+    error: str | None = None
+
+
+def serialize_message(message: Message) -> MessageResponse:
+    return MessageResponse.model_validate(message)

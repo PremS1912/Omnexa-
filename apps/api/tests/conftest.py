@@ -1,0 +1,129 @@
+"""Test configuration and fixtures."""
+
+import os
+from collections.abc import AsyncGenerator
+
+import pytest
+import sqlalchemy as sa
+from alembic.config import Config
+from alembic import command
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+if 'AUTH_ACCESS_TOKEN_SECRET' not in os.environ:
+    os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'test-secret-key-for-development-only'
+if 'DATABASE_URL' not in os.environ:
+    os.environ['DATABASE_URL'] = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
+if 'TEST_DATABASE_URL' not in os.environ:
+    os.environ['TEST_DATABASE_URL'] = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
+
+TEST_DATABASE_URL = os.environ.get(
+    'TEST_DATABASE_URL',
+    'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa',
+)
+
+from omnexa.db.base import Base
+from omnexa.db.session import get_session
+from omnexa.main import app
+
+if os.name == 'nt':
+    import asyncio
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+
+def _reset_database() -> None:
+    """Drop all tables using a synchronous engine."""
+    sync_engine = sa.create_engine(TEST_DATABASE_URL)
+    with sync_engine.connect() as conn:
+        conn.execute(text('DROP TABLE IF EXISTS messages CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS conversations CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS projects CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS refresh_tokens CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS organization_memberships CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS organizations CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS users CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS jobs CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS alembic_version CASCADE'))
+        conn.commit()
+    sync_engine.dispose()
+
+
+def _alembic_upgrade() -> None:
+    """Run Alembic migrations to head."""
+    alembic_cfg = Config()
+    alembic_cfg.set_main_option('script_location', os.path.join(os.getcwd(), 'apps/api/migrations'))
+    command.upgrade(alembic_cfg, 'head')
+
+
+def _alembic_version() -> str | None:
+    """Get current alembic version."""
+    try:
+        sync_engine = sa.create_engine(TEST_DATABASE_URL)
+        with sync_engine.connect() as conn:
+            result = conn.execute(text('SELECT version_num FROM alembic_version'))
+            return result.scalar()
+    except Exception:
+        return None
+
+
+def _tables_exist() -> bool:
+    """Check if key tables exist."""
+    try:
+        sync_engine = sa.create_engine(TEST_DATABASE_URL)
+        with sync_engine.connect() as conn:
+            result = conn.execute(
+                text(
+                    "SELECT count(*) FROM information_schema.tables "
+                    "WHERE table_schema = 'public' AND table_name IN ('users', 'organizations')"
+                )
+            )
+            return result.scalar() >= 2
+    except Exception:
+        return False
+
+
+def _ensure_schema() -> None:
+    """Ensure the database schema is properly migrated."""
+    if _alembic_version() == '0003' and _tables_exist():
+        return
+    _reset_database()
+    _alembic_upgrade()
+
+
+@pytest.fixture(scope='session')
+async def engine():
+    """Create a shared engine for the test session."""
+    _ensure_schema()
+    _engine = create_async_engine(TEST_DATABASE_URL, echo=False, pool_size=1)
+    yield _engine
+    await _engine.dispose()
+
+
+@pytest.fixture(scope='session')
+def test_session_factory(engine):
+    """Create a session factory for the test session."""
+    return async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
+@pytest.fixture()
+async def session(test_session_factory) -> AsyncGenerator[AsyncSession, None]:
+    """Provide a test session with rollback after each test."""
+    async with test_session_factory() as sess:
+        yield sess
+        await sess.rollback()
+
+
+@pytest.fixture()
+async def async_client(session) -> AsyncGenerator[AsyncClient, None]:
+    """Create an async test client with a real database session."""
+
+    async def _get_session_override() -> AsyncGenerator[AsyncSession, None]:
+        yield session
+
+    app.dependency_overrides[get_session] = _get_session_override
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+        yield client
+
+    app.dependency_overrides.clear()

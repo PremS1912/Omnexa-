@@ -1,0 +1,23 @@
+# Web app Docker build context exclusions
+Dockerfile
+docker-compose*.yml
+.next
+node_modules
+npm-debug.log*
+.git
+.gitignore
+*.md
+docs/
+tests/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+vitest.config.ts
+playwright.config.ts
+coverage/
+.nyc_output/
+*.log
+.env
+.env.*
+!.env.example

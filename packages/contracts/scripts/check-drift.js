@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Check for drift between committed types and regenerated types
+// Run with: npm run check
+
+import { writeFileSync, readFileSync, existsSync } from 'fs';
+import { resolve } from 'path';
+import { generate } from 'openapi-typescript';
+import { createHash } from 'crypto';
+
+async function main() {
+  const rootDir = resolve(__dirname, '..');
+  const openApiPath = resolve(rootDir, 'openapi.yaml');
+  const currentTypesPath = resolve(rootDir, 'src/index.ts');
+
+  if (!existsSync(openApiPath)) {
+    console.error('OpenAPI spec not found at', openApiPath);
+    process.exit(1);
+  }
+
+  if (!existsSync(currentTypesPath)) {
+    console.error('Current types not found at', currentTypesPath);
+    process.exit(1);
+  }
+
+  console.log('Checking for contract drift...');
+
+  try {
+    const spec = readFileSync(openApiPath, 'utf-8');
+    const generatedTypes = await generate(spec, {
+      format: 'prettier',
+      exportType: 'named',
+      enum: 'const',
+    });
+
+    const currentTypes = readFileSync(currentTypesPath, 'utf-8');
+
+    // Normalize by removing header comments for comparison
+    const normalize = (content: string) => content.replace(/^\/\/.*\n/gm, '').trim();
+    const currentHash = createHash('sha256').update(normalize(currentTypes)).digest('hex');
+    const generatedHash = createHash('sha256').update(normalize(generatedTypes)).digest('hex');
+
+    if (currentHash === generatedHash) {
+      console.log('✓ No drift detected - contracts are in sync');
+      process.exit(0);
+    } else {
+      console.error('✗ Contract drift detected!');
+      console.error('The committed types in src/index.ts do not match the OpenAPI specification.');
+      console.error('Run `npm run generate` in packages/contracts to regenerate and commit the changes.');
+      process.exit(1);
+    }
+  } catch (error) {
+    console.error('Failed to check drift:', error);
+    process.exit(1);
+  }
+}
+
+main();

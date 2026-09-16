@@ -1,0 +1,124 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { JobsList } from '@/components/JobsList';
+import { apiClient } from '@/lib/api-client';
+import type { JobListResponse, JobSummary, JobStatus } from '@omnexa/contracts';
+
+vi.mock('@/lib/api-client');
+
+const mockApiClient = vi.mocked(apiClient);
+
+const createMockJob = (overrides: Partial<JobSummary> = {}): JobSummary => ({
+  id: '018f...',
+  type: 'crawl',
+  status: 'completed',
+  created_at: '2024-01-15T10:00:00Z',
+  updated_at: '2024-01-15T10:05:00Z',
+  progress: 100,
+  ...overrides,
+});
+
+describe('JobsList', () => {
+  const mockJobsResponse: JobListResponse = {
+    items: [
+      createMockJob({ id: '018f...', type: 'crawl', status: 'completed', progress: 100 }),
+      createMockJob({ id: '019a...', type: 'embedding', status: 'running', progress: 45 }),
+      createMockJob({ id: '019b...', type: 'analysis', status: 'failed', progress: 0 }),
+    ],
+    next_cursor: 'next-cursor',
+    has_more: true,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockApiClient.getJobs.mockResolvedValue(mockJobsResponse);
+  });
+
+  it('renders loading state initially', () => {
+    mockApiClient.getJobs.mockImplementation(() => new Promise(() => {}));
+
+    render(<JobsList />);
+
+    expect(screen.getByText(/no jobs found/i)).not.toBeInTheDocument();
+  });
+
+  it('displays jobs when loaded', async () => {
+    render(<JobsList />);
+
+    await waitFor(() => {
+      expect(screen.getByText('crawl')).toBeInTheDocument();
+      expect(screen.getByText('embedding')).toBeInTheDocument();
+      expect(screen.getByText('analysis')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('completed')).toBeInTheDocument();
+    expect(screen.getByText('running')).toBeInTheDocument();
+    expect(screen.getByText('failed')).toBeInTheDocument();
+  });
+
+  it('displays progress bars for jobs with progress', async () => {
+    render(<JobsList />);
+
+    await waitFor(() => {
+      const progressBars = screen.getAllByRole('progressbar');
+      expect(progressBars).toHaveLength(3);
+    });
+  });
+
+  it('shows load more button when has_more is true', async () => {
+    render(<JobsList />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /load more/i })).toBeInTheDocument();
+    });
+  });
+
+  it('hides load more button when has_more is false', async () => {
+    mockApiClient.getJobs.mockResolvedValue({
+      ...mockJobsResponse,
+      has_more: false,
+      next_cursor: null,
+    });
+
+    render(<JobsList />);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it('displays error state on failure', async () => {
+    mockApiClient.getJobs.mockRejectedValue(new Error('Network error'));
+
+    render(<JobsList />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/failed to load jobs/i)).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+  });
+
+  it('shows empty state when no jobs', async () => {
+    mockApiClient.getJobs.mockResolvedValue({
+      items: [],
+      next_cursor: null,
+      has_more: false,
+    });
+
+    render(<JobsList />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/no jobs found/i)).toBeInTheDocument();
+    });
+  });
+
+  it('formats dates correctly', async () => {
+    render(<JobsList />);
+
+    await waitFor(() => {
+      // Check that dates are formatted (locale-specific, so just check they're not ISO strings)
+      const createdCells = screen.getAllByText(/1\/15\/2024|15\.1\.2024|Jan 15/);
+      expect(createdCells.length).toBeGreaterThan(0);
+    });
+  });
+});
