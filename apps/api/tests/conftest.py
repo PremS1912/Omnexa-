@@ -35,6 +35,8 @@ def _reset_database() -> None:
     """Drop all tables using a synchronous engine."""
     sync_engine = sa.create_engine(TEST_DATABASE_URL)
     with sync_engine.connect() as conn:
+        conn.execute(text('DROP TABLE IF EXISTS models CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS providers CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS messages CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS conversations CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS projects CASCADE'))
@@ -86,7 +88,7 @@ def _tables_exist() -> bool:
 
 def _ensure_schema() -> None:
     """Ensure the database schema is properly migrated."""
-    if _alembic_version() == '0004' and _tables_exist():
+    if _alembic_version() == '0005' and _tables_exist():
         return
     _reset_database()
     _alembic_upgrade()

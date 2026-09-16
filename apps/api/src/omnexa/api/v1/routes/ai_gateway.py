@@ -1,9 +1,11 @@
 """AI Gateway routes."""
 
+from collections.abc import AsyncGenerator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.requests import Request
+from starlette.responses import StreamingResponse
 
 from omnexa.domains.ai_gateway.exceptions import GatewayNotImplemented
 from omnexa.domains.ai_gateway.protocol import ChatCompletionRequest
@@ -11,17 +13,22 @@ from omnexa.domains.ai_gateway.schemas import GatewayResponse
 from omnexa.domains.ai_gateway.service import GatewayService
 from omnexa.domains.auth.deps import get_current_user
 from omnexa.domains.auth.models import User
+from omnexa.domains.models.deps import get_model_service
+from omnexa.domains.models.service import ModelService
 
 router = APIRouter(tags=['AI Gateway'])
 
 
 def get_gateway_service() -> GatewayService:
     """Create gateway service from config with default test adapter."""
+    from omnexa.domains.ai_gateway.adapters import CloudProviderAdapter
     from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
 
     service = GatewayService()
     test_adapter = TestProviderAdapter()
     service.register(test_adapter)
+    cloud_adapter = CloudProviderAdapter()
+    service.register(cloud_adapter)
     return service
 
 
@@ -30,24 +37,39 @@ async def gateway_chat(
     request: Request,
     user: User = Depends(get_current_user),
     service: GatewayService = Depends(get_gateway_service),
+    model_service: ModelService = Depends(get_model_service),
 ) -> GatewayResponse:
     """Send a chat completion request through the gateway."""
     body: dict[str, Any] = await request.json()
+    provider = body.get('provider', 'test')
+    model = body.get('model')
     chat_req = ChatCompletionRequest(
-        model=body.get('model', 'default'),
+        model=model or 'default',
         messages=body.get('messages', []),
         temperature=body.get('temperature'),
         max_tokens=body.get('max_tokens'),
         timeout=body.get('timeout'),
     )
-    provider = body.get('provider', 'test')
     try:
-        response = await service.chat(provider, chat_req)
+        if model and '/' in model:
+            resolved = await model_service.get_by_canonical_id(model)
+            if resolved is None or not resolved.is_active:
+                raise GatewayNotImplemented(provider=model)
+            provider_name = resolved.provider_name or str(resolved.provider_id)
+            adapter = service.get_adapter(provider_name)
+            try:
+                response = await adapter.chat(chat_req)
+            except Exception as exc:
+                from omnexa.domains.ai_gateway.protocol import (
+                    GatewayErrorMapping,
+                )
+
+                raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
+        else:
+            response = await service.chat(provider, chat_req)
         return GatewayResponse.model_validate(response)
     except GatewayNotImplemented as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=exc.message
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=exc.message) from exc
 
 
 @router.post('/chat/{provider}/stream')
@@ -56,7 +78,7 @@ async def gateway_chat_stream(
     provider: str,
     user: User = Depends(get_current_user),
     service: GatewayService = Depends(get_gateway_service),
-):
+) -> StreamingResponse:
     """Stream chat completion from a specific provider."""
     body: dict[str, Any] = await request.json()
     chat_req = ChatCompletionRequest(
@@ -66,7 +88,7 @@ async def gateway_chat_stream(
         timeout=body.get('timeout'),
     )
 
-    async def event_generator() -> Any:
+    async def event_generator() -> AsyncGenerator[str, None]:
         try:
             async for chunk in service.stream(provider, chat_req):
                 yield f'data: {{"event": "delta", "content": {chr(34)}{chunk.content}{chr(34)}}}\n\n'
@@ -74,7 +96,6 @@ async def gateway_chat_stream(
         except Exception as exc:
             yield f'data: {{"event": "error", "error": {chr(34)}{str(exc)}{chr(34)}}}\n\n'
 
-    from starlette.responses import StreamingResponse
     return StreamingResponse(
         event_generator(),
         media_type='text/event-stream',

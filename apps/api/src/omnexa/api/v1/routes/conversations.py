@@ -267,7 +267,7 @@ async def chat_stream(
             adapter = TestProviderAdapter()
             chat_req = ChatCompletionRequest(
                 model='test-model',
-                messages=[{'role': body.role, 'content': body.content}],
+                messages=[{'role': body.role or '', 'content': body.content or ''}],
                 stream=True,
                 timeout=body.metadata.get('timeout', 30) if body.metadata else 30,
             )

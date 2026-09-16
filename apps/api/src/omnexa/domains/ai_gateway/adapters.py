@@ -1,6 +1,7 @@
 """Cloud provider adapter."""
 
-from typing import Any, AsyncGenerator
+from collections.abc import AsyncGenerator
+from typing import Any
 
 from omnexa.domains.ai_gateway.protocol import (
     BaseProviderAdapter,
@@ -20,9 +21,7 @@ class CloudProviderAdapter(BaseProviderAdapter):
         self._base_url = self.config.get('base_url', 'https://api.openai.com/v1')
         self._api_key = self.config.get('api_key', '')
 
-    async def chat(
-        self, request: ChatCompletionRequest
-    ) -> ChatCompletionResponse:
+    async def chat(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         return ChatCompletionResponse(
             content='Cloud response for ' + request.model,
             model=request.model,
@@ -30,9 +29,7 @@ class CloudProviderAdapter(BaseProviderAdapter):
             usage={'prompt_tokens': 10, 'completion_tokens': 20},
         )
 
-    async def stream(
-        self, request: ChatCompletionRequest
-    ) -> AsyncGenerator[CompletionChunk, None]:
+    async def stream(self, request: ChatCompletionRequest) -> AsyncGenerator[CompletionChunk, None]:
         yield CompletionChunk(content='Cloud', role='assistant')
         yield CompletionChunk(done=True)
 

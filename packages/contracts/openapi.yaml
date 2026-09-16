@@ -670,8 +670,344 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/models:
+    get:
+      summary: List models
+      operationId: listModels
+      tags:
+        - Models
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelResponse'
+        '401':
+          description: Authentication required
+    post:
+      summary: Register model
+      operationId: registerModel
+      tags:
+        - Models
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelCreate'
+      responses:
+        '201':
+          description: Model registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelResponse'
+        '401':
+          description: Authentication required
+        '409':
+          description: Model already exists
+  /api/v1/models/{model_id}:
+    get:
+      summary: Get model
+      operationId: getModel
+      tags:
+        - Models
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Model found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelResponse'
+        '401':
+          description: Authentication required
+        '404':
+          description: Model not found
+    patch:
+      summary: Update model
+      operationId: updateModel
+      tags:
+        - Models
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Model updated
+        '401':
+          description: Authentication required
+        '404':
+          description: Model not found
+  /api/v1/models/canonical/{canonical_id}:
+    get:
+      summary: Resolve model by canonical ID
+      operationId: resolveModel
+      tags:
+        - Models
+      parameters:
+        - name: canonical_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Model resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelResponse'
+        '401':
+          description: Authentication required
+        '404':
+          description: Model not registered
+  /api/v1/providers:
+    get:
+      summary: List providers
+      operationId: listProviders
+      tags:
+        - Providers
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProviderResponse'
+        '401':
+          description: Authentication required
+    post:
+      summary: Register provider
+      operationId: registerProvider
+      tags:
+        - Providers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderCreate'
+      responses:
+        '201':
+          description: Provider registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderResponse'
+        '401':
+          description: Authentication required
+        '409':
+          description: Provider already exists
+  /api/v1/providers/{provider_id}:
+    get:
+      summary: Get provider
+      operationId: getProvider
+      tags:
+        - Providers
+      parameters:
+        - name: provider_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Provider found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderResponse'
+        '401':
+          description: Authentication required
+        '404':
+          description: Provider not found
 components:
   schemas:
+    ProviderCreate:
+      type: object
+      required:
+        - name
+        - display_name
+      properties:
+        name:
+          type: string
+        display_name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          nullable: true
+    ProviderResponse:
+      type: object
+      required:
+        - id
+        - name
+        - display_name
+        - is_active
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        display_name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+        metadata:
+          type: object
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ModelCreate:
+      type: object
+      required:
+        - provider_id
+        - canonical_id
+        - display_name
+      properties:
+        provider_id:
+          type: string
+          format: uuid
+        canonical_id:
+          type: string
+        display_name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        context_window:
+          type: integer
+          nullable: true
+        max_output_tokens:
+          type: integer
+          nullable: true
+        supports_chat:
+          type: boolean
+        supports_streaming:
+          type: boolean
+        supports_tools:
+          type: boolean
+        supports_vision:
+          type: boolean
+        supports_reasoning:
+          type: boolean
+        capabilities:
+          type: object
+          nullable: true
+        input_modalities:
+          type: array
+          items:
+            type: string
+          nullable: true
+        output_modalities:
+          type: array
+          items:
+            type: string
+          nullable: true
+    ModelResponse:
+      type: object
+      required:
+        - id
+        - provider_id
+        - canonical_id
+        - display_name
+        - is_active
+        - supports_chat
+        - supports_streaming
+        - supports_tools
+        - supports_vision
+        - supports_reasoning
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider_id:
+          type: string
+          format: uuid
+        provider_name:
+          type: string
+          nullable: true
+        canonical_id:
+          type: string
+        display_name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+        context_window:
+          type: integer
+          nullable: true
+        max_output_tokens:
+          type: integer
+          nullable: true
+        supports_chat:
+          type: boolean
+        supports_streaming:
+          type: boolean
+        supports_tools:
+          type: boolean
+        supports_vision:
+          type: boolean
+        supports_reasoning:
+          type: boolean
+        capabilities:
+          type: object
+          nullable: true
+        input_modalities:
+          type: array
+          items:
+            type: string
+          nullable: true
+        output_modalities:
+          type: array
+          items:
+            type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     HealthResponse:
       type: object
       required:

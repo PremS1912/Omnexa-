@@ -178,6 +178,63 @@ export interface ValidationErrorItem {
   message: string;
 }
 
+export interface ModelCreate {
+  provider_id: string;
+  canonical_id: string;
+  display_name: string;
+  description?: string | null;
+  context_window?: number | null;
+  max_output_tokens?: number | null;
+  supports_chat?: boolean;
+  supports_streaming?: boolean;
+  supports_tools?: boolean;
+  supports_vision?: boolean;
+  supports_reasoning?: boolean;
+  capabilities?: Record<string, unknown> | null;
+  input_modalities?: string[] | null;
+  output_modalities?: string[] | null;
+}
+
+export interface ModelResponse {
+  id: string;
+  provider_id: string;
+  provider_name?: string | null;
+  canonical_id: string;
+  display_name: string;
+  description?: string | null;
+  is_active: boolean;
+  context_window?: number | null;
+  max_output_tokens?: number | null;
+  supports_chat: boolean;
+  supports_streaming: boolean;
+  supports_tools: boolean;
+  supports_vision: boolean;
+  supports_reasoning: boolean;
+  capabilities?: Record<string, unknown> | null;
+  input_modalities?: string[] | null;
+  output_modalities?: string[] | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProviderCreate {
+  name: string;
+  display_name: string;
+  description?: string | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface ProviderResponse {
+  id: string;
+  name: string;
+  display_name: string;
+  description?: string | null;
+  is_active: boolean;
+  metadata?: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface JobListParams {
   cursor?: string;
   limit?: number;
@@ -405,6 +462,93 @@ export interface paths {
           description: SSE stream;
         };
         401: ProblemDetails;
+      };
+    };
+  };
+  '/api/v1/models': {
+    get: {
+      responses: {
+        200: ModelResponse[];
+        401: ProblemDetails;
+      };
+    };
+    post: {
+      requestBody: ModelCreate;
+      responses: {
+        201: ModelResponse;
+        401: ProblemDetails;
+        409: ProblemDetails;
+      };
+    };
+  };
+  '/api/v1/models/{model_id}': {
+    get: {
+      parameters: {
+        path: {
+          model_id: string;
+        };
+      };
+      responses: {
+        200: ModelResponse;
+        401: ProblemDetails;
+        404: ProblemDetails;
+      };
+    };
+    patch: {
+      parameters: {
+        path: {
+          model_id: string;
+        };
+      };
+      requestBody: Record<string, unknown>;
+      responses: {
+        200: ModelResponse;
+        401: ProblemDetails;
+        404: ProblemDetails;
+      };
+    };
+  };
+  '/api/v1/models/canonical/{canonical_id}': {
+    get: {
+      parameters: {
+        path: {
+          canonical_id: string;
+        };
+      };
+      responses: {
+        200: ModelResponse;
+        401: ProblemDetails;
+        404: ProblemDetails;
+      };
+    };
+  };
+  '/api/v1/providers': {
+    get: {
+      responses: {
+        200: ProviderResponse[];
+        401: ProblemDetails;
+      };
+    };
+    post: {
+      requestBody: ProviderCreate;
+      responses: {
+        201: ProviderResponse;
+        401: ProblemDetails;
+        409: ProblemDetails;
+      };
+    };
+  };
+  '/api/v1/providers/{provider_id}': {
+    get: {
+      parameters: {
+        path: {
+          provider_id: string;
+        };
+      };
+      responses: {
+        200: ProviderResponse;
+        401: ProblemDetails;
+        404: ProblemDetails;
       };
     };
   };

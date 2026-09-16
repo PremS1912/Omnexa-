@@ -4,7 +4,7 @@ import json
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import JSON, Select, select
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.domains.conversations.models import Conversation, Message, Project
@@ -26,7 +26,9 @@ class ProjectRepository:
     async def list_by_organization(
         self, organization_id: UUID, *, cursor: UUID | None = None, limit: int = 20
     ) -> list[Project]:
-        query: Select = select(Project).where(Project.organization_id == organization_id)
+        query: Select[tuple[Project]] = select(Project).where(
+            Project.organization_id == organization_id
+        )
         if cursor:
             query = query.where(Project.id < cursor)
         query = query.order_by(Project.created_at.desc()).limit(limit + 1)
@@ -57,7 +59,7 @@ class ConversationRepository:
         limit: int = 20,
         project_id: UUID | None = None,
     ) -> list[Conversation]:
-        query: Select = select(Conversation).where(
+        query: Select[tuple[Conversation]] = select(Conversation).where(
             Conversation.organization_id == organization_id
         )
         if project_id:
@@ -85,7 +87,9 @@ class MessageRepository:
     async def list_by_conversation(
         self, conversation_id: UUID, *, cursor: UUID | None = None, limit: int = 50
     ) -> list[Message]:
-        query: Select = select(Message).where(Message.conversation_id == conversation_id)
+        query: Select[tuple[Message]] = select(Message).where(
+            Message.conversation_id == conversation_id
+        )
         if cursor:
             query = query.where(Message.id < cursor)
         query = query.order_by(Message.created_at.asc()).limit(limit + 1)
@@ -100,7 +104,7 @@ class MessageRepository:
         limit: int = 50,
         conversation_id: UUID | None = None,
     ) -> list[Message]:
-        query: Select = select(Message).where(
+        query: Select[tuple[Message]] = select(Message).where(
             Message.organization_id == organization_id
         )
         if conversation_id:
@@ -111,9 +115,7 @@ class MessageRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update_metadata(
-        self, message_id: UUID, metadata: dict[str, Any]
-    ) -> Message | None:
+    async def update_metadata(self, message_id: UUID, metadata: dict[str, Any]) -> Message | None:
         message = await self.get_by_id(message_id)
         if message is None:
             return None
