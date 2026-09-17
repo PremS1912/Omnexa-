@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Generated TypeScript types from OpenAPI specification",
+  "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {

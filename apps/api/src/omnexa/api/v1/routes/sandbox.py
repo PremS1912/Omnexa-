@@ -1,0 +1,93 @@
+"""Sandbox API routes."""
+
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from starlette.requests import Request
+
+from omnexa.domains.auth.deps import get_current_user
+from omnexa.domains.auth.models import User
+from omnexa.domains.sandbox.deps import get_organization_id, get_sandbox_service
+from omnexa.domains.sandbox.schemas import (
+    SandboxExecuteRequest,
+    SandboxExecuteResponse,
+    SandboxSessionCreate,
+    SandboxSessionResponse,
+)
+from omnexa.domains.sandbox.service import SandboxService
+
+router = APIRouter(tags=['Sandbox'])
+
+
+@router.post('/sessions', response_model=SandboxSessionResponse, status_code=201)
+async def create_session(
+    data: SandboxSessionCreate,
+    request: Request,
+    user: User = Depends(get_current_user),
+    service: SandboxService = Depends(get_sandbox_service),
+) -> SandboxSessionResponse:
+    org_id = await get_organization_id(request)
+    session = await service.create_session(org_id, data)
+    return SandboxSessionResponse.model_validate(session)
+
+
+@router.get('/sessions/{session_id}', response_model=SandboxSessionResponse)
+async def get_session(
+    session_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(get_current_user),
+    service: SandboxService = Depends(get_sandbox_service),
+) -> SandboxSessionResponse:
+    session = await service.get_session(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail='Session not found')
+    org_id = await get_organization_id(request)
+    if session.organization_id != org_id:
+        raise HTTPException(status_code=404, detail='Session not found')
+    return SandboxSessionResponse.model_validate(session)
+
+
+@router.get('/sessions', response_model=list[SandboxSessionResponse])
+async def list_sessions(
+    request: Request,
+    user: User = Depends(get_current_user),
+    limit: int = Query(20, ge=1, le=100),
+    service: SandboxService = Depends(get_sandbox_service),
+) -> list[SandboxSessionResponse]:
+    org_id = await get_organization_id(request)
+    sessions = await service.list_sessions(org_id, limit=limit)
+    return [SandboxSessionResponse.model_validate(s) for s in sessions]
+
+
+@router.post('/sessions/{session_id}/execute', response_model=SandboxExecuteResponse)
+async def execute_session(
+    session_id: uuid.UUID,
+    data: SandboxExecuteRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    service: SandboxService = Depends(get_sandbox_service),
+) -> SandboxExecuteResponse:
+    await get_organization_id(request)
+    result = await service.execute(session_id, data)
+    return SandboxExecuteResponse.model_validate(result)
+
+
+@router.post('/sessions/{session_id}/cancel')
+async def cancel_session(
+    session_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    service: SandboxService = Depends(get_sandbox_service),
+) -> dict[str, Any]:
+    result = await service.cancel(session_id)
+    return {'cancelled': result}
+
+
+@router.delete('/sessions/{session_id}')
+async def destroy_session(
+    session_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    service: SandboxService = Depends(get_sandbox_service),
+) -> dict[str, Any]:
+    result = await service.destroy(session_id)
+    return {'destroyed': result}

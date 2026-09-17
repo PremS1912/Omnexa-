@@ -16,7 +16,14 @@ from omnexa.core.config import settings
 from omnexa.core.exceptions import DomainError
 from omnexa.core.logging import configure_logging, get_logger
 from omnexa.db import close_db, init_db
+from omnexa.domains.agents.exceptions import AgentError
 from omnexa.domains.auth.exceptions import InvalidCredentials, UserAlreadyExists
+from omnexa.domains.tools.exceptions import (
+    ToolAlreadyExists,
+    ToolNotEnabled,
+    ToolNotRegistered,
+    ToolValidationFailed,
+)
 from omnexa.middleware import (
     AccessLogMiddleware,
     BodyLimitMiddleware,
@@ -90,6 +97,60 @@ def create_app() -> FastAPI:
             },
         )
 
+    @app.exception_handler(ToolAlreadyExists)
+    async def tool_exists_handler(request: Request, exc: ToolAlreadyExists) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                'type': 'https://omnexa.invalid/problems/conflict',
+                'title': 'Conflict',
+                'status': 409,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(ToolNotRegistered)
+    async def tool_not_registered_handler(request: Request, exc: ToolNotRegistered) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={
+                'type': 'https://omnexa.invalid/problems/not-found',
+                'title': 'Not Found',
+                'status': 404,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(ToolNotEnabled)
+    async def tool_not_enabled_handler(request: Request, exc: ToolNotEnabled) -> JSONResponse:
+        return JSONResponse(
+            status_code=403,
+            content={
+                'type': 'https://omnexa.invalid/problems/forbidden',
+                'title': 'Forbidden',
+                'status': 403,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(ToolValidationFailed)
+    async def tool_validation_failed_handler(
+        request: Request, exc: ToolValidationFailed
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={
+                'type': 'https://omnexa.invalid/problems/validation-failed',
+                'title': 'Validation Failed',
+                'status': 422,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
     @app.exception_handler(UserAlreadyExists)
     async def user_exists_handler(request: Request, exc: UserAlreadyExists) -> JSONResponse:
         return JSONResponse(
@@ -98,6 +159,19 @@ def create_app() -> FastAPI:
                 'type': 'https://omnexa.invalid/problems/conflict',
                 'title': 'Conflict',
                 'status': 409,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(AgentError)
+    async def agent_error_handler(request: Request, exc: AgentError) -> JSONResponse:
+        return JSONResponse(
+            status_code=400,
+            content={
+                'type': 'https://omnexa.invalid/problems/agent-error',
+                'title': 'Agent error',
+                'status': 400,
                 'code': exc.code,
                 'detail': exc.message,
             },

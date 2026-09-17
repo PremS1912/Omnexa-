@@ -1,0 +1,56 @@
+"""Tools domain public interface."""
+
+from .exceptions import (
+    AgentError,
+    AgentNotFound,
+    AgentRunNotFound,
+    AgentStepFailed,
+    BudgetExhausted,
+    SandboxCancelled,
+    SandboxError,
+    SandboxEscape,
+    SandboxNotRunning,
+    SandboxTimeout,
+    ToolAlreadyExists,
+    ToolApprovalDenied,
+    ToolApprovalRequired,
+    ToolDisabled,
+    ToolError,
+    ToolExecutionCancelled,
+    ToolExecutionTimeout,
+    ToolNotEnabled,
+    ToolNotFound,
+    ToolNotRegistered,
+    ToolValidationFailed,
+)
+from .models import Tool, ToolExecution
+from .repository import ToolRepository
+from .service import ToolsService
+
+__all__ = [
+    'Tool',
+    'ToolExecution',
+    'ToolRepository',
+    'ToolsService',
+    'ToolError',
+    'ToolNotFound',
+    'ToolNotRegistered',
+    'ToolNotEnabled',
+    'ToolDisabled',
+    'ToolValidationFailed',
+    'ToolApprovalRequired',
+    'ToolApprovalDenied',
+    'ToolExecutionTimeout',
+    'ToolExecutionCancelled',
+    'ToolAlreadyExists',
+    'AgentError',
+    'AgentNotFound',
+    'AgentRunNotFound',
+    'BudgetExhausted',
+    'AgentStepFailed',
+    'SandboxError',
+    'SandboxTimeout',
+    'SandboxCancelled',
+    'SandboxEscape',
+    'SandboxNotRunning',
+]
