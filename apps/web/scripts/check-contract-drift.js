@@ -4,6 +4,9 @@
 
 import { execSync } from 'child_process';
 import { resolve } from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = resolve(fileURLToPath(new URL('.', import.meta.url)));
 
 try {
   console.log('Checking contract drift...');

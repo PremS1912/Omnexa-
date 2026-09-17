@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from omnexa.api.v1.routes import (
+    agents,
     ai_gateway,
     auth,
     conversations,
@@ -11,6 +12,8 @@ from omnexa.api.v1.routes import (
     models,
     organizations,
     providers,
+    sandbox,
+    tools,
 )
 
 api_router = APIRouter()
@@ -26,4 +29,7 @@ api_router.include_router(conversations.messages_router, prefix='/messages', tag
 api_router.include_router(ai_gateway.router, prefix='/gateway', tags=['AI Gateway'])
 api_router.include_router(providers.router, prefix='/providers', tags=['Providers'])
 api_router.include_router(models.router, prefix='/models', tags=['Models'])
+api_router.include_router(tools.router, prefix='/tools', tags=['Tools'])
+api_router.include_router(sandbox.router, prefix='/sandbox', tags=['Sandbox'])
+api_router.include_router(agents.router, prefix='/agents', tags=['Agents'])
 api_router.include_router(health.router)

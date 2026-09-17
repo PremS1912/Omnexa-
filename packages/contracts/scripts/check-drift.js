@@ -2,13 +2,16 @@
 // Check for drift between committed types and regenerated types
 // Run with: npm run check
 
-import { writeFileSync, readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
-import { generate } from 'openapi-typescript';
+import { fileURLToPath } from 'url';
+import openapiTypescript from 'openapi-typescript';
 import { createHash } from 'crypto';
+import { appendSchemaExports } from '../add_reexports.mjs';
 
 async function main() {
-  const rootDir = resolve(__dirname, '..');
+  const scriptDir = resolve(fileURLToPath(new URL('.', import.meta.url)));
+  const rootDir = resolve(scriptDir, '..');
   const openApiPath = resolve(rootDir, 'openapi.yaml');
   const currentTypesPath = resolve(rootDir, 'src/index.ts');
 
@@ -25,17 +28,19 @@ async function main() {
   console.log('Checking for contract drift...');
 
   try {
-    const spec = readFileSync(openApiPath, 'utf-8');
-    const generatedTypes = await generate(spec, {
-      format: 'prettier',
-      exportType: 'named',
-      enum: 'const',
-    });
+    const openApiContent = readFileSync(openApiPath, 'utf-8');
+    const generatedTypes = appendSchemaExports(
+      openApiContent,
+      await openapiTypescript(openApiPath, {
+        format: 'prettier',
+        exportType: 'named',
+        enum: 'const',
+      }),
+    );
 
     const currentTypes = readFileSync(currentTypesPath, 'utf-8');
 
-    // Normalize by removing header comments for comparison
-    const normalize = (content: string) => content.replace(/^\/\/.*\n/gm, '').trim();
+    const normalize = (content) => content.replace(/^\/\/.*\n/gm, '').trim();
     const currentHash = createHash('sha256').update(normalize(currentTypes)).digest('hex');
     const generatedHash = createHash('sha256').update(normalize(generatedTypes)).digest('hex');
 

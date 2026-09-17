@@ -1,0 +1,1 @@
+{"name": "omnexa","private": true,"workspaces": ["apps/web","packages/*"],"packageManager":"npm"}

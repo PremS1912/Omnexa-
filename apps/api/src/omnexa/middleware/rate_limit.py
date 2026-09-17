@@ -20,6 +20,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             lambda: (0, time.monotonic())
         )
 
+    def reset(self) -> None:
+        """Clear in-memory counters. Intended for isolated test runs."""
+        self._buckets.clear()
+
     async def dispatch(self, request: Request, call_next: Any) -> Any:
         client_ip = request.client.host if request.client else 'unknown'
         key = (client_ip, request.url.path)

@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 if 'AUTH_ACCESS_TOKEN_SECRET' not in os.environ:
-    os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'test-secret-key-for-development-only'
+    os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'dev-only-not-real'
 if 'DATABASE_URL' not in os.environ:
     os.environ['DATABASE_URL'] = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
 if 'TEST_DATABASE_URL' not in os.environ:
@@ -23,11 +23,13 @@ TEST_DATABASE_URL = os.environ.get(
     'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa',
 )
 
-from omnexa.db.session import get_session
-from omnexa.main import app
+from omnexa.db.session import get_session  # noqa: E402
+from omnexa.main import app  # noqa: E402
+from omnexa.middleware.rate_limit import RateLimitMiddleware  # noqa: E402
 
 if os.name == 'nt':
     import asyncio
+
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
@@ -45,6 +47,12 @@ def _reset_database() -> None:
         conn.execute(text('DROP TABLE IF EXISTS organizations CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS users CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS jobs CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS tools CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS tool_executions CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS agent_definitions CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS agent_runs CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS agent_steps CASCADE'))
+        conn.execute(text('DROP TABLE IF EXISTS sandbox_sessions CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS alembic_version CASCADE'))
         conn.commit()
     sync_engine.dispose()
@@ -53,9 +61,7 @@ def _reset_database() -> None:
 def _alembic_upgrade() -> None:
     """Run Alembic migrations to head."""
     alembic_cfg = Config()
-    alembic_cfg.set_main_option(
-        'script_location', os.path.join(os.getcwd(), 'migrations')
-    )
+    alembic_cfg.set_main_option('script_location', os.path.join(os.getcwd(), 'migrations'))
     command.upgrade(alembic_cfg, 'head')
 
 
@@ -77,18 +83,19 @@ def _tables_exist() -> bool:
         with sync_engine.connect() as conn:
             result = conn.execute(
                 text(
-                    "SELECT count(*) FROM information_schema.tables "
-                    "WHERE table_schema = 'public' AND table_name IN ('users', 'organizations')"
+                    'SELECT count(*) FROM information_schema.tables '
+                    "WHERE table_schema = 'public' AND table_name IN ('users', 'organizations', 'tools')"
                 )
             )
-            return result.scalar() >= 2
+            return result.scalar() >= 3
     except Exception:
         return False
 
 
 def _ensure_schema() -> None:
     """Ensure the database schema is properly migrated."""
-    if _alembic_version() == '0005' and _tables_exist():
+    version = _alembic_version()
+    if version in ('0005', '0006') and _tables_exist():
         return
     _reset_database()
     _alembic_upgrade()
@@ -117,6 +124,16 @@ async def session(test_session_factory) -> AsyncGenerator[AsyncSession, None]:
         await sess.rollback()
 
 
+def _reset_rate_limit() -> None:
+    """Reset the in-memory test rate limiter between isolated requests."""
+    stack = app.middleware_stack
+    while stack is not None:
+        if isinstance(stack, RateLimitMiddleware):
+            stack.reset()
+            return
+        stack = getattr(stack, 'app', None)
+
+
 @pytest.fixture()
 async def async_client(session) -> AsyncGenerator[AsyncClient, None]:
     """Create an async test client with a real database session."""
@@ -125,8 +142,10 @@ async def async_client(session) -> AsyncGenerator[AsyncClient, None]:
         yield session
 
     app.dependency_overrides[get_session] = _get_session_override
+    _reset_rate_limit()
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         yield client
 
     app.dependency_overrides.clear()
+    _reset_rate_limit()
