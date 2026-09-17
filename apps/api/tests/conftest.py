@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 if 'AUTH_ACCESS_TOKEN_SECRET' not in os.environ:
-    os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'test-secret-key-for-development-only'
+    os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'dev-only-not-real'
 if 'DATABASE_URL' not in os.environ:
     os.environ['DATABASE_URL'] = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
 if 'TEST_DATABASE_URL' not in os.environ:

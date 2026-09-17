@@ -56,6 +56,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install ruff mypy pytest pytest-asyncio httpx pytest-testcontainers
 
+      - name: Install API dependencies
+        run: |
+          pip install uv
+          uv pip install --system --no-cache .
+
       - name: Lint with Ruff
         run: ruff check .
 
@@ -71,18 +76,18 @@ jobs:
             --name postgres-test \
             -e POSTGRES_DB=omnexa \
             -e POSTGRES_USER=omnexa \
-            -e POSTGRES_PASSWORD=test \
+            -e POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }} \
             -p 5432:5432 \
             pgvector/pgvector:pg16
           sleep 3
 
       - name: Run migrations from zero
         run: |
-          DATABASE_URL=postgresql+psycopg://omnexa:test@localhost:5432/omnexa alembic upgrade head
+          DATABASE_URL=postgresql+psycopg://omnexa:${{ secrets.POSTGRES_PASSWORD }}@localhost:5432/omnexa alembic upgrade head
 
       - name: Run tests
         run: |
-          DATABASE_URL=postgresql+psycopg://omnexa:test@localhost:5432/omnexa pytest -q
+          DATABASE_URL=postgresql+psycopg://omnexa:${{ secrets.POSTGRES_PASSWORD }}@localhost:5432/omnexa pytest -q
 
       - name: Cleanup PostgreSQL
         if: always()
@@ -106,10 +111,11 @@ jobs:
         with:
           node-version: "20"
           cache: 'npm'
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
+        working-directory: .
 
       - name: Lint with ESLint
         run: npm run lint:check
