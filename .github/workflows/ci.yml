@@ -42,6 +42,8 @@ jobs:
     env:
       AUTH_ACCESS_TOKEN_SECRET: ci-test-secret
       INTEGRATION_ENCRYPTION_KEY: 01234567890123456789012345678901
+      DATABASE_URL: postgresql+psycopg://omnexa:ci-test-password@localhost:5432/omnexa
+      TEST_DATABASE_URL: postgresql+psycopg://omnexa:ci-test-password@localhost:5432/omnexa
 
     steps:
       - name: Checkout repository
@@ -58,7 +60,7 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade pip
-          pip install ruff mypy pytest pytest-asyncio httpx pytest-testcontainers
+          pip install ruff mypy pytest pytest-asyncio httpx pytest-testcontainers alembic
 
       - name: Install API dependencies
         run: |
@@ -83,18 +85,21 @@ jobs:
             --name postgres-test \
             -e POSTGRES_DB=omnexa \
             -e POSTGRES_USER=omnexa \
-            -e POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }} \
+            -e POSTGRES_PASSWORD=ci-test-password \
             -p 5432:5432 \
             pgvector/pgvector:pg16
-          sleep 3
+          for i in {1..30}; do
+            if docker exec postgres-test pg_isready -U omnexa; then
+              break
+            fi
+            sleep 1
+          done
 
       - name: Run migrations from zero
-        run: |
-          DATABASE_URL=postgresql+psycopg://omnexa:${{ secrets.POSTGRES_PASSWORD }}@localhost:5432/omnexa alembic upgrade head
+        run: alembic upgrade head
 
       - name: Run tests
-        run: |
-          DATABASE_URL=postgresql+psycopg://omnexa:${{ secrets.POSTGRES_PASSWORD }}@localhost:5432/omnexa pytest -q
+        run: pytest -q
 
       - name: Cleanup PostgreSQL
         if: always()
@@ -135,7 +140,6 @@ jobs:
 
       - name: Check contract drift
         run: npm run contract:check
-        working-directory: ../../packages/contracts
 
       - name: Run unit tests
         run: npm run test

@@ -16,11 +16,14 @@ if 'AUTH_ACCESS_TOKEN_SECRET' not in os.environ:
 if 'DATABASE_URL' not in os.environ:
     os.environ['DATABASE_URL'] = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
 if 'TEST_DATABASE_URL' not in os.environ:
-    os.environ['TEST_DATABASE_URL'] = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
+    os.environ['TEST_DATABASE_URL'] = os.environ.get(
+        'DATABASE_URL',
+        'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa',
+    )
 
 TEST_DATABASE_URL = os.environ.get(
     'TEST_DATABASE_URL',
-    'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa',
+    os.environ.get('DATABASE_URL', 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'),
 )
 
 from omnexa.db.session import get_session  # noqa: E402

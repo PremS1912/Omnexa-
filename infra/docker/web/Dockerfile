@@ -7,6 +7,7 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY packages/config/package.json packages/config/
 COPY packages/contracts/package.json packages/contracts/
+COPY apps/web/package.json apps/web/
 RUN npm ci --workspaces --include-workspace-root
 
 # Copy source
