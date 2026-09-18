@@ -1,11 +1,11 @@
 import type {
   HealthResponse,
-  ReadinessResponse,
-  JobListResponse,
   JobListParams,
+  JobListResponse,
+  ReadinessResponse,
 } from '@omnexa/contracts';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 
 class ApiError extends Error {
   constructor(
@@ -31,12 +31,12 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   if (!response.ok) {
     let errorData: { detail?: string; code?: string } = {};
     try {
-      errorData = await response.json();
+      errorData = (await response.json()) as { detail?: string; code?: string };
     } catch {
       // Ignore JSON parse errors
     }
     throw new ApiError(
-      errorData.detail || `HTTP ${response.status}: ${response.statusText}`,
+      errorData.detail ?? `HTTP ${response.status}: ${response.statusText}`,
       response.status,
       errorData.code
     );
@@ -46,7 +46,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     return undefined as T;
   }
 
-  return response.json();
+  return (await response.json()) as T;
 }
 
 export const apiClient = {
@@ -60,10 +60,11 @@ export const apiClient = {
 
   async getJobs(params: JobListParams = {}): Promise<JobListResponse> {
     const searchParams = new URLSearchParams();
-    if (params.cursor) searchParams.set('cursor', params.cursor);
-    if (params.limit) searchParams.set('limit', params.limit.toString());
-    if (params.status) searchParams.set('status', params.status);
-    if (params.type) searchParams.set('type', params.type);
+    if (params?.cursor) searchParams.set('cursor', params.cursor);
+    if (params?.limit !== undefined && params.limit !== null)
+      searchParams.set('limit', params.limit.toString());
+    if (params?.status) searchParams.set('status', params.status);
+    if (params?.type) searchParams.set('type', params.type);
 
     const queryString = searchParams.toString();
     const url = `${API_BASE}/api/v1/jobs${queryString ? `?${queryString}` : ''}`;

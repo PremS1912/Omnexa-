@@ -1,7 +1,6 @@
 # Integration Architecture
 
-**Status:** M0 — governance. The integration framework is introduced in Phase 16; individual
-integrations follow. Nothing here exists yet.
+**Status:** P16 — framework implemented for GitHub and Slack. The API owns connection lifecycle, approvals, audit, and webhook intake; `apps/worker` executes queued integration actions and webhook jobs using PostgreSQL leases.
 
 ---
 

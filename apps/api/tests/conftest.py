@@ -47,6 +47,16 @@ def _reset_database() -> None:
         conn.execute(text('DROP TABLE IF EXISTS organizations CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS users CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS jobs CASCADE'))
+        for table in (
+            'integration_webhook_events',
+            'integration_audit_records',
+            'integration_action_idempotency',
+            'integration_action_approvals',
+            'integration_oauth_states',
+            'integration_connections',
+            'integration_definitions',
+        ):
+            conn.execute(text(f'DROP TABLE IF EXISTS {table} CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS tools CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS tool_executions CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS agent_definitions CASCADE'))
@@ -95,7 +105,7 @@ def _tables_exist() -> bool:
 def _ensure_schema() -> None:
     """Ensure the database schema is properly migrated."""
     version = _alembic_version()
-    if version in ('0005', '0006') and _tables_exist():
+    if version == '0007' and _tables_exist():
         return
     _reset_database()
     _alembic_upgrade()

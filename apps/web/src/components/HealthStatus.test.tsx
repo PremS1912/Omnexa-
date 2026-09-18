@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { HealthResponse, ReadinessResponse } from '@omnexa/contracts';
+
 import { HealthStatus } from '@/components/HealthStatus';
 import { apiClient } from '@/lib/api-client';
-import type { HealthResponse, ReadinessResponse } from '@omnexa/contracts';
 
 vi.mock('@/lib/api-client');
 
@@ -30,8 +33,8 @@ describe('HealthStatus', () => {
   });
 
   it('renders loading state initially', () => {
-    mockApiClient.getHealth.mockImplementation(() => new Promise(() => {}));
-    mockApiClient.getReadiness.mockImplementation(() => new Promise(() => {}));
+    mockApiClient.getHealth.mockImplementation(() => new Promise<never>(() => undefined));
+    mockApiClient.getReadiness.mockImplementation(() => new Promise<never>(() => undefined));
 
     render(<HealthStatus />);
 

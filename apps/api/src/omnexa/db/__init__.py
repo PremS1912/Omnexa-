@@ -17,11 +17,9 @@ __all__ = [
 
 def _ensure_models_imported() -> None:
     """Import domain models so they register with Base.metadata."""
-    try:
-        import omnexa.domains.auth.models  # noqa: F401
-        import omnexa.domains.jobs.repository  # noqa: F401
-    except Exception:
-        pass
+    import omnexa.domains.auth.models  # noqa: F401
+    import omnexa.domains.integrations.models  # noqa: F401
+    import omnexa.domains.jobs.repository  # noqa: F401
 
 
 _ensure_models_imported()

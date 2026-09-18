@@ -1,7 +1,6 @@
 # Deployment Architecture
 
-**Status:** M0 — governance. Nothing is deployed. Development Compose is introduced in M2; production
-deployment in Phase 33.
+**Status:** P16 — development Compose includes the API, PostgreSQL-backed worker, web frontend, and PostgreSQL. Production deployment remains Phase 33.
 
 ---
 
@@ -32,6 +31,7 @@ One command brings up the full stack.
 ```
 infra/compose/docker-compose.yml
    ├─ api          FastAPI application, hot reload, bind-mounted source
+   ├─ worker       PostgreSQL-backed integration job runner
    ├─ web          Next.js frontend, hot reload
    └─ postgres     PostgreSQL, single major version shared with every environment
 ```
@@ -120,15 +120,18 @@ This is sufficient and is not replaced until a measured requirement demands it.
 ```
               TLS reverse proxy
                      │
-        ┌────────────┴────────────┐
-        ▼                         ▼
-     web (Next.js)             api (FastAPI)
-                                   │
-                                   ▼
-                              PostgreSQL
-                     (relational · pgvector · jobs)
+         ┌────────────┴────────────┐
+         ▼                         ▼
+      web (Next.js)             api (FastAPI)
+                                    │
+                                    ▼
+                               PostgreSQL
+                      (relational · pgvector · jobs)
+                                    ▲
+                                    │
+                              worker (polling)
 
-  Out of process, isolated:  worker · sandbox · browser runtime
+   Out of process, isolated:  sandbox · browser runtime
 ```
 
 **Rules:**

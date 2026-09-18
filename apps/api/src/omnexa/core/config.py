@@ -24,6 +24,65 @@ class Settings(BaseSettings):
     # Database
     database_url: str = Field(alias='DATABASE_URL')
 
+    # Integration security and execution
+    integration_encryption_key: str = Field(
+        default='dev-only-integration-key-change-me-000000',
+        alias='INTEGRATION_ENCRYPTION_KEY',
+    )
+    integration_encryption_key_version: str = Field(
+        default='v1', alias='INTEGRATION_ENCRYPTION_KEY_VERSION'
+    )
+    integration_http_timeout_seconds: float = Field(
+        default=10.0, alias='INTEGRATION_HTTP_TIMEOUT_SECONDS'
+    )
+    integration_connect_timeout_seconds: float = Field(
+        default=3.0,
+        alias='INTEGRATION_CONNECT_TIMEOUT_SECONDS',
+    )
+    integration_max_request_bytes: int = Field(
+        default=1024 * 1024, alias='INTEGRATION_MAX_REQUEST_BYTES'
+    )
+    integration_max_response_bytes: int = Field(
+        default=1024 * 1024,
+        alias='INTEGRATION_MAX_RESPONSE_BYTES',
+    )
+    integration_max_retries: int = Field(default=2, alias='INTEGRATION_MAX_RETRIES')
+    integration_rate_limit_requests: int = Field(
+        default=60, alias='INTEGRATION_RATE_LIMIT_REQUESTS'
+    )
+    integration_rate_limit_window_seconds: int = Field(
+        default=60,
+        alias='INTEGRATION_RATE_LIMIT_WINDOW_SECONDS',
+    )
+    integration_circuit_failure_threshold: int = Field(
+        default=5,
+        alias='INTEGRATION_CIRCUIT_FAILURE_THRESHOLD',
+    )
+    integration_circuit_reset_seconds: int = Field(
+        default=30,
+        alias='INTEGRATION_CIRCUIT_RESET_SECONDS',
+    )
+    integration_webhook_replay_window_seconds: int = Field(
+        default=300,
+        alias='INTEGRATION_WEBHOOK_REPLAY_WINDOW_SECONDS',
+    )
+
+    # Proof-provider OAuth configuration
+    github_client_id: str = Field(default='', alias='GITHUB_CLIENT_ID')
+    github_client_secret: str = Field(default='', alias='GITHUB_CLIENT_SECRET')
+    github_redirect_uri: str = Field(default='', alias='GITHUB_REDIRECT_URI')
+    slack_client_id: str = Field(default='', alias='SLACK_CLIENT_ID')
+    slack_client_secret: str = Field(default='', alias='SLACK_CLIENT_SECRET')
+    slack_redirect_uri: str = Field(default='', alias='SLACK_REDIRECT_URI')
+
+    # PostgreSQL-backed worker
+    worker_id: str = Field(default='', alias='WORKER_ID')
+    worker_poll_interval_seconds: float = Field(
+        default=1.0, gt=0, alias='WORKER_POLL_INTERVAL_SECONDS'
+    )
+    worker_lease_seconds: int = Field(default=30, gt=0, alias='WORKER_LEASE_SECONDS')
+    worker_max_attempts: int = Field(default=3, gt=0, alias='WORKER_MAX_ATTEMPTS')
+
     # Logging
     log_level: str = Field(default='info', alias='LOG_LEVEL')
 

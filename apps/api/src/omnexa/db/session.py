@@ -10,7 +10,6 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from omnexa.core.config import settings
-from omnexa.db.base import Base
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
@@ -41,9 +40,7 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 async def init_db() -> None:
-    engine = get_engine()
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    """Keep the historical hook available; database migrations are external."""
 
 
 async def close_db() -> None:

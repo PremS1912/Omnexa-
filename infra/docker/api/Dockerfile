@@ -34,6 +34,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 
 # Copy application code
 COPY --chown=appuser:appgroup apps/api/src ./src
+COPY --chown=appuser:appgroup apps/worker/worker.py ./worker.py
 COPY --chown=appuser:appgroup apps/api/alembic.ini .
 COPY --chown=appuser:appgroup apps/api/migrations ./migrations
 
@@ -43,5 +44,6 @@ EXPOSE 8000
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONPATH=/app/src
 
 CMD ["uvicorn", "omnexa.main:app", "--host", "0.0.0.0", "--port", "8000"]

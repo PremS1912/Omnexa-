@@ -1,6 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { HealthStatus } from '@/components/HealthStatus';
 import { JobsList } from '@/components/JobsList';
 
@@ -25,7 +24,10 @@ export default function HomePage() {
         </section>
 
         <section aria-labelledby="jobs-heading">
-          <h2 id="jobs-heading" className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h2
+            id="jobs-heading"
+            className="text-xl font-semibold text-slate-900 dark:text-slate-100"
+          >
             Jobs
           </h2>
           <JobsList />

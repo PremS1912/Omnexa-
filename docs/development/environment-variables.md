@@ -1,7 +1,6 @@
 # Environment Variables and Secrets
 
-**Status:** M0 — governance. The configuration mechanism is built in M2; the documented key file is
-created in M1. **No real value appears in this document, at any time.**
+**Status:** P16 — the configuration mechanism and example file are current for the API and PostgreSQL-backed worker. **No real value appears in this document, at any time.**
 
 ---
 
@@ -71,9 +70,10 @@ authoritative list — not duplicated here where they would drift.
 | Tools | Timeouts, concurrency limits, approval defaults | Phase 10 |
 | Sandbox | Image reference, CPU, memory, time and output limits, network policy | Phase 12 |
 | Agents | Default budgets per dimension | Phase 13 |
-| Integrations | Per-integration client credentials and callback URLs | Phase 16 |
-| Crawler | User agent, concurrency, default delay, crawl size limits, egress policy | Phase 18 |
+| Integrations | Per-integration client credentials, callback URLs, execution limits, encryption key | P16 |
+| Worker | Poll interval, lease duration, retry limit, instance identifier | P16 |
 | Jobs | Scheduling intervals, batch sizes, concurrency | Phase 24 |
+| Crawler | User agent, concurrency, default delay, crawl size limits, egress policy | Phase 18 |
 | Observability | Metrics and tracing endpoints, sampling | Phase 28 |
 
 **Rule:** a key is documented when the capability that needs it is built, never pre-emptively. A

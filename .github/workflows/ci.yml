@@ -39,6 +39,10 @@ jobs:
       run:
         working-directory: ./apps/api
 
+    env:
+      AUTH_ACCESS_TOKEN_SECRET: ci-test-secret
+      INTEGRATION_ENCRYPTION_KEY: 01234567890123456789012345678901
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -69,6 +73,9 @@ jobs:
 
       - name: Type check with mypy
         run: mypy --strict .
+
+      - name: Compile worker entrypoint
+        run: python -m compileall -q src ../worker/worker.py
 
       - name: Start PostgreSQL for tests
         run: |
@@ -128,7 +135,7 @@ jobs:
 
       - name: Check contract drift
         run: npm run contract:check
-        working-directory: ./packages/contracts
+        working-directory: ../../packages/contracts
 
       - name: Run unit tests
         run: npm run test
@@ -185,6 +192,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Build Worker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: infra/docker/api/Dockerfile
+          target: runner
+          load: true
+          tags: omnexa-worker:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Build Web image
         uses: docker/build-push-action@v5
         with:
@@ -198,7 +216,19 @@ jobs:
 
       - name: Verify API image runs
         run: |
-          docker run --rm omnexa-api:test python -c "import omnexa.main; print('API image OK')"
+          docker run --rm \
+            -e AUTH_ACCESS_TOKEN_SECRET=ci-test-secret \
+            -e INTEGRATION_ENCRYPTION_KEY=01234567890123456789012345678901 \
+            -e DATABASE_URL=postgresql+psycopg://omnexa:ci@localhost:5432/omnexa \
+            omnexa-api:test python -c "import omnexa.main; print('API image OK')"
+
+      - name: Verify Worker image imports
+        run: |
+          docker run --rm --entrypoint python \
+            -e AUTH_ACCESS_TOKEN_SECRET=ci-test-secret \
+            -e INTEGRATION_ENCRYPTION_KEY=01234567890123456789012345678901 \
+            -e DATABASE_URL=postgresql+psycopg://omnexa:ci@localhost:5432/omnexa \
+            omnexa-worker:test -c "import omnexa.jobs.worker; print('Worker image OK')"
 
       - name: Verify Web image runs
         run: |
@@ -239,12 +269,16 @@ jobs:
       - name: Start full stack
         run: |
           cd infra/compose
+          AUTH_ACCESS_TOKEN_SECRET=ci-test-secret \
+          INTEGRATION_ENCRYPTION_KEY=01234567890123456789012345678901 \
           docker-compose up -d
           sleep 10
 
       - name: Run migrations
         run: |
           cd infra/compose
+          AUTH_ACCESS_TOKEN_SECRET=ci-test-secret \
+          INTEGRATION_ENCRYPTION_KEY=01234567890123456789012345678901 \
           docker-compose run --rm api-migrate
 
       - name: Verify health endpoints

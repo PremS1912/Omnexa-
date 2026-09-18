@@ -15,9 +15,11 @@ from omnexa.api.v1.routes import health
 from omnexa.core.config import settings
 from omnexa.core.exceptions import DomainError
 from omnexa.core.logging import configure_logging, get_logger
-from omnexa.db import close_db, init_db
+from omnexa.db import close_db
 from omnexa.domains.agents.exceptions import AgentError
 from omnexa.domains.auth.exceptions import InvalidCredentials, UserAlreadyExists
+from omnexa.domains.integrations.exceptions import IntegrationError
+from omnexa.domains.integrations.providers import register_proof_providers
 from omnexa.domains.tools.exceptions import (
     ToolAlreadyExists,
     ToolNotEnabled,
@@ -32,6 +34,8 @@ from omnexa.middleware import (
     SecurityHeadersMiddleware,
 )
 
+register_proof_providers()
+
 if os.name == 'nt':
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
@@ -43,8 +47,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan handler."""
     configure_logging()
     logger.info('Application starting', environment=settings.app_env)
-
-    await init_db()
 
     yield
 
@@ -175,6 +177,14 @@ def create_app() -> FastAPI:
                 'code': exc.code,
                 'detail': exc.message,
             },
+        )
+
+    @app.exception_handler(IntegrationError)
+    async def integration_error_handler(request: Request, exc: IntegrationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.as_problem(request=request),
+            media_type='application/problem+json',
         )
 
     @app.exception_handler(DomainError)

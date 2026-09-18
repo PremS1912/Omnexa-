@@ -1,7 +1,7 @@
 """Alembic migration 0005 — providers and models."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = '0005'
 down_revision = '0004'
@@ -44,9 +44,7 @@ def upgrade() -> None:
         sa.Column('output_modalities', sa.JSON(), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(
-            ['provider_id'], ['providers.id'], ondelete='CASCADE'
-        ),
+        sa.ForeignKeyConstraint(['provider_id'], ['providers.id'], ondelete='CASCADE'),
         sa.UniqueConstraint('canonical_id', name='uq_models_canonical_id'),
     )
     op.create_index('ix_models_provider_id', 'models', ['provider_id'])

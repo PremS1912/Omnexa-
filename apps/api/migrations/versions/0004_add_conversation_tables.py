@@ -1,7 +1,7 @@
 """Add projects, conversations, messages tables."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = '0004'
 down_revision = '0003'
@@ -18,9 +18,7 @@ def upgrade() -> None:
         sa.Column('description', sa.Text(), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(
-            ['organization_id'], ['organizations.id'], ondelete='CASCADE'
-        ),
+        sa.ForeignKeyConstraint(['organization_id'], ['organizations.id'], ondelete='CASCADE'),
     )
     op.create_index('ix_projects_organization_id', 'projects', ['organization_id'])
 
@@ -32,12 +30,8 @@ def upgrade() -> None:
         sa.Column('title', sa.String(255), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(
-            ['project_id'], ['projects.id'], ondelete='SET NULL'
-        ),
-        sa.ForeignKeyConstraint(
-            ['organization_id'], ['organizations.id'], ondelete='CASCADE'
-        ),
+        sa.ForeignKeyConstraint(['project_id'], ['projects.id'], ondelete='SET NULL'),
+        sa.ForeignKeyConstraint(['organization_id'], ['organizations.id'], ondelete='CASCADE'),
     )
     op.create_index('ix_conversations_project_id', 'conversations', ['project_id'])
     op.create_index('ix_conversations_organization_id', 'conversations', ['organization_id'])
@@ -57,12 +51,8 @@ def upgrade() -> None:
         sa.Column('metadata_json', sa.JSON(), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(
-            ['conversation_id'], ['conversations.id'], ondelete='CASCADE'
-        ),
-        sa.ForeignKeyConstraint(
-            ['organization_id'], ['organizations.id'], ondelete='CASCADE'
-        ),
+        sa.ForeignKeyConstraint(['conversation_id'], ['conversations.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['organization_id'], ['organizations.id'], ondelete='CASCADE'),
     )
     op.create_index('ix_messages_conversation_id', 'messages', ['conversation_id'])
     op.create_index('ix_messages_organization_id', 'messages', ['organization_id'])

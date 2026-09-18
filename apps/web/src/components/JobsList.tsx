@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { apiClient } from '@/lib/api-client';
+import { useEffect, useState } from 'react';
+
 import type { JobListResponse, JobStatus } from '@omnexa/contracts';
+
+import { apiClient } from '@/lib/api-client';
 
 export function JobsList() {
   const [jobs, setJobs] = useState<JobListResponse['items']>([]);
@@ -20,7 +22,7 @@ export function JobsList() {
       const response = await apiClient.getJobs({ cursor, limit: 20 });
       setJobs(response.items);
       setPagination({
-        nextCursor: response.next_cursor,
+        nextCursor: response.next_cursor ?? null,
         hasMore: response.has_more,
       });
     } catch (err) {
@@ -31,8 +33,10 @@ export function JobsList() {
   };
 
   useEffect(() => {
-    fetchJobs();
-    const interval = setInterval(() => fetchJobs(), 30000);
+    void fetchJobs();
+    const interval = setInterval(() => {
+      void fetchJobs();
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -74,12 +78,18 @@ export function JobsList() {
       <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
         <div className="flex items-center gap-3 text-red-700 dark:text-red-300">
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+              clipRule="evenodd"
+            />
           </svg>
           <p>Failed to load jobs: {error}</p>
         </div>
         <button
-          onClick={() => fetchJobs()}
+          onClick={() => {
+            void fetchJobs();
+          }}
           className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
         >
           Retry
@@ -117,7 +127,10 @@ export function JobsList() {
           <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
             {jobs.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
+                <td
+                  colSpan={6}
+                  className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
+                >
                   No jobs found
                 </td>
               </tr>
@@ -131,7 +144,9 @@ export function JobsList() {
                     {job.type}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(job.status)}`}>
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(job.status)}`}
+                    >
                       {job.status}
                     </span>
                   </td>
@@ -143,7 +158,13 @@ export function JobsList() {
                   </td>
                   <td className="px-4 py-3">
                     {job.progress !== null && job.progress !== undefined && (
-                      <div className="w-32 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                      <div
+                        role="progressbar"
+                        aria-valuenow={job.progress}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        className="w-32 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"
+                      >
                         <div
                           className="h-full bg-primary-500 transition-all duration-300"
                           style={{ width: `${Math.min(100, Math.max(0, job.progress))}%` }}
@@ -160,7 +181,9 @@ export function JobsList() {
       {pagination.hasMore && (
         <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700">
           <button
-            onClick={() => fetchJobs(pagination.nextCursor || undefined)}
+            onClick={() => {
+              void fetchJobs(pagination.nextCursor ?? undefined);
+            }}
             disabled={loading}
             className="w-full px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >

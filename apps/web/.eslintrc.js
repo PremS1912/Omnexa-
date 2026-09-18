@@ -1,3 +1,5 @@
+const path = require('path');
+
 module.exports = {
   root: true,
   env: {
@@ -9,7 +11,7 @@ module.exports = {
   parserOptions: {
     ecmaVersion: 'latest',
     sourceType: 'module',
-    project: './tsconfig.json',
+    project: [path.resolve(__dirname, 'tsconfig.json')],
     tsconfigRootDir: __dirname,
   },
   plugins: ['@typescript-eslint', 'import', 'jsx-a11y', 'react', 'react-hooks'],
@@ -27,10 +29,13 @@ module.exports = {
     react: {
       version: '18.2',
     },
+    'import/parsers': {
+      '@typescript-eslint/parser': ['.ts', '.tsx'],
+    },
     'import/resolver': {
       typescript: {
         alwaysTryTypes: true,
-        project: './tsconfig.json',
+        project: [path.resolve(__dirname, 'tsconfig.json')],
       },
       node: {
         extensions: ['.js', '.jsx', '.ts', '.tsx'],
@@ -46,8 +51,9 @@ module.exports = {
       {
         groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],
         pathGroups: [
-          { pattern: '@omnexa/**', group: 'internal' },
-          { pattern: '~/**', group: 'internal' },
+          { pattern: '@omnexa/**', group: 'internal', position: 'before' },
+          { pattern: '@/**', group: 'internal', position: 'after' },
+          { pattern: '~/**', group: 'internal', position: 'after' },
         ],
         pathGroupsExcludedImportTypes: ['builtin'],
         alphabetize: { order: 'asc', caseInsensitive: true },

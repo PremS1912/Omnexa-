@@ -8,6 +8,7 @@ from omnexa.api.v1.routes import (
     auth,
     conversations,
     health,
+    integrations,
     jobs,
     models,
     organizations,
@@ -32,4 +33,6 @@ api_router.include_router(models.router, prefix='/models', tags=['Models'])
 api_router.include_router(tools.router, prefix='/tools', tags=['Tools'])
 api_router.include_router(sandbox.router, prefix='/sandbox', tags=['Sandbox'])
 api_router.include_router(agents.router, prefix='/agents', tags=['Agents'])
+api_router.include_router(integrations.router, tags=['Integrations'])
+api_router.include_router(integrations.webhook_router, tags=['Webhooks'])
 api_router.include_router(health.router)

@@ -8,19 +8,133 @@
 
 
 export type paths = {
-  "/healthz": {
+  "/api/v1/agents": {
+    /** List Agents */
+    get: operations["list_agents_api_v1_agents_get"];
+    /** Create Agent */
+    post: operations["create_agent_api_v1_agents_post"];
+  };
+  "/api/v1/agents/runs": {
+    /** List Runs */
+    get: operations["list_runs_api_v1_agents_runs_get"];
+  };
+  "/api/v1/agents/runs/{run_id}": {
+    /** Get Run */
+    get: operations["get_run_api_v1_agents_runs__run_id__get"];
+  };
+  "/api/v1/agents/runs/{run_id}/cancel": {
+    /** Cancel Run */
+    post: operations["cancel_run_api_v1_agents_runs__run_id__cancel_post"];
+  };
+  "/api/v1/agents/runs/{run_id}/resume": {
+    /** Resume Run */
+    post: operations["resume_run_api_v1_agents_runs__run_id__resume_post"];
+  };
+  "/api/v1/agents/runs/{run_id}/steps": {
+    /** Get Steps */
+    get: operations["get_steps_api_v1_agents_runs__run_id__steps_get"];
+  };
+  "/api/v1/agents/{agent_id}": {
+    /** Get Agent */
+    get: operations["get_agent_api_v1_agents__agent_id__get"];
+    /** Update Agent */
+    patch: operations["update_agent_api_v1_agents__agent_id__patch"];
+  };
+  "/api/v1/agents/{agent_id}/runs": {
+    /** Create Run */
+    post: operations["create_run_api_v1_agents__agent_id__runs_post"];
+  };
+  "/api/v1/auth/login": {
+    /** Login */
+    post: operations["login_api_v1_auth_login_post"];
+  };
+  "/api/v1/auth/logout": {
+    /** Logout */
+    post: operations["logout_api_v1_auth_logout_post"];
+  };
+  "/api/v1/auth/me": {
+    /** Get Me */
+    get: operations["get_me_api_v1_auth_me_get"];
+  };
+  "/api/v1/auth/register": {
+    /** Register */
+    post: operations["register_api_v1_auth_register_post"];
+  };
+  "/api/v1/conversations": {
+    /** List Conversations */
+    get: operations["list_conversations_api_v1_conversations_get"];
+    /** Create Conversation */
+    post: operations["create_conversation_api_v1_conversations_post"];
+  };
+  "/api/v1/conversations/chat/stream": {
+    /**
+     * Chat Stream
+     * @description SSE streaming chat endpoint.
+     */
+    post: operations["chat_stream_api_v1_conversations_chat_stream_post"];
+  };
+  "/api/v1/conversations/{conversation_id}": {
+    /** Get Conversation */
+    get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
+  };
+  "/api/v1/gateway/chat": {
+    /**
+     * Gateway Chat
+     * @description Send a chat completion request through the gateway.
+     */
+    post: operations["gateway_chat_api_v1_gateway_chat_post"];
+  };
+  "/api/v1/gateway/chat/{provider}/stream": {
+    /**
+     * Gateway Chat Stream
+     * @description Stream chat completion from a specific provider.
+     */
+    post: operations["gateway_chat_stream_api_v1_gateway_chat__provider__stream_post"];
+  };
+  "/api/v1/healthz": {
     /**
      * Healthz
      * @description Liveness check - process is running.
      */
-    get: operations["healthz_healthz_get"];
+    get: operations["healthz_api_v1_healthz_get"];
   };
-  "/readyz": {
-    /**
-     * Readyz
-     * @description Readiness check - database and dependencies available.
-     */
-    get: operations["readyz_readyz_get"];
+  "/api/v1/integrations": {
+    /** List Integrations */
+    get: operations["list_integrations_api_v1_integrations_get"];
+  };
+  "/api/v1/integrations/approvals": {
+    /** Create Approval */
+    post: operations["create_approval_api_v1_integrations_approvals_post"];
+  };
+  "/api/v1/integrations/approvals/{approval_id}": {
+    /** Decide Approval */
+    post: operations["decide_approval_api_v1_integrations_approvals__approval_id__post"];
+  };
+  "/api/v1/integrations/audit": {
+    /** List Audit */
+    get: operations["list_audit_api_v1_integrations_audit_get"];
+  };
+  "/api/v1/integrations/connections": {
+    /** List Connections */
+    get: operations["list_connections_api_v1_integrations_connections_get"];
+  };
+  "/api/v1/integrations/connections/{connection_id}": {
+    /** Get Connection */
+    get: operations["get_connection_api_v1_integrations_connections__connection_id__get"];
+    /** Revoke Connection */
+    delete: operations["revoke_connection_api_v1_integrations_connections__connection_id__delete"];
+  };
+  "/api/v1/integrations/connections/{connection_id}/actions/{action_key}": {
+    /** Enqueue Action */
+    post: operations["enqueue_action_api_v1_integrations_connections__connection_id__actions__action_key__post"];
+  };
+  "/api/v1/integrations/oauth/callback": {
+    /** Oauth Callback */
+    get: operations["oauth_callback_api_v1_integrations_oauth_callback_get"];
+  };
+  "/api/v1/integrations/{integration_key}/oauth/start": {
+    /** Start Oauth */
+    post: operations["start_oauth_api_v1_integrations__integration_key__oauth_start_post"];
   };
   "/api/v1/jobs": {
     /**
@@ -41,26 +155,6 @@ export type paths = {
      */
     get: operations["get_job_api_v1_jobs__job_id__get"];
   };
-  "/api/v1/projects": {
-    /** List Projects */
-    get: operations["list_projects_api_v1_projects_get"];
-    /** Create Project */
-    post: operations["create_project_api_v1_projects_post"];
-  };
-  "/api/v1/projects/{project_id}": {
-    /** Get Project */
-    get: operations["get_project_api_v1_projects__project_id__get"];
-  };
-  "/api/v1/conversations": {
-    /** List Conversations */
-    get: operations["list_conversations_api_v1_conversations_get"];
-    /** Create Conversation */
-    post: operations["create_conversation_api_v1_conversations_post"];
-  };
-  "/api/v1/conversations/{conversation_id}": {
-    /** Get Conversation */
-    get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
-  };
   "/api/v1/messages": {
     /** List Messages */
     get: operations["list_messages_api_v1_messages_get"];
@@ -71,32 +165,15 @@ export type paths = {
     /** Get Message */
     get: operations["get_message_api_v1_messages__message_id__get"];
   };
-  "/conversations/chat/stream": {
-    /**
-     * Stream chat response
-     * @description SSE streaming endpoint for chat responses with partial-output preservation.
-     */
-    post: operations["chatStream"];
-  };
-  "/gateway/chat": {
-    /**
-     * Chat completion through gateway
-     * @description Send a chat completion request through the AI Gateway with provider routing.
-     */
-    post: operations["gatewayChat"];
-  };
-  "/gateway/chat/{provider}/stream": {
-    /**
-     * Stream chat completion from provider
-     * @description SSE streaming chat completion from a specific provider through the gateway.
-     */
-    post: operations["gatewayChatStream"];
-  };
   "/api/v1/models": {
     /** List Models */
     get: operations["list_models_api_v1_models_get"];
     /** Create Model */
     post: operations["create_model_api_v1_models_post"];
+  };
+  "/api/v1/models/canonical/{canonical_id}": {
+    /** Resolve Model */
+    get: operations["resolve_model_api_v1_models_canonical__canonical_id__get"];
   };
   "/api/v1/models/{model_id}": {
     /** Get Model */
@@ -104,9 +181,23 @@ export type paths = {
     /** Update Model */
     patch: operations["update_model_api_v1_models__model_id__patch"];
   };
-  "/api/v1/models/canonical/{canonical_id}": {
-    /** Resolve Model */
-    get: operations["resolve_model_api_v1_models_canonical__canonical_id__get"];
+  "/api/v1/organizations": {
+    /** Create Organization */
+    post: operations["create_organization_api_v1_organizations_post"];
+  };
+  "/api/v1/organizations/me": {
+    /** Get My Organizations */
+    get: operations["get_my_organizations_api_v1_organizations_me_get"];
+  };
+  "/api/v1/projects": {
+    /** List Projects */
+    get: operations["list_projects_api_v1_projects_get"];
+    /** Create Project */
+    post: operations["create_project_api_v1_projects_post"];
+  };
+  "/api/v1/projects/{project_id}": {
+    /** Get Project */
+    get: operations["get_project_api_v1_projects__project_id__get"];
   };
   "/api/v1/providers": {
     /** List Providers */
@@ -120,25 +211,12 @@ export type paths = {
     /** Update Provider */
     patch: operations["update_provider_api_v1_providers__provider_id__patch"];
   };
-  "/api/v1/tools": {
-    /** List Tools */
-    get: operations["list_tools_api_v1_tools_get"];
-    /** Create Tool */
-    post: operations["create_tool_api_v1_tools_post"];
-  };
-  "/api/v1/tools/{tool_id}": {
-    /** Get Tool */
-    get: operations["get_tool_api_v1_tools__tool_id__get"];
-    /** Update Tool */
-    patch: operations["update_tool_api_v1_tools__tool_id__patch"];
-  };
-  "/api/v1/tools/execute": {
-    /** Execute Tool */
-    post: operations["execute_tool_api_v1_tools_execute_post"];
-  };
-  "/api/v1/tools/execute/by-name": {
-    /** Execute Tool By Name */
-    post: operations["execute_tool_by_name_api_v1_tools_execute_by_name_post"];
+  "/api/v1/readyz": {
+    /**
+     * Readyz
+     * @description Readiness check - database and dependencies available.
+     */
+    get: operations["readyz_api_v1_readyz_get"];
   };
   "/api/v1/sandbox/sessions": {
     /** List Sessions */
@@ -152,108 +230,51 @@ export type paths = {
     /** Destroy Session */
     delete: operations["destroy_session_api_v1_sandbox_sessions__session_id__delete"];
   };
-  "/api/v1/agents": {
-    /** List Agents */
-    get: operations["list_agents_api_v1_agents_get"];
-    /** Create Agent */
-    post: operations["create_agent_api_v1_agents_post"];
-  };
-  "/api/v1/agents/{agent_id}": {
-    /** Get Agent */
-    get: operations["get_agent_api_v1_agents__agent_id__get"];
-    /** Update Agent */
-    patch: operations["update_agent_api_v1_agents__agent_id__patch"];
-  };
-  "/api/v1/agents/runs": {
-    /** List Runs */
-    get: operations["list_runs_api_v1_agents_runs_get"];
-  };
-  "/api/v1/agents/runs/{run_id}": {
-    /** Get Run */
-    get: operations["get_run_api_v1_agents_runs__run_id__get"];
-  };
-  "/api/v1/agents/runs/{run_id}/steps": {
-    /** Get Steps */
-    get: operations["get_steps_api_v1_agents_runs__run_id__steps_get"];
-  };
-  "/api/v1/auth/register": {
-    /** Register */
-    post: operations["register_api_v1_auth_register_post"];
-  };
-  "/api/v1/auth/login": {
-    /** Login */
-    post: operations["login_api_v1_auth_login_post"];
-  };
-  "/api/v1/auth/logout": {
-    /** Logout */
-    post: operations["logout_api_v1_auth_logout_post"];
-  };
-  "/api/v1/auth/me": {
-    /** Get Me */
-    get: operations["get_me_api_v1_auth_me_get"];
-  };
-  "/api/v1/organizations": {
-    /** Create Organization */
-    post: operations["create_organization_api_v1_organizations_post"];
-  };
-  "/api/v1/organizations/me": {
-    /** Get My Organizations */
-    get: operations["get_my_organizations_api_v1_organizations_me_get"];
-  };
-  "/api/v1/conversations/chat/stream": {
-    /**
-     * Chat Stream
-     * @description SSE streaming chat endpoint.
-     */
-    post: operations["chat_stream_api_v1_conversations_chat_stream_post"];
-  };
-  "/api/v1/gateway/chat": {
-    /**
-     * Gateway Chat
-     * @description Send a chat completion request through the gateway.
-     */
-    post: operations["gateway_chat_api_v1_gateway_chat_post"];
-  };
-  "/api/v1/gateway/chat/{provider}/stream": {
-    /**
-     * Gateway Chat Stream
-     * @description Stream chat completion from a specific provider.
-     */
-    post: operations["gateway_chat_stream_api_v1_gateway_chat__provider__stream_post"];
+  "/api/v1/sandbox/sessions/{session_id}/cancel": {
+    /** Cancel Session */
+    post: operations["cancel_session_api_v1_sandbox_sessions__session_id__cancel_post"];
   };
   "/api/v1/sandbox/sessions/{session_id}/execute": {
     /** Execute Session */
     post: operations["execute_session_api_v1_sandbox_sessions__session_id__execute_post"];
   };
-  "/api/v1/sandbox/sessions/{session_id}/cancel": {
-    /** Cancel Session */
-    post: operations["cancel_session_api_v1_sandbox_sessions__session_id__cancel_post"];
+  "/api/v1/tools": {
+    /** List Tools */
+    get: operations["list_tools_api_v1_tools_get"];
+    /** Create Tool */
+    post: operations["create_tool_api_v1_tools_post"];
   };
-  "/api/v1/agents/runs/{run_id}/resume": {
-    /** Resume Run */
-    post: operations["resume_run_api_v1_agents_runs__run_id__resume_post"];
+  "/api/v1/tools/execute": {
+    /** Execute Tool */
+    post: operations["execute_tool_api_v1_tools_execute_post"];
   };
-  "/api/v1/agents/runs/{run_id}/cancel": {
-    /** Cancel Run */
-    post: operations["cancel_run_api_v1_agents_runs__run_id__cancel_post"];
+  "/api/v1/tools/execute/by-name": {
+    /** Execute Tool By Name */
+    post: operations["execute_tool_by_name_api_v1_tools_execute_by_name_post"];
   };
-  "/api/v1/agents/{agent_id}/runs": {
-    /** Create Run */
-    post: operations["create_run_api_v1_agents__agent_id__runs_post"];
+  "/api/v1/tools/{tool_id}": {
+    /** Get Tool */
+    get: operations["get_tool_api_v1_tools__tool_id__get"];
+    /** Update Tool */
+    patch: operations["update_tool_api_v1_tools__tool_id__patch"];
   };
-  "/api/v1/healthz": {
+  "/api/v1/webhooks/{integration_key}": {
+    /** Receive Webhook */
+    post: operations["receive_webhook_api_v1_webhooks__integration_key__post"];
+  };
+  "/healthz": {
     /**
      * Healthz
      * @description Liveness check - process is running.
      */
-    get: operations["healthz_api_v1_healthz_get"];
+    get: operations["healthz_healthz_get"];
   };
-  "/api/v1/readyz": {
+  "/readyz": {
     /**
      * Readyz
      * @description Readiness check - database and dependencies available.
      */
-    get: operations["readyz_api_v1_readyz_get"];
+    get: operations["readyz_readyz_get"];
   };
 };
 
@@ -261,575 +282,36 @@ export type webhooks = Record<string, never>;
 
 export type components = {
   schemas: {
-    ProviderCreate: {
-      name: string;
-      display_name: string;
-      description?: string | null;
-      metadata?: Record<string, unknown> | null;
-    };
-    /** ProviderResponse */
-    ProviderResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Name */
-      name: string;
-      /** Display Name */
-      display_name: string;
-      /** Description */
-      description?: string | null;
-      /** Is Active */
-      is_active: boolean;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      } | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    ModelCreate: {
-      /** Format: uuid */
-      provider_id: string;
-      canonical_id: string;
-      display_name: string;
-      description?: string | null;
-      context_window?: number | null;
-      max_output_tokens?: number | null;
-      supports_chat?: boolean;
-      supports_streaming?: boolean;
-      supports_tools?: boolean;
-      supports_vision?: boolean;
-      supports_reasoning?: boolean;
-      capabilities?: Record<string, unknown> | null;
-      input_modalities?: string[] | null;
-      output_modalities?: string[] | null;
-    };
-    /** ModelResponse */
-    ModelResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Provider Id
-       * Format: uuid
-       */
-      provider_id: string;
-      /** Provider Name */
-      provider_name?: string | null;
-      /** Canonical Id */
-      canonical_id: string;
-      /** Display Name */
-      display_name: string;
-      /** Description */
-      description?: string | null;
-      /** Is Active */
-      is_active: boolean;
-      /** Context Window */
-      context_window?: number | null;
-      /** Max Output Tokens */
-      max_output_tokens?: number | null;
-      /** Supports Chat */
-      supports_chat: boolean;
-      /** Supports Streaming */
-      supports_streaming: boolean;
-      /** Supports Tools */
-      supports_tools: boolean;
-      /** Supports Vision */
-      supports_vision: boolean;
-      /** Supports Reasoning */
-      supports_reasoning: boolean;
-      /** Capabilities Json */
-      capabilities_json?: {
-        [key: string]: unknown;
-      } | null;
-      /** Input Modalities */
-      input_modalities?: string[] | null;
-      /** Output Modalities */
-      output_modalities?: string[] | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    HealthResponse: {
-      /**
-       * @description Overall health status
-       * @enum {string}
-       */
-      status: "healthy" | "degraded" | "unhealthy";
-      /**
-       * Format: date-time
-       * @description UTC timestamp of the check
-       */
-      timestamp: string;
-      /** @description Application version */
-      version?: string | null;
-    };
-    ReadinessResponse: {
-      /**
-       * @description Overall readiness status
-       * @enum {string}
-       */
-      status: "ready" | "not_ready";
-      /**
-       * Format: date-time
-       * @description UTC timestamp of the check
-       */
-      timestamp: string;
-      /** @description Individual dependency checks */
-      checks: components["schemas"]["ReadinessCheck"][];
-    };
-    ReadinessCheck: {
-      /** @description Name of the check */
-      name: string;
-      /**
-       * @description Check result
-       * @enum {string}
-       */
-      status: "pass" | "fail";
-      /** @description Additional detail about the check */
-      detail?: string | null;
-    };
-    /**
-     * @description Project status
-     * @enum {string}
-     */
-    ProjectStatus: "active" | "archived";
-    /** ProjectResponse */
-    ProjectResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /** ProjectCreate */
-    ProjectCreate: {
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-    };
-    /** ProjectListResponse */
-    ProjectListResponse: {
-      /** Items */
-      items: components["schemas"]["ProjectResponse"][];
-      /** Next Cursor */
-      next_cursor?: string | null;
-      /** Has More */
-      has_more: boolean;
-    };
-    /**
-     * @description Conversation status
-     * @enum {string}
-     */
-    ConversationStatus: "active" | "archived";
-    /** ConversationResponse */
-    ConversationResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Project Id */
-      project_id?: string | null;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Title */
-      title?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /** ConversationCreate */
-    ConversationCreate: {
-      /** Project Id */
-      project_id?: string | null;
-      /** Title */
-      title?: string | null;
-    };
-    /** ConversationListResponse */
-    ConversationListResponse: {
-      /** Items */
-      items: components["schemas"]["ConversationResponse"][];
-      /** Next Cursor */
-      next_cursor?: string | null;
-      /** Has More */
-      has_more: boolean;
-    };
-    /**
-     * @description Message role
-     * @enum {string}
-     */
-    MessageRole: "user" | "assistant" | "system" | "tool";
-    /** MessageResponse */
-    MessageResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Conversation Id
-       * Format: uuid
-       */
-      conversation_id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Role */
-      role: string;
-      /** Content */
-      content?: string | null;
-      /** Usage Prompt Tokens */
-      usage_prompt_tokens?: number | null;
-      /** Usage Completion Tokens */
-      usage_completion_tokens?: number | null;
-      /** Usage Total Tokens */
-      usage_total_tokens?: number | null;
-      /** Model */
-      model?: string | null;
-      /** Provider */
-      provider?: string | null;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      } | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /** MessageCreate */
-    MessageCreate: {
-      /**
-       * Conversation Id
-       * Format: uuid
-       */
-      conversation_id: string;
-      /** Role */
-      role: string;
-      /** Content */
-      content?: string | null;
-      /** Model */
-      model?: string | null;
-      /** Provider */
-      provider?: string | null;
-      /** Usage Prompt Tokens */
-      usage_prompt_tokens?: number | null;
-      /** Usage Completion Tokens */
-      usage_completion_tokens?: number | null;
-      /** Usage Total Tokens */
-      usage_total_tokens?: number | null;
-      /** Metadata */
-      metadata?: {
-        [key: string]: unknown;
-      } | null;
-    };
-    /** MessageListResponse */
-    MessageListResponse: {
-      /** Items */
-      items: components["schemas"]["MessageResponse"][];
-      /** Next Cursor */
-      next_cursor?: string | null;
-      /** Has More */
-      has_more: boolean;
-    };
-    /**
-     * @description Provider name
-     * @enum {string}
-     */
-    GatewayProvider: "test" | "cloud";
-    /** GatewayResponse */
-    GatewayResponse: {
-      /**
-       * Content
-       * @default
-       */
-      content?: string;
-      /**
-       * Model
-       * @default
-       */
-      model?: string;
-      /**
-       * Finish Reason
-       * @default
-       */
-      finish_reason?: string;
-      /** Usage */
-      usage?: {
-        [key: string]: number;
-      } | null;
-      /** Tool Calls */
-      tool_calls?: {
-          [key: string]: unknown;
-        }[] | null;
-    };
-    GatewayStreamEvent: {
-      /** @description Event type (delta, done, error) */
-      event?: string;
-      /** @description Content chunk */
-      content?: string | null;
-      /** @description Token usage */
-      usage?: Record<string, unknown> | null;
-      /** @description Whether stream is complete */
-      done?: boolean;
-      /** @description Error message if failed */
-      error?: string | null;
-    };
-    ProblemDetails: {
-      /**
-       * Format: uri
-       * @description Problem type URI
-       */
-      type: string;
-      /** @description Human-readable title */
-      title: string;
-      /**
-       * Format: int32
-       * @description HTTP status code
-       */
-      status: number;
-      /** @description Stable machine-readable error code */
-      code: string;
-      /** @description Human-readable detail */
-      detail: string;
-      /**
-       * Format: uri
-       * @description Request instance URI
-       */
-      instance: string;
-      /** @description Correlation identifier */
-      request_id: string;
-    };
-    /** ValidationError */
-    ValidationError: {
-      /** Location */
-      loc: (string | number)[];
-      /** Message */
-      msg: string;
-      /** Error Type */
-      type: string;
-      /** Input */
-      input?: unknown;
-      /** Context */
-      ctx?: Record<string, never>;
-    };
-    /** AgentDefinitionResponse */
-    AgentDefinitionResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Name */
-      name: string;
-      /** Purpose */
-      purpose?: string | null;
-      /** System Instructions */
-      system_instructions?: string | null;
-      /** Allowed Tools */
-      allowed_tools: string[];
-      /** Max Steps */
-      max_steps: number;
-      /** Max Wall Clock Seconds */
-      max_wall_clock_seconds: number;
-      /** Max Tokens */
-      max_tokens: number;
-      /** Max Tool Calls */
-      max_tool_calls: number;
-      /** Max Cost */
-      max_cost: number;
-      /** Completion Criteria */
-      completion_criteria?: string | null;
-      /** Version */
-      version: number;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /** AgentRunResponse */
-    AgentRunResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
-       * Agent Definition Id
-       * Format: uuid
-       */
-      agent_definition_id: string;
-      /** Goal */
-      goal?: string | null;
-      /** Status */
-      status: string;
-      /** Current Step */
-      current_step: number;
-      /** Total Steps */
-      total_steps: number;
-      /** Tokens Used */
-      tokens_used: number;
-      /** Tool Calls Made */
-      tool_calls_made: number;
-      /** Cost Estimate */
-      cost_estimate: number;
-      /** Started At */
-      started_at?: string | null;
-      /** Finished At */
-      finished_at?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /** ExecuteToolRequest */
-    ExecuteToolRequest: {
-      /** Tool Name */
-      tool_name: string;
+    /** ActionExecuteRequest */
+    ActionExecuteRequest: {
+      /** Approval Id */
+      approval_id?: string | null;
       /** Arguments */
       arguments?: {
         [key: string]: unknown;
-      } | null;
-      /** Agent Id */
-      agent_id?: string | null;
-    };
-    /** AgentDefinitionUpdate */
-    AgentDefinitionUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Purpose */
-      purpose?: string | null;
-      /** System Instructions */
-      system_instructions?: string | null;
-      /** Allowed Tools */
-      allowed_tools?: string[] | null;
-      /** Max Steps */
-      max_steps?: number | null;
-      /** Max Wall Clock Seconds */
-      max_wall_clock_seconds?: number | null;
-      /** Max Tokens */
-      max_tokens?: number | null;
-      /** Max Tool Calls */
-      max_tool_calls?: number | null;
-      /** Max Cost */
-      max_cost?: number | null;
-      /** Completion Criteria */
-      completion_criteria?: string | null;
-    };
-    /** ExecuteByNameRequest */
-    ExecuteByNameRequest: {
-      /** Tool Name */
-      tool_name: string;
-      /** Arguments */
-      arguments?: {
-        [key: string]: unknown;
-      } | null;
-      /** Agent Id */
-      agent_id?: string | null;
+      };
+      /** Idempotency Key */
+      idempotency_key?: string | null;
     };
     /** AgentDefinitionCreate */
     AgentDefinitionCreate: {
-      /** Name */
-      name: string;
-      /** Purpose */
-      purpose?: string | null;
-      /** System Instructions */
-      system_instructions?: string | null;
       /**
        * Allowed Tools
        * @default []
        */
       allowed_tools?: string[];
+      /** Completion Criteria */
+      completion_criteria?: string | null;
+      /**
+       * Max Cost
+       * @default 10
+       */
+      max_cost?: number;
       /**
        * Max Steps
        * @default 10
        */
       max_steps?: number;
-      /**
-       * Max Wall Clock Seconds
-       * @default 300
-       */
-      max_wall_clock_seconds?: number;
       /**
        * Max Tokens
        * @default 16000
@@ -841,29 +323,161 @@ export type components = {
        */
       max_tool_calls?: number;
       /**
-       * Max Cost
-       * @default 10
+       * Max Wall Clock Seconds
+       * @default 300
        */
-      max_cost?: number;
+      max_wall_clock_seconds?: number;
+      /** Name */
+      name: string;
+      /** Purpose */
+      purpose?: string | null;
+      /** System Instructions */
+      system_instructions?: string | null;
+    };
+    /** AgentDefinitionResponse */
+    AgentDefinitionResponse: {
+      /** Allowed Tools */
+      allowed_tools: string[];
       /** Completion Criteria */
       completion_criteria?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Max Cost */
+      max_cost: number;
+      /** Max Steps */
+      max_steps: number;
+      /** Max Tokens */
+      max_tokens: number;
+      /** Max Tool Calls */
+      max_tool_calls: number;
+      /** Max Wall Clock Seconds */
+      max_wall_clock_seconds: number;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Purpose */
+      purpose?: string | null;
+      /** System Instructions */
+      system_instructions?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Version */
+      version: number;
     };
-    /** AgentStepResponse */
-    AgentStepResponse: {
+    /** AgentDefinitionUpdate */
+    AgentDefinitionUpdate: {
+      /** Allowed Tools */
+      allowed_tools?: string[] | null;
+      /** Completion Criteria */
+      completion_criteria?: string | null;
+      /** Max Cost */
+      max_cost?: number | null;
+      /** Max Steps */
+      max_steps?: number | null;
+      /** Max Tokens */
+      max_tokens?: number | null;
+      /** Max Tool Calls */
+      max_tool_calls?: number | null;
+      /** Max Wall Clock Seconds */
+      max_wall_clock_seconds?: number | null;
+      /** Name */
+      name?: string | null;
+      /** Purpose */
+      purpose?: string | null;
+      /** System Instructions */
+      system_instructions?: string | null;
+    };
+    /** AgentRunCreate */
+    AgentRunCreate: {
+      /** Goal */
+      goal?: string | null;
+    };
+    /** AgentRunResponse */
+    AgentRunResponse: {
+      /**
+       * Agent Definition Id
+       * Format: uuid
+       */
+      agent_definition_id: string;
+      /** Cost Estimate */
+      cost_estimate: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Current Step */
+      current_step: number;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Goal */
+      goal?: string | null;
       /**
        * Id
        * Format: uuid
        */
       id: string;
       /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Tokens Used */
+      tokens_used: number;
+      /** Tool Calls Made */
+      tool_calls_made: number;
+      /** Total Steps */
+      total_steps: number;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** AgentStepResponse */
+    AgentStepResponse: {
+      /** Action */
+      action: string;
+      /**
        * Agent Run Id
        * Format: uuid
        */
       agent_run_id: string;
-      /** Step Index */
-      step_index: number;
-      /** Action */
-      action: string;
+      /** Budget Check */
+      budget_check?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Duration Ms */
+      duration_ms?: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
       /** Input */
       input?: {
         [key: string]: unknown;
@@ -872,6 +486,8 @@ export type components = {
       output?: {
         [key: string]: unknown;
       } | null;
+      /** Step Index */
+      step_index: number;
       /** Tool Call */
       tool_call?: {
         [key: string]: unknown;
@@ -880,26 +496,235 @@ export type components = {
       tool_result?: {
         [key: string]: unknown;
       } | null;
-      /** Budget Check */
-      budget_check?: {
+    };
+    /** ApprovalCreate */
+    ApprovalCreate: {
+      /** Action Key */
+      action_key: string;
+      /** Arguments */
+      arguments?: {
         [key: string]: unknown;
-      } | null;
-      /** Duration Ms */
-      duration_ms?: number | null;
+      };
+      /**
+       * Connection Id
+       * Format: uuid
+       */
+      connection_id: string;
+      /**
+       * Expires In Seconds
+       * @default 300
+       */
+      expires_in_seconds?: number;
+    };
+    /** ApprovalDecision */
+    ApprovalDecision: {
+      /** Approved */
+      approved: boolean;
+    };
+    /** ApprovalResponse */
+    ApprovalResponse: {
+      /** Action Key */
+      action_key: string;
+      /** Approved At */
+      approved_at?: string | null;
+      /** Approved By */
+      approved_by?: string | null;
+      /** Arguments Hash */
+      arguments_hash: string;
+      /**
+       * Connection Id
+       * Format: uuid
+       */
+      connection_id: string;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      status: components["schemas"]["ApprovalStatus"];
+    };
+    /**
+     * ApprovalStatus
+     * @enum {string}
+     */
+    ApprovalStatus: "pending" | "approved" | "rejected" | "expired";
+    /** AuditRecordResponse */
+    AuditRecordResponse: {
+      /** Action Key */
+      action_key: string;
+      /** Actor User Id */
+      actor_user_id?: string | null;
+      /** Arguments Hash */
+      arguments_hash?: string | null;
+      /** Connection Id */
+      connection_id?: string | null;
+      /** Correlation Id */
+      correlation_id?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error Code */
+      error_code?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Result Hash */
+      result_hash?: string | null;
+      /** Status */
+      status: string;
+    };
+    /**
+     * AuthenticationType
+     * @enum {string}
+     */
+    AuthenticationType: "oauth2" | "api_key" | "basic" | "custom";
+    /** ConnectionCreate */
+    ConnectionCreate: {
+      /** Name */
+      name: string;
+      /** Redirect Uri */
+      redirect_uri?: string | null;
+    };
+    /** ConnectionResponse */
+    ConnectionResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Expires At */
+      expires_at?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Integration Key */
+      integration_key: string;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Provider Account Id */
+      provider_account_id?: string | null;
+      /** Scopes */
+      scopes: string[];
+      status: components["schemas"]["ConnectionStatus"];
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /**
+     * ConnectionStatus
+     * @enum {string}
+     */
+    ConnectionStatus: "pending" | "active" | "needs_reauthorization" | "revoked";
+    /** ConversationCreate */
+    ConversationCreate: {
+      /** Project Id */
+      project_id?: string | null;
+      /** Title */
+      title?: string | null;
+    };
+    /** ConversationListResponse */
+    ConversationListResponse: {
+      /** Has More */
+      has_more: boolean;
+      /** Items */
+      items: components["schemas"]["ConversationResponse"][];
+      /** Next Cursor */
+      next_cursor?: string | null;
+    };
+    /** ConversationResponse */
+    ConversationResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Project Id */
+      project_id?: string | null;
+      /** Title */
+      title?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** ExecuteByNameRequest */
+    ExecuteByNameRequest: {
+      /** Agent Id */
+      agent_id?: string | null;
+      /** Arguments */
+      arguments?: {
+        [key: string]: unknown;
+      } | null;
+      /** Tool Name */
+      tool_name: string;
+    };
+    /** ExecuteToolRequest */
+    ExecuteToolRequest: {
+      /** Agent Id */
+      agent_id?: string | null;
+      /** Arguments */
+      arguments?: {
+        [key: string]: unknown;
+      } | null;
+      /** Tool Name */
+      tool_name: string;
     };
     /** ExecuteToolResponse */
     ExecuteToolResponse: {
-      /** Status */
-      status: string;
       /** Content */
       content?: {
         [key: string]: unknown;
       } | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      };
+      /** Status */
+      status: string;
       /**
        * Summary
        * @default
@@ -910,191 +735,77 @@ export type components = {
        * @default false
        */
       truncated?: boolean;
-      /** Metadata */
-      metadata?: {
-        [key: string]: unknown;
-      };
     };
-    /** ToolResponse */
-    ToolResponse: {
+    /** GatewayResponse */
+    GatewayResponse: {
       /**
-       * Id
-       * Format: uuid
+       * Content
+       * @default
        */
-      id: string;
+      content?: string;
       /**
-       * Organization Id
-       * Format: uuid
+       * Finish Reason
+       * @default
        */
-      organization_id: string;
-      /** Name */
-      name: string;
-      /** Display Name */
-      display_name?: string | null;
-      /** Description */
-      description?: string | null;
-      /** Input Schema */
-      input_schema?: {
-        [key: string]: unknown;
+      finish_reason?: string;
+      /**
+       * Model
+       * @default
+       */
+      model?: string;
+      /** Tool Calls */
+      tool_calls?: {
+          [key: string]: unknown;
+        }[] | null;
+      /** Usage */
+      usage?: {
+        [key: string]: number;
       } | null;
-      /** Output Schema */
-      output_schema?: {
-        [key: string]: unknown;
-      } | null;
-      /** Tool Category */
-      tool_category?: string | null;
-      /** Required Permission */
-      required_permission?: string | null;
-      /** Is Destructive */
-      is_destructive: boolean;
-      /** Is External */
-      is_external: boolean;
-      /** Is Enabled */
-      is_enabled: boolean;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
     };
-    /** ToolCreate */
-    ToolCreate: {
-      /** Name */
-      name: string;
+    /** IntegrationDefinitionResponse */
+    IntegrationDefinitionResponse: {
+      authentication_type: components["schemas"]["AuthenticationType"];
+      /** Capabilities */
+      capabilities: {
+        [key: string]: components["schemas"]["RiskClass"];
+      };
       /** Display Name */
-      display_name?: string | null;
-      /** Description */
-      description?: string | null;
-      /** Input Schema */
-      input_schema?: {
-        [key: string]: unknown;
-      } | null;
-      /** Output Schema */
-      output_schema?: {
-        [key: string]: unknown;
-      } | null;
-      /** Tool Category */
-      tool_category?: string | null;
-      /** Required Permission */
-      required_permission?: string | null;
-      /**
-       * Is Destructive
-       * @default false
-       */
-      is_destructive?: boolean;
-      /**
-       * Is External
-       * @default false
-       */
-      is_external?: boolean;
-      /**
-       * Is Enabled
-       * @default true
-       */
-      is_enabled?: boolean;
-    };
-    /** SandboxSessionResponse */
-    SandboxSessionResponse: {
+      display_name: string;
+      /** Documentation Url */
+      documentation_url: string;
       /**
        * Id
        * Format: uuid
        */
       id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Agent Run Id */
-      agent_run_id?: string | null;
-      /** Code */
-      code?: string | null;
-      /** Status */
-      status: string;
-      /** Resource Limits */
-      resource_limits?: {
-        [key: string]: unknown;
-      } | null;
-      /** Stdout */
-      stdout?: string | null;
-      /** Stderr */
-      stderr?: string | null;
-      /** Exit Code */
-      exit_code?: number | null;
-      /** Started At */
-      started_at?: string | null;
-      /** Finished At */
-      finished_at?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /** SandboxSessionCreate */
-    SandboxSessionCreate: {
-      /** Code */
-      code?: string | null;
-      /** Resource Limits */
-      resource_limits?: {
-        [key: string]: unknown;
-      } | null;
-    };
-    /** ToolUpdate */
-    ToolUpdate: {
-      /** Display Name */
-      display_name?: string | null;
-      /** Description */
-      description?: string | null;
-      /** Input Schema */
-      input_schema?: {
-        [key: string]: unknown;
-      } | null;
-      /** Output Schema */
-      output_schema?: {
-        [key: string]: unknown;
-      } | null;
-      /** Tool Category */
-      tool_category?: string | null;
-      /** Required Permission */
-      required_permission?: string | null;
-      /** Is Destructive */
-      is_destructive?: boolean | null;
-      /** Is External */
-      is_external?: boolean | null;
-      /** Is Enabled */
-      is_enabled?: boolean | null;
-    };
-    /** AgentRunCreate */
-    AgentRunCreate: {
-      /** Goal */
-      goal?: string | null;
+      /** Is Active */
+      is_active: boolean;
+      /** Key */
+      key: string;
+      /** Rate Limits */
+      rate_limits: {
+        [key: string]: number;
+      };
+      /** Scopes */
+      scopes: string[];
+      /** Webhook Support */
+      webhook_support: boolean;
     };
     /** JobCreate */
     JobCreate: {
-      /** Type */
-      type: string;
+      /** Idempotency Key */
+      idempotency_key?: string | null;
       /** Payload */
       payload: {
         [key: string]: unknown;
       };
-      /** Idempotency Key */
-      idempotency_key?: string | null;
+      /** Type */
+      type: string;
     };
     /** JobCreateResponse */
     JobCreateResponse: {
@@ -1107,54 +818,53 @@ export type components = {
     };
     /** JobListResponse */
     JobListResponse: {
+      /** Has More */
+      has_more: boolean;
       /** Items */
       items: components["schemas"]["JobResponse"][];
       /** Next Cursor */
       next_cursor?: string | null;
-      /** Has More */
-      has_more: boolean;
     };
     /** JobResponse */
     JobResponse: {
-      /** Type */
-      type: string;
-      /** Payload */
-      payload: {
+      /** Completed At */
+      completed_at?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error */
+      error?: {
         [key: string]: unknown;
-      };
+      } | null;
       /**
        * Id
        * Format: uuid
        */
       id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      status: components["schemas"]["JobStatus"];
+      /** Idempotency Key */
+      idempotency_key?: string | null;
+      /** Organization Id */
+      organization_id?: string | null;
+      /** Payload */
+      payload: {
+        [key: string]: unknown;
+      };
       /** Progress */
       progress?: number | null;
       /** Result */
       result?: {
         [key: string]: unknown;
       } | null;
-      /** Error */
-      error?: {
-        [key: string]: unknown;
-      } | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      status: components["schemas"]["JobStatus"];
+      /** Type */
+      type: string;
       /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
-      /** Completed At */
-      completed_at?: string | null;
     };
     /**
      * JobStatus
@@ -1171,20 +881,114 @@ export type components = {
       /** Password */
       password: string;
     };
+    /** MessageCreate */
+    MessageCreate: {
+      /** Content */
+      content?: string | null;
+      /**
+       * Conversation Id
+       * Format: uuid
+       */
+      conversation_id: string;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** Model */
+      model?: string | null;
+      /** Provider */
+      provider?: string | null;
+      /** Role */
+      role: string;
+      /** Usage Completion Tokens */
+      usage_completion_tokens?: number | null;
+      /** Usage Prompt Tokens */
+      usage_prompt_tokens?: number | null;
+      /** Usage Total Tokens */
+      usage_total_tokens?: number | null;
+    };
+    /** MessageListResponse */
+    MessageListResponse: {
+      /** Has More */
+      has_more: boolean;
+      /** Items */
+      items: components["schemas"]["MessageResponse"][];
+      /** Next Cursor */
+      next_cursor?: string | null;
+    };
+    /** MessageResponse */
+    MessageResponse: {
+      /** Content */
+      content?: string | null;
+      /**
+       * Conversation Id
+       * Format: uuid
+       */
+      conversation_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      } | null;
+      /** Model */
+      model?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Provider */
+      provider?: string | null;
+      /** Role */
+      role: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Usage Completion Tokens */
+      usage_completion_tokens?: number | null;
+      /** Usage Prompt Tokens */
+      usage_prompt_tokens?: number | null;
+      /** Usage Total Tokens */
+      usage_total_tokens?: number | null;
+    };
     /** ModelRequest */
     ModelRequest: {
-      /** Provider Id */
-      provider_id: string;
       /** Canonical Id */
       canonical_id: string;
-      /** Display Name */
-      display_name: string;
-      /** Description */
-      description?: string | null;
+      /** Capabilities */
+      capabilities?: {
+        [key: string]: unknown;
+      } | null;
       /** Context Window */
       context_window?: number | null;
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Input Modalities */
+      input_modalities?: string[] | null;
       /** Max Output Tokens */
       max_output_tokens?: number | null;
+      /** Output Modalities */
+      output_modalities?: string[] | null;
+      /** Provider Id */
+      provider_id: string;
+      /**
+       * Supports Reasoning
+       * @default false
+       */
+      supports_reasoning?: boolean;
       /**
        * Supports Streaming
        * @default false
@@ -1200,19 +1004,71 @@ export type components = {
        * @default false
        */
       supports_vision?: boolean;
-      /**
-       * Supports Reasoning
-       * @default false
-       */
-      supports_reasoning?: boolean;
-      /** Capabilities */
-      capabilities?: {
+    };
+    /** ModelResponse */
+    ModelResponse: {
+      /** Canonical Id */
+      canonical_id: string;
+      /** Capabilities Json */
+      capabilities_json?: {
         [key: string]: unknown;
       } | null;
+      /** Context Window */
+      context_window?: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
       /** Input Modalities */
       input_modalities?: string[] | null;
+      /** Is Active */
+      is_active: boolean;
+      /** Max Output Tokens */
+      max_output_tokens?: number | null;
       /** Output Modalities */
       output_modalities?: string[] | null;
+      /**
+       * Provider Id
+       * Format: uuid
+       */
+      provider_id: string;
+      /** Provider Name */
+      provider_name?: string | null;
+      /** Supports Chat */
+      supports_chat: boolean;
+      /** Supports Reasoning */
+      supports_reasoning: boolean;
+      /** Supports Streaming */
+      supports_streaming: boolean;
+      /** Supports Tools */
+      supports_tools: boolean;
+      /** Supports Vision */
+      supports_vision: boolean;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** OAuthStartResponse */
+    OAuthStartResponse: {
+      /** Authorization Url */
+      authorization_url: string;
+      /**
+       * Connection Id
+       * Format: uuid
+       */
+      connection_id: string;
     };
     /** OrganizationCreateRequest */
     OrganizationCreateRequest: {
@@ -1221,18 +1077,91 @@ export type components = {
       /** Slug */
       slug: string;
     };
-    /** ProviderRequest */
-    ProviderRequest: {
-      /** Name */
-      name: string;
-      /** Display Name */
-      display_name: string;
+    /** ProjectCreate */
+    ProjectCreate: {
       /** Description */
       description?: string | null;
+      /** Name */
+      name: string;
+    };
+    /** ProjectListResponse */
+    ProjectListResponse: {
+      /** Has More */
+      has_more: boolean;
+      /** Items */
+      items: components["schemas"]["ProjectResponse"][];
+      /** Next Cursor */
+      next_cursor?: string | null;
+    };
+    /** ProjectResponse */
+    ProjectResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** ProviderRequest */
+    ProviderRequest: {
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name: string;
       /** Metadata */
       metadata?: {
         [key: string]: unknown;
       } | null;
+      /** Name */
+      name: string;
+    };
+    /** ProviderResponse */
+    ProviderResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      } | null;
+      /** Name */
+      name: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
     };
     /** RegistrationRequest */
     RegistrationRequest: {
@@ -1241,15 +1170,20 @@ export type components = {
        * Format: email
        */
       email: string;
-      /** Password */
-      password: string;
       /** First Name */
       first_name?: string | null;
       /** Last Name */
       last_name?: string | null;
+      /** Password */
+      password: string;
     };
     /** ResumeRunRequest */
     ResumeRunRequest: Record<string, never>;
+    /**
+     * RiskClass
+     * @enum {string}
+     */
+    RiskClass: "read" | "write" | "destructive" | "external";
     /** SandboxExecuteRequest */
     SandboxExecuteRequest: {
       /** Code */
@@ -1262,6 +1196,10 @@ export type components = {
     };
     /** SandboxExecuteResponse */
     SandboxExecuteResponse: {
+      /** Duration Ms */
+      duration_ms?: number | null;
+      /** Exit Code */
+      exit_code?: number | null;
       /**
        * Session Id
        * Format: uuid
@@ -1270,24 +1208,202 @@ export type components = {
       /** Status */
       status: string;
       /**
+       * Stderr
+       * @default
+       */
+      stderr?: string;
+      /**
        * Stdout
        * @default
        */
       stdout?: string;
       /**
-       * Stderr
-       * @default
-       */
-      stderr?: string;
-      /** Exit Code */
-      exit_code?: number | null;
-      /**
        * Truncated
        * @default false
        */
       truncated?: boolean;
-      /** Duration Ms */
-      duration_ms?: number | null;
+    };
+    /** SandboxSessionCreate */
+    SandboxSessionCreate: {
+      /** Code */
+      code?: string | null;
+      /** Resource Limits */
+      resource_limits?: {
+        [key: string]: unknown;
+      } | null;
+    };
+    /** SandboxSessionResponse */
+    SandboxSessionResponse: {
+      /** Agent Run Id */
+      agent_run_id?: string | null;
+      /** Code */
+      code?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Exit Code */
+      exit_code?: number | null;
+      /** Finished At */
+      finished_at?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Resource Limits */
+      resource_limits?: {
+        [key: string]: unknown;
+      } | null;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Stderr */
+      stderr?: string | null;
+      /** Stdout */
+      stdout?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** ToolCreate */
+    ToolCreate: {
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name?: string | null;
+      /** Input Schema */
+      input_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Is Destructive
+       * @default false
+       */
+      is_destructive?: boolean;
+      /**
+       * Is Enabled
+       * @default true
+       */
+      is_enabled?: boolean;
+      /**
+       * Is External
+       * @default false
+       */
+      is_external?: boolean;
+      /** Name */
+      name: string;
+      /** Output Schema */
+      output_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /** Required Permission */
+      required_permission?: string | null;
+      /** Tool Category */
+      tool_category?: string | null;
+    };
+    /** ToolResponse */
+    ToolResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Input Schema */
+      input_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /** Is Destructive */
+      is_destructive: boolean;
+      /** Is Enabled */
+      is_enabled: boolean;
+      /** Is External */
+      is_external: boolean;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Output Schema */
+      output_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /** Required Permission */
+      required_permission?: string | null;
+      /** Tool Category */
+      tool_category?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** ToolUpdate */
+    ToolUpdate: {
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name?: string | null;
+      /** Input Schema */
+      input_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /** Is Destructive */
+      is_destructive?: boolean | null;
+      /** Is Enabled */
+      is_enabled?: boolean | null;
+      /** Is External */
+      is_external?: boolean | null;
+      /** Output Schema */
+      output_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /** Required Permission */
+      required_permission?: string | null;
+      /** Tool Category */
+      tool_category?: string | null;
+    };
+    /** ValidationError */
+    ValidationError: {
+      /** Context */
+      ctx?: Record<string, never>;
+      /** Input */
+      input?: unknown;
+      /** Location */
+      loc: (string | number)[];
+      /** Message */
+      msg: string;
+      /** Error Type */
+      type: string;
+    };
+    /** WebhookResponse */
+    WebhookResponse: {
+      /** Accepted */
+      accepted: boolean;
+      /** Event Id */
+      event_id: string;
+      /** Status */
+      status: string;
     };
   };
   responses: never;
@@ -1303,11 +1419,270 @@ export type external = Record<string, never>;
 
 export type operations = {
 
-  /**
-   * Healthz
-   * @description Liveness check - process is running.
-   */
-  healthz_healthz_get: {
+  /** List Agents */
+  list_agents_api_v1_agents_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AgentDefinitionResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Agent */
+  create_agent_api_v1_agents_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgentDefinitionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["AgentDefinitionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Runs */
+  list_runs_api_v1_agents_runs_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AgentRunResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Run */
+  get_run_api_v1_agents_runs__run_id__get: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AgentRunResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Cancel Run */
+  cancel_run_api_v1_agents_runs__run_id__cancel_post: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Resume Run */
+  resume_run_api_v1_agents_runs__run_id__resume_post: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ResumeRunRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AgentRunResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Steps */
+  get_steps_api_v1_agents_runs__run_id__steps_get: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AgentStepResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Agent */
+  get_agent_api_v1_agents__agent_id__get: {
+    parameters: {
+      path: {
+        agent_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AgentDefinitionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Agent */
+  update_agent_api_v1_agents__agent_id__patch: {
+    parameters: {
+      path: {
+        agent_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgentDefinitionUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AgentDefinitionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Run */
+  create_run_api_v1_agents__agent_id__runs_post: {
+    parameters: {
+      path: {
+        agent_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgentRunCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        content: {
+          "application/json": components["schemas"]["AgentRunResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Login */
+  login_api_v1_auth_login_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoginRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Logout */
+  logout_api_v1_auth_logout_post: {
     responses: {
       /** @description Successful Response */
       200: {
@@ -1319,11 +1694,8 @@ export type operations = {
       };
     };
   };
-  /**
-   * Readyz
-   * @description Readiness check - database and dependencies available.
-   */
-  readyz_readyz_get: {
+  /** Get Me */
+  get_me_api_v1_auth_me_get: {
     responses: {
       /** @description Successful Response */
       200: {
@@ -1331,6 +1703,396 @@ export type operations = {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  /** Register */
+  register_api_v1_auth_register_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegistrationRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Conversations */
+  list_conversations_api_v1_conversations_get: {
+    parameters: {
+      query?: {
+        /** @description Pagination cursor */
+        cursor?: string | null;
+        /** @description Maximum items to return */
+        limit?: number;
+        /** @description Filter by project */
+        project_id?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConversationListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Conversation */
+  create_conversation_api_v1_conversations_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConversationCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ConversationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Chat Stream
+   * @description SSE streaming chat endpoint.
+   */
+  chat_stream_api_v1_conversations_chat_stream_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MessageCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Conversation */
+  get_conversation_api_v1_conversations__conversation_id__get: {
+    parameters: {
+      path: {
+        conversation_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConversationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Gateway Chat
+   * @description Send a chat completion request through the gateway.
+   */
+  gateway_chat_api_v1_gateway_chat_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GatewayResponse"];
+        };
+      };
+    };
+  };
+  /**
+   * Gateway Chat Stream
+   * @description Stream chat completion from a specific provider.
+   */
+  gateway_chat_stream_api_v1_gateway_chat__provider__stream_post: {
+    parameters: {
+      path: {
+        provider: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Healthz
+   * @description Liveness check - process is running.
+   */
+  healthz_api_v1_healthz_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  /** List Integrations */
+  list_integrations_api_v1_integrations_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["IntegrationDefinitionResponse"][];
+        };
+      };
+    };
+  };
+  /** Create Approval */
+  create_approval_api_v1_integrations_approvals_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApprovalCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ApprovalResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Decide Approval */
+  decide_approval_api_v1_integrations_approvals__approval_id__post: {
+    parameters: {
+      path: {
+        approval_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApprovalDecision"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ApprovalResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Audit */
+  list_audit_api_v1_integrations_audit_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AuditRecordResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Connections */
+  list_connections_api_v1_integrations_connections_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConnectionResponse"][];
+        };
+      };
+    };
+  };
+  /** Get Connection */
+  get_connection_api_v1_integrations_connections__connection_id__get: {
+    parameters: {
+      path: {
+        connection_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConnectionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Revoke Connection */
+  revoke_connection_api_v1_integrations_connections__connection_id__delete: {
+    parameters: {
+      path: {
+        connection_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConnectionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Enqueue Action */
+  enqueue_action_api_v1_integrations_connections__connection_id__actions__action_key__post: {
+    parameters: {
+      path: {
+        connection_id: string;
+        action_key: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ActionExecuteRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        content: {
+          "application/json": components["schemas"]["JobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Oauth Callback */
+  oauth_callback_api_v1_integrations_oauth_callback_get: {
+    parameters: {
+      query: {
+        code: string;
+        state: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConnectionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Start Oauth */
+  start_oauth_api_v1_integrations__integration_key__oauth_start_post: {
+    parameters: {
+      path: {
+        integration_key: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConnectionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["OAuthStartResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -1417,146 +2179,6 @@ export type operations = {
       };
     };
   };
-  /** List Projects */
-  list_projects_api_v1_projects_get: {
-    parameters: {
-      query?: {
-        /** @description Pagination cursor */
-        cursor?: string | null;
-        /** @description Maximum items to return */
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Project */
-  create_project_api_v1_projects_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProjectCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Project */
-  get_project_api_v1_projects__project_id__get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Conversations */
-  list_conversations_api_v1_conversations_get: {
-    parameters: {
-      query?: {
-        /** @description Pagination cursor */
-        cursor?: string | null;
-        /** @description Maximum items to return */
-        limit?: number;
-        /** @description Filter by project */
-        project_id?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ConversationListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Conversation */
-  create_conversation_api_v1_conversations_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ConversationCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ConversationResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Conversation */
-  get_conversation_api_v1_conversations__conversation_id__get: {
-    parameters: {
-      path: {
-        conversation_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ConversationResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
   /** List Messages */
   list_messages_api_v1_messages_get: {
     parameters: {
@@ -1628,121 +2250,6 @@ export type operations = {
       };
     };
   };
-  /**
-   * Stream chat response
-   * @description SSE streaming endpoint for chat responses with partial-output preservation.
-   */
-  chatStream: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MessageCreate"];
-      };
-    };
-    responses: {
-      /** @description SSE stream */
-      200: {
-        content: {
-          "text/event-stream": {
-            event?: string;
-            content?: string | null;
-            done?: boolean;
-            error?: string | null;
-          };
-        };
-      };
-      /** @description Authentication required */
-      401: {
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"];
-        };
-      };
-    };
-  };
-  /**
-   * Chat completion through gateway
-   * @description Send a chat completion request through the AI Gateway with provider routing.
-   */
-  gatewayChat: {
-    requestBody: {
-      content: {
-        "application/json": {
-          /** @description Provider name (e.g. test, cloud) */
-          provider: string;
-          /** @description Model identifier */
-          model: string;
-          messages: {
-              [key: string]: string;
-            }[];
-          temperature?: number | null;
-          max_tokens?: number | null;
-          timeout?: number | null;
-        };
-      };
-    };
-    responses: {
-      /** @description Chat completion response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GatewayResponse"];
-        };
-      };
-      /** @description Authentication required */
-      401: {
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"];
-        };
-      };
-      /** @description Provider not implemented */
-      404: {
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"];
-        };
-      };
-    };
-  };
-  /**
-   * Stream chat completion from provider
-   * @description SSE streaming chat completion from a specific provider through the gateway.
-   */
-  gatewayChatStream: {
-    parameters: {
-      path: {
-        /** @description Provider name */
-        provider: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": {
-          model: string;
-          messages: {
-              [key: string]: string;
-            }[];
-          stream?: boolean;
-          timeout?: number | null;
-        };
-      };
-    };
-    responses: {
-      /** @description SSE stream */
-      200: {
-        content: {
-          "text/event-stream": {
-            event?: string;
-            content?: string | null;
-            done?: boolean;
-            error?: string | null;
-          };
-        };
-      };
-      /** @description Authentication required */
-      401: {
-        content: {
-          "application/json": components["schemas"]["ProblemDetails"];
-        };
-      };
-    };
-  };
   /** List Models */
   list_models_api_v1_models_get: {
     responses: {
@@ -1764,6 +2271,28 @@ export type operations = {
     responses: {
       /** @description Successful Response */
       201: {
+        content: {
+          "application/json": components["schemas"]["ModelResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Resolve Model */
+  resolve_model_api_v1_models_canonical__canonical_id__get: {
+    parameters: {
+      path: {
+        canonical_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
         content: {
           "application/json": components["schemas"]["ModelResponse"];
         };
@@ -1827,18 +2356,102 @@ export type operations = {
       };
     };
   };
-  /** Resolve Model */
-  resolve_model_api_v1_models_canonical__canonical_id__get: {
+  /** Create Organization */
+  create_organization_api_v1_organizations_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrganizationCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get My Organizations */
+  get_my_organizations_api_v1_organizations_me_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  /** List Projects */
+  list_projects_api_v1_projects_get: {
     parameters: {
-      path: {
-        canonical_id: string;
+      query?: {
+        /** @description Pagination cursor */
+        cursor?: string | null;
+        /** @description Maximum items to return */
+        limit?: number;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ModelResponse"];
+          "application/json": components["schemas"]["ProjectListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Project */
+  create_project_api_v1_projects_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ProjectResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Project */
+  get_project_api_v1_projects__project_id__get: {
+    parameters: {
+      path: {
+        project_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ProjectResponse"];
         };
       };
       /** @description Validation Error */
@@ -1933,140 +2546,18 @@ export type operations = {
       };
     };
   };
-  /** List Tools */
-  list_tools_api_v1_tools_get: {
-    parameters: {
-      query?: {
-        limit?: number;
-        cursor?: string | null;
-      };
-    };
+  /**
+   * Readyz
+   * @description Readiness check - database and dependencies available.
+   */
+  readyz_api_v1_readyz_get: {
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ToolResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Tool */
-  create_tool_api_v1_tools_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ToolCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Tool */
-  get_tool_api_v1_tools__tool_id__get: {
-    parameters: {
-      path: {
-        tool_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Tool */
-  update_tool_api_v1_tools__tool_id__patch: {
-    parameters: {
-      path: {
-        tool_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ToolUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Execute Tool */
-  execute_tool_api_v1_tools_execute_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ExecuteToolRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ExecuteToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Execute Tool By Name */
-  execute_tool_by_name_api_v1_tools_execute_by_name_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ExecuteByNameRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ExecuteToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
+          "application/json": {
+            [key: string]: unknown;
+          };
         };
       };
     };
@@ -2161,195 +2652,11 @@ export type operations = {
       };
     };
   };
-  /** List Agents */
-  list_agents_api_v1_agents_get: {
-    parameters: {
-      query?: {
-        limit?: number;
-        cursor?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AgentDefinitionResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Agent */
-  create_agent_api_v1_agents_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AgentDefinitionCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["AgentDefinitionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Agent */
-  get_agent_api_v1_agents__agent_id__get: {
+  /** Cancel Session */
+  cancel_session_api_v1_sandbox_sessions__session_id__cancel_post: {
     parameters: {
       path: {
-        agent_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AgentDefinitionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Agent */
-  update_agent_api_v1_agents__agent_id__patch: {
-    parameters: {
-      path: {
-        agent_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AgentDefinitionUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AgentDefinitionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Runs */
-  list_runs_api_v1_agents_runs_get: {
-    parameters: {
-      query?: {
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AgentRunResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Run */
-  get_run_api_v1_agents_runs__run_id__get: {
-    parameters: {
-      path: {
-        run_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AgentRunResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Steps */
-  get_steps_api_v1_agents_runs__run_id__steps_get: {
-    parameters: {
-      path: {
-        run_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AgentStepResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Register */
-  register_api_v1_auth_register_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RegistrationRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Login */
-  login_api_v1_auth_login_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LoginRequest"];
+        session_id: string;
       };
     };
     responses: {
@@ -2359,133 +2666,6 @@ export type operations = {
           "application/json": {
             [key: string]: unknown;
           };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Logout */
-  logout_api_v1_auth_logout_post: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
-  /** Get Me */
-  get_me_api_v1_auth_me_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
-  /** Create Organization */
-  create_organization_api_v1_organizations_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OrganizationCreateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get My Organizations */
-  get_my_organizations_api_v1_organizations_me_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
-  /**
-   * Chat Stream
-   * @description SSE streaming chat endpoint.
-   */
-  chat_stream_api_v1_conversations_chat_stream_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MessageCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Gateway Chat
-   * @description Send a chat completion request through the gateway.
-   */
-  gateway_chat_api_v1_gateway_chat_post: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GatewayResponse"];
-        };
-      };
-    };
-  };
-  /**
-   * Gateway Chat Stream
-   * @description Stream chat completion from a specific provider.
-   */
-  gateway_chat_stream_api_v1_gateway_chat__provider__stream_post: {
-    parameters: {
-      path: {
-        provider: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
         };
       };
       /** @description Validation Error */
@@ -2523,20 +2703,19 @@ export type operations = {
       };
     };
   };
-  /** Cancel Session */
-  cancel_session_api_v1_sandbox_sessions__session_id__cancel_post: {
+  /** List Tools */
+  list_tools_api_v1_tools_get: {
     parameters: {
-      path: {
-        session_id: string;
+      query?: {
+        limit?: number;
+        cursor?: string | null;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["ToolResponse"][];
         };
       };
       /** @description Validation Error */
@@ -2547,23 +2726,18 @@ export type operations = {
       };
     };
   };
-  /** Resume Run */
-  resume_run_api_v1_agents_runs__run_id__resume_post: {
-    parameters: {
-      path: {
-        run_id: string;
-      };
-    };
-    requestBody?: {
+  /** Create Tool */
+  create_tool_api_v1_tools_post: {
+    requestBody: {
       content: {
-        "application/json": components["schemas"]["ResumeRunRequest"] | null;
+        "application/json": components["schemas"]["ToolCreate"];
       };
     };
     responses: {
       /** @description Successful Response */
-      200: {
+      201: {
         content: {
-          "application/json": components["schemas"]["AgentRunResponse"];
+          "application/json": components["schemas"]["ToolResponse"];
         };
       };
       /** @description Validation Error */
@@ -2574,20 +2748,18 @@ export type operations = {
       };
     };
   };
-  /** Cancel Run */
-  cancel_run_api_v1_agents_runs__run_id__cancel_post: {
-    parameters: {
-      path: {
-        run_id: string;
+  /** Execute Tool */
+  execute_tool_api_v1_tools_execute_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExecuteToolRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["ExecuteToolResponse"];
         };
       };
       /** @description Validation Error */
@@ -2598,23 +2770,95 @@ export type operations = {
       };
     };
   };
-  /** Create Run */
-  create_run_api_v1_agents__agent_id__runs_post: {
+  /** Execute Tool By Name */
+  execute_tool_by_name_api_v1_tools_execute_by_name_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExecuteByNameRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExecuteToolResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Tool */
+  get_tool_api_v1_tools__tool_id__get: {
     parameters: {
       path: {
-        agent_id: string;
+        tool_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ToolResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Tool */
+  update_tool_api_v1_tools__tool_id__patch: {
+    parameters: {
+      path: {
+        tool_id: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AgentRunCreate"];
+        "application/json": components["schemas"]["ToolUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ToolResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Receive Webhook */
+  receive_webhook_api_v1_webhooks__integration_key__post: {
+    parameters: {
+      query?: {
+        connection_id?: string | null;
+      };
+      header?: {
+        "X-Omnexa-Connection-Id"?: string | null;
+      };
+      path: {
+        integration_key: string;
       };
     };
     responses: {
       /** @description Successful Response */
       202: {
         content: {
-          "application/json": components["schemas"]["AgentRunResponse"];
+          "application/json": components["schemas"]["WebhookResponse"];
         };
       };
       /** @description Validation Error */
@@ -2629,7 +2873,7 @@ export type operations = {
    * Healthz
    * @description Liveness check - process is running.
    */
-  healthz_api_v1_healthz_get: {
+  healthz_healthz_get: {
     responses: {
       /** @description Successful Response */
       200: {
@@ -2645,7 +2889,7 @@ export type operations = {
    * Readyz
    * @description Readiness check - database and dependencies available.
    */
-  readyz_api_v1_readyz_get: {
+  readyz_readyz_get: {
     responses: {
       /** @description Successful Response */
       200: {
@@ -2658,3 +2902,80 @@ export type operations = {
     };
   };
 };
+
+// Re-export schemas for direct import
+export type ActionExecuteRequest = components['schemas']['ActionExecuteRequest'];
+export type AgentDefinitionCreate = components['schemas']['AgentDefinitionCreate'];
+export type AgentDefinitionResponse = components['schemas']['AgentDefinitionResponse'];
+export type AgentDefinitionUpdate = components['schemas']['AgentDefinitionUpdate'];
+export type AgentRunCreate = components['schemas']['AgentRunCreate'];
+export type AgentRunResponse = components['schemas']['AgentRunResponse'];
+export type AgentStepResponse = components['schemas']['AgentStepResponse'];
+export type ApprovalCreate = components['schemas']['ApprovalCreate'];
+export type ApprovalDecision = components['schemas']['ApprovalDecision'];
+export type ApprovalResponse = components['schemas']['ApprovalResponse'];
+export type ApprovalStatus = components['schemas']['ApprovalStatus'];
+export type AuditRecordResponse = components['schemas']['AuditRecordResponse'];
+export type AuthenticationType = components['schemas']['AuthenticationType'];
+export type ConnectionCreate = components['schemas']['ConnectionCreate'];
+export type ConnectionResponse = components['schemas']['ConnectionResponse'];
+export type ConnectionStatus = components['schemas']['ConnectionStatus'];
+export type ConversationCreate = components['schemas']['ConversationCreate'];
+export type ConversationListResponse = components['schemas']['ConversationListResponse'];
+export type ConversationResponse = components['schemas']['ConversationResponse'];
+export type ExecuteByNameRequest = components['schemas']['ExecuteByNameRequest'];
+export type ExecuteToolRequest = components['schemas']['ExecuteToolRequest'];
+export type ExecuteToolResponse = components['schemas']['ExecuteToolResponse'];
+export type GatewayResponse = components['schemas']['GatewayResponse'];
+export type HTTPValidationError = components['schemas']['HTTPValidationError'];
+export type IntegrationDefinitionResponse = components['schemas']['IntegrationDefinitionResponse'];
+export type JobCreate = components['schemas']['JobCreate'];
+export type JobCreateResponse = components['schemas']['JobCreateResponse'];
+export type JobListResponse = components['schemas']['JobListResponse'];
+export type JobResponse = components['schemas']['JobResponse'];
+export type JobStatus = components['schemas']['JobStatus'];
+export type LoginRequest = components['schemas']['LoginRequest'];
+export type MessageCreate = components['schemas']['MessageCreate'];
+export type MessageListResponse = components['schemas']['MessageListResponse'];
+export type MessageResponse = components['schemas']['MessageResponse'];
+export type ModelRequest = components['schemas']['ModelRequest'];
+export type ModelResponse = components['schemas']['ModelResponse'];
+export type OAuthStartResponse = components['schemas']['OAuthStartResponse'];
+export type OrganizationCreateRequest = components['schemas']['OrganizationCreateRequest'];
+export type ProjectCreate = components['schemas']['ProjectCreate'];
+export type ProjectListResponse = components['schemas']['ProjectListResponse'];
+export type ProjectResponse = components['schemas']['ProjectResponse'];
+export type ProviderRequest = components['schemas']['ProviderRequest'];
+export type ProviderResponse = components['schemas']['ProviderResponse'];
+export type RegistrationRequest = components['schemas']['RegistrationRequest'];
+export type ResumeRunRequest = components['schemas']['ResumeRunRequest'];
+export type RiskClass = components['schemas']['RiskClass'];
+export type SandboxExecuteRequest = components['schemas']['SandboxExecuteRequest'];
+export type SandboxExecuteResponse = components['schemas']['SandboxExecuteResponse'];
+export type SandboxSessionCreate = components['schemas']['SandboxSessionCreate'];
+export type SandboxSessionResponse = components['schemas']['SandboxSessionResponse'];
+export type ToolCreate = components['schemas']['ToolCreate'];
+export type ToolResponse = components['schemas']['ToolResponse'];
+export type ToolUpdate = components['schemas']['ToolUpdate'];
+export type ValidationError = components['schemas']['ValidationError'];
+export type WebhookResponse = components['schemas']['WebhookResponse'];
+
+export interface HealthResponse {
+  status: string;
+  timestamp: string;
+  version?: string;
+}
+
+export interface ReadinessCheck {
+  name: string;
+  status: string;
+  detail?: string;
+}
+
+export interface ReadinessResponse {
+  status: string;
+  timestamp: string;
+  checks?: ReadinessCheck[];
+}
+
+export type JobListParams = operations['list_jobs_api_v1_jobs_get']['parameters']['query'];

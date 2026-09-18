@@ -1,2470 +1,70 @@
-openapi: 3.1.0
-info:
-  title: OMNEXA API
-  version: 0.1.0
-  description: AI-powered growth operating system API
-servers:
-- url: http://localhost:8000
-  description: Development server
-- url: https://api.omnexa.invalid
-  description: Production server
-paths:
-  /healthz:
-    get:
-      tags:
-      - Health
-      summary: Healthz
-      description: Liveness check - process is running.
-      operationId: healthz_healthz_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Healthz Healthz Get
-  /readyz:
-    get:
-      tags:
-      - Health
-      summary: Readyz
-      description: Readiness check - database and dependencies available.
-      operationId: readyz_readyz_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Readyz Readyz Get
-  /api/v1/jobs:
-    get:
-      tags:
-      - Jobs
-      summary: List Jobs
-      description: List jobs with pagination and filtering.
-      operationId: list_jobs_api_v1_jobs_get
-      parameters:
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          description: Pagination cursor
-          title: Cursor
-        description: Pagination cursor
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-          description: Maximum items to return
-          default: 20
-          title: Limit
-        description: Maximum items to return
-      - name: status
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - $ref: '#/components/schemas/JobStatus'
-          - type: 'null'
-          description: Filter by job status
-          title: Status
-        description: Filter by job status
-      - name: type
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          description: Filter by job type
-          title: Type
-        description: Filter by job type
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JobListResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    post:
-      tags:
-      - Jobs
-      summary: Create Job
-      description: Create a new job.
-      operationId: create_job_api_v1_jobs_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              anyOf:
-              - $ref: '#/components/schemas/JobCreate'
-              - type: 'null'
-              title: Job Create
-      responses:
-        '202':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JobCreateResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/jobs/{job_id}:
-    get:
-      tags:
-      - Jobs
-      summary: Get Job
-      description: Get a job by ID.
-      operationId: get_job_api_v1_jobs__job_id__get
-      parameters:
-      - name: job_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Job Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JobResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/projects:
-    post:
-      tags:
-      - Projects
-      - Projects
-      summary: Create Project
-      operationId: create_project_api_v1_projects_post
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProjectCreate'
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProjectResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    get:
-      tags:
-      - Projects
-      - Projects
-      summary: List Projects
-      operationId: list_projects_api_v1_projects_get
-      parameters:
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          description: Pagination cursor
-          title: Cursor
-        description: Pagination cursor
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-          description: Maximum items to return
-          default: 20
-          title: Limit
-        description: Maximum items to return
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProjectListResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/projects/{project_id}:
-    get:
-      tags:
-      - Projects
-      - Projects
-      summary: Get Project
-      operationId: get_project_api_v1_projects__project_id__get
-      parameters:
-      - name: project_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Project Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProjectResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/conversations:
-    post:
-      tags:
-      - Conversations
-      - Conversations
-      summary: Create Conversation
-      operationId: create_conversation_api_v1_conversations_post
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ConversationCreate'
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConversationResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    get:
-      tags:
-      - Conversations
-      - Conversations
-      summary: List Conversations
-      operationId: list_conversations_api_v1_conversations_get
-      parameters:
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          description: Pagination cursor
-          title: Cursor
-        description: Pagination cursor
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-          description: Maximum items to return
-          default: 20
-          title: Limit
-        description: Maximum items to return
-      - name: project_id
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          description: Filter by project
-          title: Project Id
-        description: Filter by project
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConversationListResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/conversations/{conversation_id}:
-    get:
-      tags:
-      - Conversations
-      - Conversations
-      summary: Get Conversation
-      operationId: get_conversation_api_v1_conversations__conversation_id__get
-      parameters:
-      - name: conversation_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Conversation Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConversationResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/messages:
-    post:
-      tags:
-      - Messages
-      - Messages
-      summary: Create Message
-      operationId: create_message_api_v1_messages_post
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MessageCreate'
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    get:
-      tags:
-      - Messages
-      - Messages
-      summary: List Messages
-      operationId: list_messages_api_v1_messages_get
-      parameters:
-      - name: conversation_id
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          description: Filter by conversation
-          title: Conversation Id
-        description: Filter by conversation
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          description: Pagination cursor
-          title: Cursor
-        description: Pagination cursor
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 200
-          minimum: 1
-          description: Maximum items to return
-          default: 50
-          title: Limit
-        description: Maximum items to return
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageListResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/messages/{message_id}:
-    get:
-      tags:
-      - Messages
-      - Messages
-      summary: Get Message
-      operationId: get_message_api_v1_messages__message_id__get
-      parameters:
-      - name: message_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Message Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /conversations/chat/stream:
-    post:
-      summary: Stream chat response
-      description: SSE streaming endpoint for chat responses with partial-output preservation.
-      operationId: chatStream
-      tags:
-      - Conversations
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MessageCreate'
-      responses:
-        '200':
-          description: SSE stream
-          content:
-            text/event-stream:
-              schema:
-                type: object
-                properties:
-                  event:
-                    type: string
-                  content:
-                    type: string
-                    nullable: true
-                  done:
-                    type: boolean
-                  error:
-                    type: string
-                    nullable: true
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-  /gateway/chat:
-    post:
-      summary: Chat completion through gateway
-      description: Send a chat completion request through the AI Gateway with provider routing.
-      operationId: gatewayChat
-      tags:
-      - AI Gateway
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - provider
-              - model
-              - messages
-              properties:
-                provider:
-                  type: string
-                  description: Provider name (e.g. test, cloud)
-                model:
-                  type: string
-                  description: Model identifier
-                messages:
-                  type: array
-                  items:
-                    type: object
-                    additionalProperties:
-                      type: string
-                temperature:
-                  type: number
-                  nullable: true
-                max_tokens:
-                  type: integer
-                  nullable: true
-                timeout:
-                  type: number
-                  nullable: true
-      responses:
-        '200':
-          description: Chat completion response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GatewayResponse'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-        '404':
-          description: Provider not implemented
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-  /gateway/chat/{provider}/stream:
-    post:
-      summary: Stream chat completion from provider
-      description: SSE streaming chat completion from a specific provider through the gateway.
-      operationId: gatewayChatStream
-      tags:
-      - AI Gateway
-      parameters:
-      - name: provider
-        in: path
-        required: true
-        description: Provider name
-        schema:
-          type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - model
-              - messages
-              properties:
-                model:
-                  type: string
-                messages:
-                  type: array
-                  items:
-                    type: object
-                    additionalProperties:
-                      type: string
-                stream:
-                  type: boolean
-                timeout:
-                  type: number
-                  nullable: true
-      responses:
-        '200':
-          description: SSE stream
-          content:
-            text/event-stream:
-              schema:
-                type: object
-                properties:
-                  event:
-                    type: string
-                  content:
-                    type: string
-                    nullable: true
-                  done:
-                    type: boolean
-                  error:
-                    type: string
-                    nullable: true
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-  /api/v1/models:
-    get:
-      tags:
-      - Models
-      - Models
-      summary: List Models
-      operationId: list_models_api_v1_models_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: '#/components/schemas/ModelResponse'
-                type: array
-                title: Response List Models Api V1 Models Get
-    post:
-      tags:
-      - Models
-      - Models
-      summary: Create Model
-      operationId: create_model_api_v1_models_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ModelRequest'
-        required: true
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ModelResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/models/{model_id}:
-    get:
-      tags:
-      - Models
-      - Models
-      summary: Get Model
-      operationId: get_model_api_v1_models__model_id__get
-      parameters:
-      - name: model_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Model Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ModelResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    patch:
-      tags:
-      - Models
-      - Models
-      summary: Update Model
-      operationId: update_model_api_v1_models__model_id__patch
-      parameters:
-      - name: model_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Model Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-              title: Body
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ModelResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/models/canonical/{canonical_id}:
-    get:
-      tags:
-      - Models
-      - Models
-      summary: Resolve Model
-      operationId: resolve_model_api_v1_models_canonical__canonical_id__get
-      parameters:
-      - name: canonical_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Canonical Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ModelResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/providers:
-    get:
-      tags:
-      - Providers
-      - Providers
-      summary: List Providers
-      operationId: list_providers_api_v1_providers_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: '#/components/schemas/ProviderResponse'
-                type: array
-                title: Response List Providers Api V1 Providers Get
-    post:
-      tags:
-      - Providers
-      - Providers
-      summary: Create Provider
-      operationId: create_provider_api_v1_providers_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProviderRequest'
-        required: true
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProviderResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/providers/{provider_id}:
-    get:
-      tags:
-      - Providers
-      - Providers
-      summary: Get Provider
-      operationId: get_provider_api_v1_providers__provider_id__get
-      parameters:
-      - name: provider_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Provider Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProviderResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    patch:
-      tags:
-      - Providers
-      - Providers
-      summary: Update Provider
-      operationId: update_provider_api_v1_providers__provider_id__patch
-      parameters:
-      - name: provider_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Provider Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-              title: Body
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProviderResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/tools:
-    post:
-      tags:
-      - Tools
-      - Tools
-      summary: Create Tool
-      operationId: create_tool_api_v1_tools_post
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ToolCreate'
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ToolResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    get:
-      tags:
-      - Tools
-      - Tools
-      summary: List Tools
-      operationId: list_tools_api_v1_tools_get
-      parameters:
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-          default: 20
-          title: Limit
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Cursor
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ToolResponse'
-                title: Response List Tools Api V1 Tools Get
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/tools/{tool_id}:
-    get:
-      tags:
-      - Tools
-      - Tools
-      summary: Get Tool
-      operationId: get_tool_api_v1_tools__tool_id__get
-      parameters:
-      - name: tool_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Tool Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ToolResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    patch:
-      tags:
-      - Tools
-      - Tools
-      summary: Update Tool
-      operationId: update_tool_api_v1_tools__tool_id__patch
-      parameters:
-      - name: tool_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Tool Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ToolUpdate'
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ToolResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/tools/execute:
-    post:
-      tags:
-      - Tools
-      - Tools
-      summary: Execute Tool
-      operationId: execute_tool_api_v1_tools_execute_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ExecuteToolRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExecuteToolResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/tools/execute/by-name:
-    post:
-      tags:
-      - Tools
-      - Tools
-      summary: Execute Tool By Name
-      operationId: execute_tool_by_name_api_v1_tools_execute_by_name_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ExecuteByNameRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExecuteToolResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/sandbox/sessions:
-    post:
-      tags:
-      - Sandbox
-      - Sandbox
-      summary: Create Session
-      operationId: create_session_api_v1_sandbox_sessions_post
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SandboxSessionCreate'
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SandboxSessionResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    get:
-      tags:
-      - Sandbox
-      - Sandbox
-      summary: List Sessions
-      operationId: list_sessions_api_v1_sandbox_sessions_get
-      parameters:
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-          default: 20
-          title: Limit
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/SandboxSessionResponse'
-                title: Response List Sessions Api V1 Sandbox Sessions Get
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/sandbox/sessions/{session_id}:
-    get:
-      tags:
-      - Sandbox
-      - Sandbox
-      summary: Get Session
-      operationId: get_session_api_v1_sandbox_sessions__session_id__get
-      parameters:
-      - name: session_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Session Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SandboxSessionResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    delete:
-      tags:
-      - Sandbox
-      - Sandbox
-      summary: Destroy Session
-      operationId: destroy_session_api_v1_sandbox_sessions__session_id__delete
-      parameters:
-      - name: session_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Session Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-                title: Response Destroy Session Api V1 Sandbox Sessions  Session Id  Delete
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/agents:
-    post:
-      tags:
-      - Agents
-      - Agents
-      summary: Create Agent
-      operationId: create_agent_api_v1_agents_post
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentDefinitionCreate'
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentDefinitionResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    get:
-      tags:
-      - Agents
-      - Agents
-      summary: List Agents
-      operationId: list_agents_api_v1_agents_get
-      parameters:
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-          default: 20
-          title: Limit
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Cursor
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AgentDefinitionResponse'
-                title: Response List Agents Api V1 Agents Get
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/agents/{agent_id}:
-    get:
-      tags:
-      - Agents
-      - Agents
-      summary: Get Agent
-      operationId: get_agent_api_v1_agents__agent_id__get
-      parameters:
-      - name: agent_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Agent Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentDefinitionResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    patch:
-      tags:
-      - Agents
-      - Agents
-      summary: Update Agent
-      operationId: update_agent_api_v1_agents__agent_id__patch
-      parameters:
-      - name: agent_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Agent Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentDefinitionUpdate'
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentDefinitionResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/agents/runs:
-    get:
-      tags:
-      - Agents
-      - Agents
-      summary: List Runs
-      operationId: list_runs_api_v1_agents_runs_get
-      parameters:
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-          default: 20
-          title: Limit
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AgentRunResponse'
-                title: Response List Runs Api V1 Agents Runs Get
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/agents/runs/{run_id}:
-    get:
-      tags:
-      - Agents
-      - Agents
-      summary: Get Run
-      operationId: get_run_api_v1_agents_runs__run_id__get
-      parameters:
-      - name: run_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Run Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentRunResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/agents/runs/{run_id}/steps:
-    get:
-      tags:
-      - Agents
-      - Agents
-      summary: Get Steps
-      operationId: get_steps_api_v1_agents_runs__run_id__steps_get
-      parameters:
-      - name: run_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Run Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AgentStepResponse'
-                title: Response Get Steps Api V1 Agents Runs  Run Id  Steps Get
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/auth/register:
-    post:
-      tags:
-      - Auth
-      - Auth
-      summary: Register
-      operationId: register_api_v1_auth_register_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RegistrationRequest'
-        required: true
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Register Api V1 Auth Register Post
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/auth/login:
-    post:
-      tags:
-      - Auth
-      - Auth
-      summary: Login
-      operationId: login_api_v1_auth_login_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LoginRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Login Api V1 Auth Login Post
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/auth/logout:
-    post:
-      tags:
-      - Auth
-      - Auth
-      summary: Logout
-      operationId: logout_api_v1_auth_logout_post
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Logout Api V1 Auth Logout Post
-      security:
-      - HTTPBearer: []
-  /api/v1/auth/me:
-    get:
-      tags:
-      - Auth
-      - Auth
-      summary: Get Me
-      operationId: get_me_api_v1_auth_me_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Get Me Api V1 Auth Me Get
-  /api/v1/organizations:
-    post:
-      tags:
-      - Organizations
-      - Organizations
-      summary: Create Organization
-      operationId: create_organization_api_v1_organizations_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrganizationCreateRequest'
-        required: true
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Create Organization Api V1 Organizations Post
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/organizations/me:
-    get:
-      tags:
-      - Organizations
-      - Organizations
-      summary: Get My Organizations
-      operationId: get_my_organizations_api_v1_organizations_me_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Get My Organizations Api V1 Organizations Me Get
-  /api/v1/conversations/chat/stream:
-    post:
-      tags:
-      - Conversations
-      - Conversations
-      summary: Chat Stream
-      description: SSE streaming chat endpoint.
-      operationId: chat_stream_api_v1_conversations_chat_stream_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MessageCreate'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/gateway/chat:
-    post:
-      tags:
-      - AI Gateway
-      - AI Gateway
-      summary: Gateway Chat
-      description: Send a chat completion request through the gateway.
-      operationId: gateway_chat_api_v1_gateway_chat_post
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GatewayResponse'
-  /api/v1/gateway/chat/{provider}/stream:
-    post:
-      tags:
-      - AI Gateway
-      - AI Gateway
-      summary: Gateway Chat Stream
-      description: Stream chat completion from a specific provider.
-      operationId: gateway_chat_stream_api_v1_gateway_chat__provider__stream_post
-      parameters:
-      - name: provider
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Provider
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/sandbox/sessions/{session_id}/execute:
-    post:
-      tags:
-      - Sandbox
-      - Sandbox
-      summary: Execute Session
-      operationId: execute_session_api_v1_sandbox_sessions__session_id__execute_post
-      parameters:
-      - name: session_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Session Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SandboxExecuteRequest'
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SandboxExecuteResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/sandbox/sessions/{session_id}/cancel:
-    post:
-      tags:
-      - Sandbox
-      - Sandbox
-      summary: Cancel Session
-      operationId: cancel_session_api_v1_sandbox_sessions__session_id__cancel_post
-      parameters:
-      - name: session_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Session Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-                title: Response Cancel Session Api V1 Sandbox Sessions  Session Id  Cancel Post
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/agents/runs/{run_id}/resume:
-    post:
-      tags:
-      - Agents
-      - Agents
-      summary: Resume Run
-      operationId: resume_run_api_v1_agents_runs__run_id__resume_post
-      parameters:
-      - name: run_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Run Id
-      requestBody:
-        content:
-          application/json:
-            schema:
-              anyOf:
-              - $ref: '#/components/schemas/ResumeRunRequest'
-              - type: 'null'
-              title: Data
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentRunResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/agents/runs/{run_id}/cancel:
-    post:
-      tags:
-      - Agents
-      - Agents
-      summary: Cancel Run
-      operationId: cancel_run_api_v1_agents_runs__run_id__cancel_post
-      parameters:
-      - name: run_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Run Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-                title: Response Cancel Run Api V1 Agents Runs  Run Id  Cancel Post
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/agents/{agent_id}/runs:
-    post:
-      tags:
-      - Agents
-      - Agents
-      summary: Create Run
-      operationId: create_run_api_v1_agents__agent_id__runs_post
-      parameters:
-      - name: agent_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Agent Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentRunCreate'
-      responses:
-        '202':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentRunResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/healthz:
-    get:
-      tags:
-      - Health
-      summary: Healthz
-      description: Liveness check - process is running.
-      operationId: healthz_api_v1_healthz_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Healthz Api V1 Healthz Get
-  /api/v1/readyz:
-    get:
-      tags:
-      - Health
-      summary: Readyz
-      description: Readiness check - database and dependencies available.
-      operationId: readyz_api_v1_readyz_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Readyz Api V1 Readyz Get
 components:
   schemas:
-    ProviderCreate:
-      type: object
-      required:
-      - name
-      - display_name
+    ActionExecuteRequest:
       properties:
-        name:
-          type: string
-        display_name:
-          type: string
-        description:
-          type: string
-          nullable: true
-        metadata:
-          type: object
-          nullable: true
-    ProviderResponse:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        name:
-          type: string
-          title: Name
-        display_name:
-          type: string
-          title: Display Name
-        description:
+        approval_id:
           anyOf:
-          - type: string
+          - format: uuid
+            type: string
           - type: 'null'
-          title: Description
-        is_active:
-          type: boolean
-          title: Is Active
-        metadata_json:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Metadata Json
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-        updated_at:
-          type: string
-          format: date-time
-          title: Updated At
-      type: object
-      required:
-      - id
-      - name
-      - display_name
-      - is_active
-      - created_at
-      - updated_at
-      title: ProviderResponse
-    ModelCreate:
-      type: object
-      required:
-      - provider_id
-      - canonical_id
-      - display_name
-      properties:
-        provider_id:
-          type: string
-          format: uuid
-        canonical_id:
-          type: string
-        display_name:
-          type: string
-        description:
-          type: string
-          nullable: true
-        context_window:
-          type: integer
-          nullable: true
-        max_output_tokens:
-          type: integer
-          nullable: true
-        supports_chat:
-          type: boolean
-        supports_streaming:
-          type: boolean
-        supports_tools:
-          type: boolean
-        supports_vision:
-          type: boolean
-        supports_reasoning:
-          type: boolean
-        capabilities:
+          title: Approval Id
+        arguments:
+          additionalProperties: true
+          title: Arguments
           type: object
-          nullable: true
-        input_modalities:
-          type: array
+        idempotency_key:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Idempotency Key
+      title: ActionExecuteRequest
+      type: object
+    AgentDefinitionCreate:
+      properties:
+        allowed_tools:
+          default: []
           items:
             type: string
-          nullable: true
-        output_modalities:
+          title: Allowed Tools
           type: array
-          items:
-            type: string
-          nullable: true
-    ModelResponse:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        provider_id:
-          type: string
-          format: uuid
-          title: Provider Id
-        provider_name:
+        completion_criteria:
           anyOf:
           - type: string
           - type: 'null'
-          title: Provider Name
-        canonical_id:
-          type: string
-          title: Canonical Id
-        display_name:
-          type: string
-          title: Display Name
-        description:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Description
-        is_active:
-          type: boolean
-          title: Is Active
-        context_window:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Context Window
-        max_output_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Max Output Tokens
-        supports_chat:
-          type: boolean
-          title: Supports Chat
-        supports_streaming:
-          type: boolean
-          title: Supports Streaming
-        supports_tools:
-          type: boolean
-          title: Supports Tools
-        supports_vision:
-          type: boolean
-          title: Supports Vision
-        supports_reasoning:
-          type: boolean
-          title: Supports Reasoning
-        capabilities_json:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Capabilities Json
-        input_modalities:
-          anyOf:
-          - items:
-              type: string
-            type: array
-          - type: 'null'
-          title: Input Modalities
-        output_modalities:
-          anyOf:
-          - items:
-              type: string
-            type: array
-          - type: 'null'
-          title: Output Modalities
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-        updated_at:
-          type: string
-          format: date-time
-          title: Updated At
-      type: object
-      required:
-      - id
-      - provider_id
-      - canonical_id
-      - display_name
-      - is_active
-      - supports_chat
-      - supports_streaming
-      - supports_tools
-      - supports_vision
-      - supports_reasoning
-      - created_at
-      - updated_at
-      title: ModelResponse
-    HealthResponse:
-      type: object
-      required:
-      - status
-      - timestamp
-      properties:
-        status:
-          type: string
-          enum:
-          - healthy
-          - degraded
-          - unhealthy
-          description: Overall health status
-        timestamp:
-          type: string
-          format: date-time
-          description: UTC timestamp of the check
-        version:
-          type: string
-          description: Application version
-          nullable: true
-    ReadinessResponse:
-      type: object
-      required:
-      - status
-      - timestamp
-      - checks
-      properties:
-        status:
-          type: string
-          enum:
-          - ready
-          - not_ready
-          description: Overall readiness status
-        timestamp:
-          type: string
-          format: date-time
-          description: UTC timestamp of the check
-        checks:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReadinessCheck'
-          description: Individual dependency checks
-    ReadinessCheck:
-      type: object
-      required:
-      - name
-      - status
-      properties:
+          title: Completion Criteria
+        max_cost:
+          default: 10.0
+          minimum: 0.0
+          title: Max Cost
+          type: number
+        max_steps:
+          default: 10
+          maximum: 50.0
+          minimum: 1.0
+          title: Max Steps
+          type: integer
+        max_tokens:
+          default: 16000
+          minimum: 1.0
+          title: Max Tokens
+          type: integer
+        max_tool_calls:
+          default: 20
+          minimum: 1.0
+          title: Max Tool Calls
+          type: integer
+        max_wall_clock_seconds:
+          default: 300
+          maximum: 3600.0
+          minimum: 1.0
+          title: Max Wall Clock Seconds
+          type: integer
         name:
-          type: string
-          description: Name of the check
-        status:
-          type: string
-          enum:
-          - pass
-          - fail
-          description: Check result
-        detail:
-          type: string
-          description: Additional detail about the check
-          nullable: true
-    ProjectStatus:
-      type: string
-      enum:
-      - active
-      - archived
-      description: Project status
-    ProjectResponse:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        organization_id:
-          type: string
-          format: uuid
-          title: Organization Id
-        name:
-          type: string
-          title: Name
-        description:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Description
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-        updated_at:
-          type: string
-          format: date-time
-          title: Updated At
-      type: object
-      required:
-      - id
-      - organization_id
-      - name
-      - created_at
-      - updated_at
-      title: ProjectResponse
-    ProjectCreate:
-      properties:
-        name:
-          type: string
           maxLength: 255
           minLength: 1
           title: Name
-        description:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Description
-      type: object
-      required:
-      - name
-      title: ProjectCreate
-    ProjectListResponse:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/ProjectResponse'
-          type: array
-          title: Items
-        next_cursor:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Next Cursor
-        has_more:
-          type: boolean
-          title: Has More
-      type: object
-      required:
-      - items
-      - has_more
-      title: ProjectListResponse
-    ConversationStatus:
-      type: string
-      enum:
-      - active
-      - archived
-      description: Conversation status
-    ConversationResponse:
-      properties:
-        id:
           type: string
-          format: uuid
-          title: Id
-        project_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Project Id
-        organization_id:
-          type: string
-          format: uuid
-          title: Organization Id
-        title:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Title
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-        updated_at:
-          type: string
-          format: date-time
-          title: Updated At
-      type: object
-      required:
-      - id
-      - organization_id
-      - created_at
-      - updated_at
-      title: ConversationResponse
-    ConversationCreate:
-      properties:
-        project_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Project Id
-        title:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Title
-      type: object
-      title: ConversationCreate
-    ConversationListResponse:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/ConversationResponse'
-          type: array
-          title: Items
-        next_cursor:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Next Cursor
-        has_more:
-          type: boolean
-          title: Has More
-      type: object
-      required:
-      - items
-      - has_more
-      title: ConversationListResponse
-    MessageRole:
-      type: string
-      enum:
-      - user
-      - assistant
-      - system
-      - tool
-      description: Message role
-    MessageResponse:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        conversation_id:
-          type: string
-          format: uuid
-          title: Conversation Id
-        organization_id:
-          type: string
-          format: uuid
-          title: Organization Id
-        role:
-          type: string
-          title: Role
-        content:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Content
-        usage_prompt_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Usage Prompt Tokens
-        usage_completion_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Usage Completion Tokens
-        usage_total_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Usage Total Tokens
-        model:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Model
-        provider:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Provider
-        metadata_json:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Metadata Json
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-        updated_at:
-          type: string
-          format: date-time
-          title: Updated At
-      type: object
-      required:
-      - id
-      - conversation_id
-      - organization_id
-      - role
-      - created_at
-      - updated_at
-      title: MessageResponse
-    MessageCreate:
-      properties:
-        conversation_id:
-          type: string
-          format: uuid
-          title: Conversation Id
-        role:
-          type: string
-          pattern: ^(user|assistant|system|tool)$
-          title: Role
-        content:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Content
-        model:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Model
-        provider:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Provider
-        usage_prompt_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Usage Prompt Tokens
-        usage_completion_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Usage Completion Tokens
-        usage_total_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Usage Total Tokens
-        metadata:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Metadata
-      type: object
-      required:
-      - conversation_id
-      - role
-      title: MessageCreate
-    MessageListResponse:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/MessageResponse'
-          type: array
-          title: Items
-        next_cursor:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Next Cursor
-        has_more:
-          type: boolean
-          title: Has More
-      type: object
-      required:
-      - items
-      - has_more
-      title: MessageListResponse
-    GatewayProvider:
-      type: string
-      enum:
-      - test
-      - cloud
-      description: Provider name
-    GatewayResponse:
-      properties:
-        content:
-          type: string
-          title: Content
-          default: ''
-        model:
-          type: string
-          title: Model
-          default: ''
-        finish_reason:
-          type: string
-          title: Finish Reason
-          default: ''
-        usage:
-          anyOf:
-          - additionalProperties:
-              type: integer
-            type: object
-          - type: 'null'
-          title: Usage
-        tool_calls:
-          anyOf:
-          - items:
-              additionalProperties: true
-              type: object
-            type: array
-          - type: 'null'
-          title: Tool Calls
-      type: object
-      title: GatewayResponse
-    GatewayStreamEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          description: Event type (delta, done, error)
-        content:
-          type: string
-          nullable: true
-          description: Content chunk
-        usage:
-          type: object
-          nullable: true
-          description: Token usage
-        done:
-          type: boolean
-          description: Whether stream is complete
-        error:
-          type: string
-          nullable: true
-          description: Error message if failed
-    ProblemDetails:
-      type: object
-      required:
-      - type
-      - title
-      - status
-      - code
-      - detail
-      - instance
-      - request_id
-      properties:
-        type:
-          type: string
-          format: uri
-          description: Problem type URI
-        title:
-          type: string
-          description: Human-readable title
-        status:
-          type: integer
-          format: int32
-          description: HTTP status code
-        code:
-          type: string
-          description: Stable machine-readable error code
-        detail:
-          type: string
-          description: Human-readable detail
-        instance:
-          type: string
-          format: uri
-          description: Request instance URI
-        request_id:
-          type: string
-          description: Correlation identifier
-    ValidationError:
-      properties:
-        loc:
-          items:
-            anyOf:
-            - type: string
-            - type: integer
-          type: array
-          title: Location
-        msg:
-          type: string
-          title: Message
-        type:
-          type: string
-          title: Error Type
-        input:
-          title: Input
-        ctx:
-          type: object
-          title: Context
-      type: object
-      required:
-      - loc
-      - msg
-      - type
-      title: ValidationError
-    AgentDefinitionResponse:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        organization_id:
-          type: string
-          format: uuid
-          title: Organization Id
-        name:
-          type: string
-          title: Name
         purpose:
           anyOf:
           - type: string
@@ -2475,43 +75,69 @@ components:
           - type: string
           - type: 'null'
           title: System Instructions
+      required:
+      - name
+      title: AgentDefinitionCreate
+      type: object
+    AgentDefinitionResponse:
+      properties:
         allowed_tools:
           items:
             type: string
-          type: array
           title: Allowed Tools
-        max_steps:
-          type: integer
-          title: Max Steps
-        max_wall_clock_seconds:
-          type: integer
-          title: Max Wall Clock Seconds
-        max_tokens:
-          type: integer
-          title: Max Tokens
-        max_tool_calls:
-          type: integer
-          title: Max Tool Calls
-        max_cost:
-          type: number
-          title: Max Cost
+          type: array
         completion_criteria:
           anyOf:
           - type: string
           - type: 'null'
           title: Completion Criteria
-        version:
-          type: integer
-          title: Version
         created_at:
-          type: string
           format: date-time
           title: Created At
-        updated_at:
           type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        max_cost:
+          title: Max Cost
+          type: number
+        max_steps:
+          title: Max Steps
+          type: integer
+        max_tokens:
+          title: Max Tokens
+          type: integer
+        max_tool_calls:
+          title: Max Tool Calls
+          type: integer
+        max_wall_clock_seconds:
+          title: Max Wall Clock Seconds
+          type: integer
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        purpose:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Purpose
+        system_instructions:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: System Instructions
+        updated_at:
           format: date-time
           title: Updated At
-      type: object
+          type: string
+        version:
+          title: Version
+          type: integer
       required:
       - id
       - organization_id
@@ -2526,64 +152,129 @@ components:
       - created_at
       - updated_at
       title: AgentDefinitionResponse
-    AgentRunResponse:
+      type: object
+    AgentDefinitionUpdate:
       properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        organization_id:
-          type: string
-          format: uuid
-          title: Organization Id
-        agent_definition_id:
-          type: string
-          format: uuid
-          title: Agent Definition Id
+        allowed_tools:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Allowed Tools
+        completion_criteria:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Completion Criteria
+        max_cost:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Max Cost
+        max_steps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Max Steps
+        max_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Max Tokens
+        max_tool_calls:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Max Tool Calls
+        max_wall_clock_seconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Max Wall Clock Seconds
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        purpose:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Purpose
+        system_instructions:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: System Instructions
+      title: AgentDefinitionUpdate
+      type: object
+    AgentRunCreate:
+      properties:
         goal:
           anyOf:
           - type: string
           - type: 'null'
           title: Goal
-        status:
+      title: AgentRunCreate
+      type: object
+    AgentRunResponse:
+      properties:
+        agent_definition_id:
+          format: uuid
+          title: Agent Definition Id
           type: string
-          title: Status
-        current_step:
-          type: integer
-          title: Current Step
-        total_steps:
-          type: integer
-          title: Total Steps
-        tokens_used:
-          type: integer
-          title: Tokens Used
-        tool_calls_made:
-          type: integer
-          title: Tool Calls Made
         cost_estimate:
-          type: number
           title: Cost Estimate
-        started_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Started At
-        finished_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Finished At
+          type: number
         created_at:
-          type: string
           format: date-time
           title: Created At
-        updated_at:
           type: string
+        current_step:
+          title: Current Step
+          type: integer
+        finished_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Finished At
+        goal:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Goal
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        started_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Started At
+        status:
+          title: Status
+          type: string
+        tokens_used:
+          title: Tokens Used
+          type: integer
+        tool_calls_made:
+          title: Tool Calls Made
+          type: integer
+        total_steps:
+          title: Total Steps
+          type: integer
+        updated_at:
           format: date-time
           title: Updated At
-      type: object
+          type: string
       required:
       - id
       - organization_id
@@ -2597,181 +288,35 @@ components:
       - created_at
       - updated_at
       title: AgentRunResponse
-    ExecuteToolRequest:
-      properties:
-        tool_name:
-          type: string
-          minLength: 1
-          title: Tool Name
-        arguments:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Arguments
-        agent_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Agent Id
       type: object
-      required:
-      - tool_name
-      title: ExecuteToolRequest
-    AgentDefinitionUpdate:
-      properties:
-        name:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Name
-        purpose:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Purpose
-        system_instructions:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: System Instructions
-        allowed_tools:
-          anyOf:
-          - items:
-              type: string
-            type: array
-          - type: 'null'
-          title: Allowed Tools
-        max_steps:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Max Steps
-        max_wall_clock_seconds:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Max Wall Clock Seconds
-        max_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Max Tokens
-        max_tool_calls:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Max Tool Calls
-        max_cost:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Max Cost
-        completion_criteria:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Completion Criteria
-      type: object
-      title: AgentDefinitionUpdate
-    ExecuteByNameRequest:
-      properties:
-        tool_name:
-          type: string
-          minLength: 1
-          title: Tool Name
-        arguments:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Arguments
-        agent_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Agent Id
-      type: object
-      required:
-      - tool_name
-      title: ExecuteByNameRequest
-    AgentDefinitionCreate:
-      properties:
-        name:
-          type: string
-          maxLength: 255
-          minLength: 1
-          title: Name
-        purpose:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Purpose
-        system_instructions:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: System Instructions
-        allowed_tools:
-          items:
-            type: string
-          type: array
-          title: Allowed Tools
-          default: []
-        max_steps:
-          type: integer
-          maximum: 50.0
-          minimum: 1.0
-          title: Max Steps
-          default: 10
-        max_wall_clock_seconds:
-          type: integer
-          maximum: 3600.0
-          minimum: 1.0
-          title: Max Wall Clock Seconds
-          default: 300
-        max_tokens:
-          type: integer
-          minimum: 1.0
-          title: Max Tokens
-          default: 16000
-        max_tool_calls:
-          type: integer
-          minimum: 1.0
-          title: Max Tool Calls
-          default: 20
-        max_cost:
-          type: number
-          minimum: 0.0
-          title: Max Cost
-          default: 10.0
-        completion_criteria:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Completion Criteria
-      type: object
-      required:
-      - name
-      title: AgentDefinitionCreate
     AgentStepResponse:
       properties:
-        id:
+        action:
+          title: Action
           type: string
-          format: uuid
-          title: Id
         agent_run_id:
-          type: string
           format: uuid
           title: Agent Run Id
-        step_index:
-          type: integer
-          title: Step Index
-        action:
           type: string
-          title: Action
+        budget_check:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Budget Check
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        duration_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Duration Ms
+        id:
+          format: uuid
+          title: Id
+          type: string
         input:
           anyOf:
           - additionalProperties: true
@@ -2784,6 +329,9 @@ components:
             type: object
           - type: 'null'
           title: Output
+        step_index:
+          title: Step Index
+          type: integer
         tool_call:
           anyOf:
           - additionalProperties: true
@@ -2796,22 +344,6 @@ components:
             type: object
           - type: 'null'
           title: Tool Result
-        budget_check:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Budget Check
-        duration_ms:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Duration Ms
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-      type: object
       required:
       - id
       - agent_run_id
@@ -2819,243 +351,1180 @@ components:
       - action
       - created_at
       title: AgentStepResponse
+      type: object
+    ApprovalCreate:
+      properties:
+        action_key:
+          maxLength: 255
+          minLength: 1
+          title: Action Key
+          type: string
+        arguments:
+          additionalProperties: true
+          title: Arguments
+          type: object
+        connection_id:
+          format: uuid
+          title: Connection Id
+          type: string
+        expires_in_seconds:
+          default: 300
+          maximum: 3600.0
+          minimum: 1.0
+          title: Expires In Seconds
+          type: integer
+      required:
+      - connection_id
+      - action_key
+      title: ApprovalCreate
+      type: object
+    ApprovalDecision:
+      properties:
+        approved:
+          title: Approved
+          type: boolean
+      required:
+      - approved
+      title: ApprovalDecision
+      type: object
+    ApprovalResponse:
+      properties:
+        action_key:
+          title: Action Key
+          type: string
+        approved_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Approved At
+        approved_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Approved By
+        arguments_hash:
+          title: Arguments Hash
+          type: string
+        connection_id:
+          format: uuid
+          title: Connection Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        expires_at:
+          format: date-time
+          title: Expires At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        status:
+          $ref: '#/components/schemas/ApprovalStatus'
+      required:
+      - id
+      - organization_id
+      - connection_id
+      - action_key
+      - arguments_hash
+      - status
+      - expires_at
+      - created_at
+      title: ApprovalResponse
+      type: object
+    ApprovalStatus:
+      enum:
+      - pending
+      - approved
+      - rejected
+      - expired
+      title: ApprovalStatus
+      type: string
+    AuditRecordResponse:
+      properties:
+        action_key:
+          title: Action Key
+          type: string
+        actor_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Actor User Id
+        arguments_hash:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Arguments Hash
+        connection_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Connection Id
+        correlation_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Correlation Id
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        result_hash:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Result Hash
+        status:
+          title: Status
+          type: string
+      required:
+      - id
+      - organization_id
+      - action_key
+      - status
+      - created_at
+      title: AuditRecordResponse
+      type: object
+    AuthenticationType:
+      enum:
+      - oauth2
+      - api_key
+      - basic
+      - custom
+      title: AuthenticationType
+      type: string
+    ConnectionCreate:
+      properties:
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+        redirect_uri:
+          anyOf:
+          - maxLength: 2048
+            type: string
+          - type: 'null'
+          title: Redirect Uri
+      required:
+      - name
+      title: ConnectionCreate
+      type: object
+    ConnectionResponse:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        id:
+          format: uuid
+          title: Id
+          type: string
+        integration_key:
+          title: Integration Key
+          type: string
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        provider_account_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider Account Id
+        scopes:
+          items:
+            type: string
+          title: Scopes
+          type: array
+        status:
+          $ref: '#/components/schemas/ConnectionStatus'
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - integration_key
+      - name
+      - status
+      - scopes
+      - created_at
+      - updated_at
+      title: ConnectionResponse
+      type: object
+    ConnectionStatus:
+      enum:
+      - pending
+      - active
+      - needs_reauthorization
+      - revoked
+      title: ConnectionStatus
+      type: string
+    ConversationCreate:
+      properties:
+        project_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+      title: ConversationCreate
+      type: object
+    ConversationListResponse:
+      properties:
+        has_more:
+          title: Has More
+          type: boolean
+        items:
+          items:
+            $ref: '#/components/schemas/ConversationResponse'
+          title: Items
+          type: array
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      required:
+      - items
+      - has_more
+      title: ConversationListResponse
+      type: object
+    ConversationResponse:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        project_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - created_at
+      - updated_at
+      title: ConversationResponse
+      type: object
+    ExecuteByNameRequest:
+      properties:
+        agent_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Agent Id
+        arguments:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Arguments
+        tool_name:
+          minLength: 1
+          title: Tool Name
+          type: string
+      required:
+      - tool_name
+      title: ExecuteByNameRequest
+      type: object
+    ExecuteToolRequest:
+      properties:
+        agent_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Agent Id
+        arguments:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Arguments
+        tool_name:
+          minLength: 1
+          title: Tool Name
+          type: string
+      required:
+      - tool_name
+      title: ExecuteToolRequest
+      type: object
     ExecuteToolResponse:
       properties:
-        status:
-          type: string
-          title: Status
         content:
           anyOf:
           - additionalProperties: true
             type: object
           - type: 'null'
           title: Content
-        summary:
-          type: string
-          title: Summary
-          default: ''
-        truncated:
-          type: boolean
-          title: Truncated
-          default: false
         metadata:
           additionalProperties: true
-          type: object
           title: Metadata
-      type: object
+          type: object
+        status:
+          title: Status
+          type: string
+        summary:
+          default: ''
+          title: Summary
+          type: string
+        truncated:
+          default: false
+          title: Truncated
+          type: boolean
       required:
       - status
       title: ExecuteToolResponse
-    ToolResponse:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        organization_id:
-          type: string
-          format: uuid
-          title: Organization Id
-        name:
-          type: string
-          title: Name
-        display_name:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Display Name
-        description:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Description
-        input_schema:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Input Schema
-        output_schema:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Output Schema
-        tool_category:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Tool Category
-        required_permission:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Required Permission
-        is_destructive:
-          type: boolean
-          title: Is Destructive
-        is_external:
-          type: boolean
-          title: Is External
-        is_enabled:
-          type: boolean
-          title: Is Enabled
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-        updated_at:
-          type: string
-          format: date-time
-          title: Updated At
       type: object
-      required:
-      - id
-      - organization_id
-      - name
-      - is_destructive
-      - is_external
-      - is_enabled
-      - created_at
-      - updated_at
-      title: ToolResponse
+    GatewayResponse:
+      properties:
+        content:
+          default: ''
+          title: Content
+          type: string
+        finish_reason:
+          default: ''
+          title: Finish Reason
+          type: string
+        model:
+          default: ''
+          title: Model
+          type: string
+        tool_calls:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: Tool Calls
+        usage:
+          anyOf:
+          - additionalProperties:
+              type: integer
+            type: object
+          - type: 'null'
+          title: Usage
+      title: GatewayResponse
+      type: object
     HTTPValidationError:
       properties:
         detail:
           items:
             $ref: '#/components/schemas/ValidationError'
-          type: array
           title: Detail
-      type: object
+          type: array
       title: HTTPValidationError
-    ToolCreate:
+      type: object
+    IntegrationDefinitionResponse:
       properties:
-        name:
-          type: string
-          maxLength: 255
-          minLength: 1
-          title: Name
+        authentication_type:
+          $ref: '#/components/schemas/AuthenticationType'
+        capabilities:
+          additionalProperties:
+            $ref: '#/components/schemas/RiskClass'
+          title: Capabilities
+          type: object
         display_name:
+          title: Display Name
+          type: string
+        documentation_url:
+          title: Documentation Url
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        is_active:
+          title: Is Active
+          type: boolean
+        key:
+          title: Key
+          type: string
+        rate_limits:
+          additionalProperties:
+            type: integer
+          title: Rate Limits
+          type: object
+        scopes:
+          items:
+            type: string
+          title: Scopes
+          type: array
+        webhook_support:
+          title: Webhook Support
+          type: boolean
+      required:
+      - id
+      - key
+      - display_name
+      - authentication_type
+      - scopes
+      - capabilities
+      - rate_limits
+      - webhook_support
+      - documentation_url
+      - is_active
+      title: IntegrationDefinitionResponse
+      type: object
+    JobCreate:
+      properties:
+        idempotency_key:
           anyOf:
           - type: string
           - type: 'null'
-          title: Display Name
+          title: Idempotency Key
+        payload:
+          additionalProperties: true
+          title: Payload
+          type: object
+        type:
+          title: Type
+          type: string
+      required:
+      - type
+      - payload
+      title: JobCreate
+      type: object
+    JobCreateResponse:
+      properties:
+        job_id:
+          format: uuid
+          title: Job Id
+          type: string
+        status:
+          $ref: '#/components/schemas/JobStatus'
+      required:
+      - job_id
+      - status
+      title: JobCreateResponse
+      type: object
+    JobListResponse:
+      properties:
+        has_more:
+          title: Has More
+          type: boolean
+        items:
+          items:
+            $ref: '#/components/schemas/JobResponse'
+          title: Items
+          type: array
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      required:
+      - items
+      - has_more
+      title: JobListResponse
+      type: object
+    JobResponse:
+      properties:
+        completed_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Completed At
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        error:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Error
+        id:
+          format: uuid
+          title: Id
+          type: string
+        idempotency_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency Key
+        organization_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Organization Id
+        payload:
+          additionalProperties: true
+          title: Payload
+          type: object
+        progress:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Progress
+        result:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Result
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        type:
+          title: Type
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - type
+      - payload
+      - id
+      - status
+      - created_at
+      - updated_at
+      title: JobResponse
+      type: object
+    JobStatus:
+      enum:
+      - queued
+      - running
+      - completed
+      - failed
+      - cancelled
+      title: JobStatus
+      type: string
+    LoginRequest:
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+        password:
+          title: Password
+          type: string
+      required:
+      - email
+      - password
+      title: LoginRequest
+      type: object
+    MessageCreate:
+      properties:
+        content:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content
+        conversation_id:
+          format: uuid
+          title: Conversation Id
+          type: string
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+        role:
+          pattern: ^(user|assistant|system|tool)$
+          title: Role
+          type: string
+        usage_completion_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Usage Completion Tokens
+        usage_prompt_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Usage Prompt Tokens
+        usage_total_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Usage Total Tokens
+      required:
+      - conversation_id
+      - role
+      title: MessageCreate
+      type: object
+    MessageListResponse:
+      properties:
+        has_more:
+          title: Has More
+          type: boolean
+        items:
+          items:
+            $ref: '#/components/schemas/MessageResponse'
+          title: Items
+          type: array
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      required:
+      - items
+      - has_more
+      title: MessageListResponse
+      type: object
+    MessageResponse:
+      properties:
+        content:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content
+        conversation_id:
+          format: uuid
+          title: Conversation Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+        role:
+          title: Role
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        usage_completion_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Usage Completion Tokens
+        usage_prompt_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Usage Prompt Tokens
+        usage_total_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Usage Total Tokens
+      required:
+      - id
+      - conversation_id
+      - organization_id
+      - role
+      - created_at
+      - updated_at
+      title: MessageResponse
+      type: object
+    ModelRequest:
+      properties:
+        canonical_id:
+          title: Canonical Id
+          type: string
+        capabilities:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Capabilities
+        context_window:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Context Window
         description:
           anyOf:
           - type: string
           - type: 'null'
           title: Description
-        input_schema:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Input Schema
-        output_schema:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Output Schema
-        tool_category:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Tool Category
-        required_permission:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Required Permission
-        is_destructive:
-          type: boolean
-          title: Is Destructive
-          default: false
-        is_external:
-          type: boolean
-          title: Is External
-          default: false
-        is_enabled:
-          type: boolean
-          title: Is Enabled
-          default: true
-      type: object
-      required:
-      - name
-      title: ToolCreate
-    SandboxSessionResponse:
-      properties:
-        id:
+        display_name:
+          title: Display Name
           type: string
+        input_modalities:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Input Modalities
+        max_output_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Max Output Tokens
+        output_modalities:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Output Modalities
+        provider_id:
+          title: Provider Id
+          type: string
+        supports_reasoning:
+          default: false
+          title: Supports Reasoning
+          type: boolean
+        supports_streaming:
+          default: false
+          title: Supports Streaming
+          type: boolean
+        supports_tools:
+          default: false
+          title: Supports Tools
+          type: boolean
+        supports_vision:
+          default: false
+          title: Supports Vision
+          type: boolean
+      required:
+      - provider_id
+      - canonical_id
+      - display_name
+      title: ModelRequest
+      type: object
+    ModelResponse:
+      properties:
+        canonical_id:
+          title: Canonical Id
+          type: string
+        capabilities_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Capabilities Json
+        context_window:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Context Window
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        display_name:
+          title: Display Name
+          type: string
+        id:
           format: uuid
           title: Id
-        organization_id:
           type: string
+        input_modalities:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Input Modalities
+        is_active:
+          title: Is Active
+          type: boolean
+        max_output_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Max Output Tokens
+        output_modalities:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Output Modalities
+        provider_id:
+          format: uuid
+          title: Provider Id
+          type: string
+        provider_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider Name
+        supports_chat:
+          title: Supports Chat
+          type: boolean
+        supports_reasoning:
+          title: Supports Reasoning
+          type: boolean
+        supports_streaming:
+          title: Supports Streaming
+          type: boolean
+        supports_tools:
+          title: Supports Tools
+          type: boolean
+        supports_vision:
+          title: Supports Vision
+          type: boolean
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - provider_id
+      - canonical_id
+      - display_name
+      - is_active
+      - supports_chat
+      - supports_streaming
+      - supports_tools
+      - supports_vision
+      - supports_reasoning
+      - created_at
+      - updated_at
+      title: ModelResponse
+      type: object
+    OAuthStartResponse:
+      properties:
+        authorization_url:
+          title: Authorization Url
+          type: string
+        connection_id:
+          format: uuid
+          title: Connection Id
+          type: string
+      required:
+      - connection_id
+      - authorization_url
+      title: OAuthStartResponse
+      type: object
+    OrganizationCreateRequest:
+      properties:
+        name:
+          minLength: 1
+          title: Name
+          type: string
+        slug:
+          title: Slug
+          type: string
+      required:
+      - name
+      - slug
+      title: OrganizationCreateRequest
+      type: object
+    ProjectCreate:
+      properties:
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+      required:
+      - name
+      title: ProjectCreate
+      type: object
+    ProjectListResponse:
+      properties:
+        has_more:
+          title: Has More
+          type: boolean
+        items:
+          items:
+            $ref: '#/components/schemas/ProjectResponse'
+          title: Items
+          type: array
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      required:
+      - items
+      - has_more
+      title: ProjectListResponse
+      type: object
+    ProjectResponse:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        id:
+          format: uuid
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+        organization_id:
           format: uuid
           title: Organization Id
-        agent_run_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Agent Run Id
-        code:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Code
-        status:
           type: string
-          title: Status
-        resource_limits:
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - name
+      - created_at
+      - updated_at
+      title: ProjectResponse
+      type: object
+    ProviderRequest:
+      properties:
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        display_name:
+          title: Display Name
+          type: string
+        metadata:
           anyOf:
           - additionalProperties: true
             type: object
           - type: 'null'
-          title: Resource Limits
-        stdout:
+          title: Metadata
+        name:
+          title: Name
+          type: string
+      required:
+      - name
+      - display_name
+      title: ProviderRequest
+      type: object
+    ProviderResponse:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        description:
           anyOf:
           - type: string
           - type: 'null'
-          title: Stdout
-        stderr:
+          title: Description
+        display_name:
+          title: Display Name
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        is_active:
+          title: Is Active
+          type: boolean
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+        name:
+          title: Name
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - name
+      - display_name
+      - is_active
+      - created_at
+      - updated_at
+      title: ProviderResponse
+      type: object
+    RegistrationRequest:
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+        first_name:
           anyOf:
           - type: string
           - type: 'null'
-          title: Stderr
+          title: First Name
+        last_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Name
+        password:
+          minLength: 8
+          title: Password
+          type: string
+      required:
+      - email
+      - password
+      title: RegistrationRequest
+      type: object
+    ResumeRunRequest:
+      properties: {}
+      title: ResumeRunRequest
+      type: object
+    RiskClass:
+      enum:
+      - read
+      - write
+      - destructive
+      - external
+      title: RiskClass
+      type: string
+    SandboxExecuteRequest:
+      properties:
+        code:
+          title: Code
+          type: string
+        timeout:
+          default: 60
+          title: Timeout
+          type: integer
+      required:
+      - code
+      title: SandboxExecuteRequest
+      type: object
+    SandboxExecuteResponse:
+      properties:
+        duration_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Duration Ms
         exit_code:
           anyOf:
           - type: integer
           - type: 'null'
           title: Exit Code
-        started_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Started At
-        finished_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Finished At
-        created_at:
+        session_id:
+          format: uuid
+          title: Session Id
           type: string
-          format: date-time
-          title: Created At
-        updated_at:
+        status:
+          title: Status
           type: string
-          format: date-time
-          title: Updated At
-      type: object
+        stderr:
+          default: ''
+          title: Stderr
+          type: string
+        stdout:
+          default: ''
+          title: Stdout
+          type: string
+        truncated:
+          default: false
+          title: Truncated
+          type: boolean
       required:
-      - id
-      - organization_id
+      - session_id
       - status
-      - created_at
-      - updated_at
-      title: SandboxSessionResponse
+      title: SandboxExecuteResponse
+      type: object
     SandboxSessionCreate:
       properties:
         code:
@@ -3069,384 +1538,2242 @@ components:
             type: object
           - type: 'null'
           title: Resource Limits
-      type: object
       title: SandboxSessionCreate
-    ToolUpdate:
+      type: object
+    SandboxSessionResponse:
       properties:
-        display_name:
+        agent_run_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Agent Run Id
+        code:
           anyOf:
           - type: string
           - type: 'null'
-          title: Display Name
+          title: Code
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        exit_code:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Exit Code
+        finished_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Finished At
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        resource_limits:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Resource Limits
+        started_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Started At
+        status:
+          title: Status
+          type: string
+        stderr:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stderr
+        stdout:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stdout
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - status
+      - created_at
+      - updated_at
+      title: SandboxSessionResponse
+      type: object
+    ToolCreate:
+      properties:
         description:
           anyOf:
           - type: string
           - type: 'null'
           title: Description
+        display_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Display Name
         input_schema:
           anyOf:
           - additionalProperties: true
             type: object
           - type: 'null'
           title: Input Schema
+        is_destructive:
+          default: false
+          title: Is Destructive
+          type: boolean
+        is_enabled:
+          default: true
+          title: Is Enabled
+          type: boolean
+        is_external:
+          default: false
+          title: Is External
+          type: boolean
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
         output_schema:
           anyOf:
           - additionalProperties: true
             type: object
           - type: 'null'
           title: Output Schema
-        tool_category:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Tool Category
         required_permission:
           anyOf:
           - type: string
           - type: 'null'
           title: Required Permission
+        tool_category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tool Category
+      required:
+      - name
+      title: ToolCreate
+      type: object
+    ToolResponse:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        display_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Display Name
+        id:
+          format: uuid
+          title: Id
+          type: string
+        input_schema:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Input Schema
+        is_destructive:
+          title: Is Destructive
+          type: boolean
+        is_enabled:
+          title: Is Enabled
+          type: boolean
+        is_external:
+          title: Is External
+          type: boolean
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        output_schema:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Output Schema
+        required_permission:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Required Permission
+        tool_category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tool Category
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - name
+      - is_destructive
+      - is_external
+      - is_enabled
+      - created_at
+      - updated_at
+      title: ToolResponse
+      type: object
+    ToolUpdate:
+      properties:
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        display_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Display Name
+        input_schema:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Input Schema
         is_destructive:
           anyOf:
           - type: boolean
           - type: 'null'
           title: Is Destructive
-        is_external:
-          anyOf:
-          - type: boolean
-          - type: 'null'
-          title: Is External
         is_enabled:
           anyOf:
           - type: boolean
           - type: 'null'
           title: Is Enabled
-      type: object
+        is_external:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is External
+        output_schema:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Output Schema
+        required_permission:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Required Permission
+        tool_category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tool Category
       title: ToolUpdate
-    AgentRunCreate:
-      properties:
-        goal:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Goal
       type: object
-      title: AgentRunCreate
-    JobCreate:
+    ValidationError:
       properties:
-        type:
-          type: string
-          title: Type
-        payload:
-          additionalProperties: true
+        ctx:
+          title: Context
           type: object
-          title: Payload
-        idempotency_key:
+        input:
+          title: Input
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          title: Location
+          type: array
+        msg:
+          title: Message
+          type: string
+        type:
+          title: Error Type
+          type: string
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+      type: object
+    WebhookResponse:
+      properties:
+        accepted:
+          title: Accepted
+          type: boolean
+        event_id:
+          title: Event Id
+          type: string
+        status:
+          title: Status
+          type: string
+      required:
+      - accepted
+      - event_id
+      - status
+      title: WebhookResponse
+      type: object
+  securitySchemes:
+    HTTPBearer:
+      scheme: bearer
+      type: http
+info:
+  description: AI-powered growth operating system API
+  title: OMNEXA API
+  version: 0.1.0
+openapi: 3.1.0
+paths:
+  /api/v1/agents:
+    get:
+      operationId: list_agents_api_v1_agents_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: cursor
+        required: false
+        schema:
           anyOf:
           - type: string
           - type: 'null'
-          title: Idempotency Key
-      type: object
-      required:
-      - type
-      - payload
-      title: JobCreate
-    JobCreateResponse:
-      properties:
-        job_id:
+          title: Cursor
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgentDefinitionResponse'
+                title: Response List Agents Api V1 Agents Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Agents
+      tags:
+      - Agents
+      - Agents
+    post:
+      operationId: create_agent_api_v1_agents_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentDefinitionCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDefinitionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Agent
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/runs:
+    get:
+      operationId: list_runs_api_v1_agents_runs_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgentRunResponse'
+                title: Response List Runs Api V1 Agents Runs Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Runs
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/runs/{run_id}:
+    get:
+      operationId: get_run_api_v1_agents_runs__run_id__get
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
           type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRunResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Run
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/runs/{run_id}/cancel:
+    post:
+      operationId: cancel_run_api_v1_agents_runs__run_id__cancel_post
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Cancel Run Api V1 Agents Runs  Run Id  Cancel Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Cancel Run
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/runs/{run_id}/resume:
+    post:
+      operationId: resume_run_api_v1_agents_runs__run_id__resume_post
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/ResumeRunRequest'
+              - type: 'null'
+              title: Data
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRunResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Resume Run
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/runs/{run_id}/steps:
+    get:
+      operationId: get_steps_api_v1_agents_runs__run_id__steps_get
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgentStepResponse'
+                title: Response Get Steps Api V1 Agents Runs  Run Id  Steps Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Steps
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/{agent_id}:
+    get:
+      operationId: get_agent_api_v1_agents__agent_id__get
+      parameters:
+      - in: path
+        name: agent_id
+        required: true
+        schema:
+          format: uuid
+          title: Agent Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDefinitionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Agent
+      tags:
+      - Agents
+      - Agents
+    patch:
+      operationId: update_agent_api_v1_agents__agent_id__patch
+      parameters:
+      - in: path
+        name: agent_id
+        required: true
+        schema:
+          format: uuid
+          title: Agent Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentDefinitionUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDefinitionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Agent
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/{agent_id}/runs:
+    post:
+      operationId: create_run_api_v1_agents__agent_id__runs_post
+      parameters:
+      - in: path
+        name: agent_id
+        required: true
+        schema:
+          format: uuid
+          title: Agent Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentRunCreate'
+        required: true
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRunResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Run
+      tags:
+      - Agents
+      - Agents
+  /api/v1/auth/login:
+    post:
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Login Api V1 Auth Login Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Login
+      tags:
+      - Auth
+      - Auth
+  /api/v1/auth/logout:
+    post:
+      operationId: logout_api_v1_auth_logout_post
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Logout Api V1 Auth Logout Post
+                type: object
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Logout
+      tags:
+      - Auth
+      - Auth
+  /api/v1/auth/me:
+    get:
+      operationId: get_me_api_v1_auth_me_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Get Me Api V1 Auth Me Get
+                type: object
+          description: Successful Response
+      summary: Get Me
+      tags:
+      - Auth
+      - Auth
+  /api/v1/auth/register:
+    post:
+      operationId: register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Register Api V1 Auth Register Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Register
+      tags:
+      - Auth
+      - Auth
+  /api/v1/conversations:
+    get:
+      operationId: list_conversations_api_v1_conversations_get
+      parameters:
+      - description: Pagination cursor
+        in: query
+        name: cursor
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Pagination cursor
+          title: Cursor
+      - description: Maximum items to return
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          description: Maximum items to return
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - description: Filter by project
+        in: query
+        name: project_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Filter by project
+          title: Project Id
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Conversations
+      tags:
+      - Conversations
+      - Conversations
+    post:
+      operationId: create_conversation_api_v1_conversations_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Conversation
+      tags:
+      - Conversations
+      - Conversations
+  /api/v1/conversations/chat/stream:
+    post:
+      description: SSE streaming chat endpoint.
+      operationId: chat_stream_api_v1_conversations_chat_stream_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Chat Stream
+      tags:
+      - Conversations
+      - Conversations
+  /api/v1/conversations/{conversation_id}:
+    get:
+      operationId: get_conversation_api_v1_conversations__conversation_id__get
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Conversation
+      tags:
+      - Conversations
+      - Conversations
+  /api/v1/gateway/chat:
+    post:
+      description: Send a chat completion request through the gateway.
+      operationId: gateway_chat_api_v1_gateway_chat_post
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayResponse'
+          description: Successful Response
+      summary: Gateway Chat
+      tags:
+      - AI Gateway
+      - AI Gateway
+  /api/v1/gateway/chat/{provider}/stream:
+    post:
+      description: Stream chat completion from a specific provider.
+      operationId: gateway_chat_stream_api_v1_gateway_chat__provider__stream_post
+      parameters:
+      - in: path
+        name: provider
+        required: true
+        schema:
+          title: Provider
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Gateway Chat Stream
+      tags:
+      - AI Gateway
+      - AI Gateway
+  /api/v1/healthz:
+    get:
+      description: Liveness check - process is running.
+      operationId: healthz_api_v1_healthz_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Healthz Api V1 Healthz Get
+                type: object
+          description: Successful Response
+      summary: Healthz
+      tags:
+      - Health
+  /api/v1/integrations:
+    get:
+      operationId: list_integrations_api_v1_integrations_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/IntegrationDefinitionResponse'
+                title: Response List Integrations Api V1 Integrations Get
+                type: array
+          description: Successful Response
+      summary: List Integrations
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/integrations/approvals:
+    post:
+      operationId: create_approval_api_v1_integrations_approvals_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Approval
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/integrations/approvals/{approval_id}:
+    post:
+      operationId: decide_approval_api_v1_integrations_approvals__approval_id__post
+      parameters:
+      - in: path
+        name: approval_id
+        required: true
+        schema:
+          format: uuid
+          title: Approval Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecision'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Decide Approval
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/integrations/audit:
+    get:
+      operationId: list_audit_api_v1_integrations_audit_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 100
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AuditRecordResponse'
+                title: Response List Audit Api V1 Integrations Audit Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Audit
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/integrations/connections:
+    get:
+      operationId: list_connections_api_v1_integrations_connections_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ConnectionResponse'
+                title: Response List Connections Api V1 Integrations Connections Get
+                type: array
+          description: Successful Response
+      summary: List Connections
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/integrations/connections/{connection_id}:
+    delete:
+      operationId: revoke_connection_api_v1_integrations_connections__connection_id__delete
+      parameters:
+      - in: path
+        name: connection_id
+        required: true
+        schema:
+          format: uuid
+          title: Connection Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Revoke Connection
+      tags:
+      - Integrations
+      - Integrations
+    get:
+      operationId: get_connection_api_v1_integrations_connections__connection_id__get
+      parameters:
+      - in: path
+        name: connection_id
+        required: true
+        schema:
+          format: uuid
+          title: Connection Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Connection
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/integrations/connections/{connection_id}/actions/{action_key}:
+    post:
+      operationId: enqueue_action_api_v1_integrations_connections__connection_id__actions__action_key__post
+      parameters:
+      - in: path
+        name: connection_id
+        required: true
+        schema:
+          format: uuid
+          title: Connection Id
+          type: string
+      - in: path
+        name: action_key
+        required: true
+        schema:
+          title: Action Key
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionExecuteRequest'
+        required: true
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Enqueue Action
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/integrations/oauth/callback:
+    get:
+      operationId: oauth_callback_api_v1_integrations_oauth_callback_get
+      parameters:
+      - in: query
+        name: code
+        required: true
+        schema:
+          title: Code
+          type: string
+      - in: query
+        name: state
+        required: true
+        schema:
+          title: State
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Oauth Callback
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/integrations/{integration_key}/oauth/start:
+    post:
+      operationId: start_oauth_api_v1_integrations__integration_key__oauth_start_post
+      parameters:
+      - in: path
+        name: integration_key
+        required: true
+        schema:
+          title: Integration Key
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectionCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthStartResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Start Oauth
+      tags:
+      - Integrations
+      - Integrations
+  /api/v1/jobs:
+    get:
+      description: List jobs with pagination and filtering.
+      operationId: list_jobs_api_v1_jobs_get
+      parameters:
+      - description: Pagination cursor
+        in: query
+        name: cursor
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Pagination cursor
+          title: Cursor
+      - description: Maximum items to return
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          description: Maximum items to return
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - description: Filter by job status
+        in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/JobStatus'
+          - type: 'null'
+          description: Filter by job status
+          title: Status
+      - description: Filter by job type
+        in: query
+        name: type
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by job type
+          title: Type
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Jobs
+      tags:
+      - Jobs
+    post:
+      description: Create a new job.
+      operationId: create_job_api_v1_jobs_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/JobCreate'
+              - type: 'null'
+              title: Job Create
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobCreateResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Job
+      tags:
+      - Jobs
+  /api/v1/jobs/{job_id}:
+    get:
+      description: Get a job by ID.
+      operationId: get_job_api_v1_jobs__job_id__get
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
           format: uuid
           title: Job Id
-        status:
-          $ref: '#/components/schemas/JobStatus'
-      type: object
-      required:
-      - job_id
-      - status
-      title: JobCreateResponse
-    JobListResponse:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/JobResponse'
-          type: array
-          title: Items
-        next_cursor:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Job
+      tags:
+      - Jobs
+  /api/v1/messages:
+    get:
+      operationId: list_messages_api_v1_messages_get
+      parameters:
+      - description: Filter by conversation
+        in: query
+        name: conversation_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Filter by conversation
+          title: Conversation Id
+      - description: Pagination cursor
+        in: query
+        name: cursor
+        required: false
+        schema:
           anyOf:
           - type: string
           - type: 'null'
-          title: Next Cursor
-        has_more:
-          type: boolean
-          title: Has More
-      type: object
-      required:
-      - items
-      - has_more
-      title: JobListResponse
-    JobResponse:
-      properties:
-        type:
-          type: string
-          title: Type
-        payload:
-          additionalProperties: true
-          type: object
-          title: Payload
-        id:
-          type: string
-          format: uuid
-          title: Id
-        organization_id:
-          type: string
-          format: uuid
-          title: Organization Id
-        status:
-          $ref: '#/components/schemas/JobStatus'
-        progress:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Progress
-        result:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Result
-        error:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Error
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-        updated_at:
-          type: string
-          format: date-time
-          title: Updated At
-        completed_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Completed At
-      type: object
-      required:
-      - type
-      - payload
-      - id
-      - organization_id
-      - status
-      - created_at
-      - updated_at
-      title: JobResponse
-    JobStatus:
-      type: string
-      enum:
-      - queued
-      - running
-      - completed
-      - failed
-      - cancelled
-      title: JobStatus
-    LoginRequest:
-      properties:
-        email:
-          type: string
-          format: email
-          title: Email
-        password:
-          type: string
-          title: Password
-      type: object
-      required:
-      - email
-      - password
-      title: LoginRequest
-    ModelRequest:
-      properties:
-        provider_id:
-          type: string
-          title: Provider Id
-        canonical_id:
-          type: string
-          title: Canonical Id
-        display_name:
-          type: string
-          title: Display Name
-        description:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Description
-        context_window:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Context Window
-        max_output_tokens:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Max Output Tokens
-        supports_streaming:
-          type: boolean
-          title: Supports Streaming
-          default: false
-        supports_tools:
-          type: boolean
-          title: Supports Tools
-          default: false
-        supports_vision:
-          type: boolean
-          title: Supports Vision
-          default: false
-        supports_reasoning:
-          type: boolean
-          title: Supports Reasoning
-          default: false
-        capabilities:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Capabilities
-        input_modalities:
-          anyOf:
-          - items:
-              type: string
-            type: array
-          - type: 'null'
-          title: Input Modalities
-        output_modalities:
-          anyOf:
-          - items:
-              type: string
-            type: array
-          - type: 'null'
-          title: Output Modalities
-      type: object
-      required:
-      - provider_id
-      - canonical_id
-      - display_name
-      title: ModelRequest
-    OrganizationCreateRequest:
-      properties:
-        name:
-          type: string
-          minLength: 1
-          title: Name
-        slug:
-          type: string
-          title: Slug
-      type: object
-      required:
-      - name
-      - slug
-      title: OrganizationCreateRequest
-    ProviderRequest:
-      properties:
-        name:
-          type: string
-          title: Name
-        display_name:
-          type: string
-          title: Display Name
-        description:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Description
-        metadata:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Metadata
-      type: object
-      required:
-      - name
-      - display_name
-      title: ProviderRequest
-    RegistrationRequest:
-      properties:
-        email:
-          type: string
-          format: email
-          title: Email
-        password:
-          type: string
-          minLength: 8
-          title: Password
-        first_name:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: First Name
-        last_name:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Last Name
-      type: object
-      required:
-      - email
-      - password
-      title: RegistrationRequest
-    ResumeRunRequest:
-      properties: {}
-      type: object
-      title: ResumeRunRequest
-    SandboxExecuteRequest:
-      properties:
-        code:
-          type: string
-          title: Code
-        timeout:
+          description: Pagination cursor
+          title: Cursor
+      - description: Maximum items to return
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          description: Maximum items to return
+          maximum: 200
+          minimum: 1
+          title: Limit
           type: integer
-          title: Timeout
-          default: 60
-      type: object
-      required:
-      - code
-      title: SandboxExecuteRequest
-    SandboxExecuteResponse:
-      properties:
-        session_id:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Messages
+      tags:
+      - Messages
+      - Messages
+    post:
+      operationId: create_message_api_v1_messages_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Message
+      tags:
+      - Messages
+      - Messages
+  /api/v1/messages/{message_id}:
+    get:
+      operationId: get_message_api_v1_messages__message_id__get
+      parameters:
+      - in: path
+        name: message_id
+        required: true
+        schema:
+          format: uuid
+          title: Message Id
           type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Message
+      tags:
+      - Messages
+      - Messages
+  /api/v1/models:
+    get:
+      operationId: list_models_api_v1_models_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ModelResponse'
+                title: Response List Models Api V1 Models Get
+                type: array
+          description: Successful Response
+      summary: List Models
+      tags:
+      - Models
+      - Models
+    post:
+      operationId: create_model_api_v1_models_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Model
+      tags:
+      - Models
+      - Models
+  /api/v1/models/canonical/{canonical_id}:
+    get:
+      operationId: resolve_model_api_v1_models_canonical__canonical_id__get
+      parameters:
+      - in: path
+        name: canonical_id
+        required: true
+        schema:
+          title: Canonical Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Resolve Model
+      tags:
+      - Models
+      - Models
+  /api/v1/models/{model_id}:
+    get:
+      operationId: get_model_api_v1_models__model_id__get
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Model
+      tags:
+      - Models
+      - Models
+    patch:
+      operationId: update_model_api_v1_models__model_id__patch
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              title: Body
+              type: object
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Model
+      tags:
+      - Models
+      - Models
+  /api/v1/organizations:
+    post:
+      operationId: create_organization_api_v1_organizations_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Create Organization Api V1 Organizations Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Organization
+      tags:
+      - Organizations
+      - Organizations
+  /api/v1/organizations/me:
+    get:
+      operationId: get_my_organizations_api_v1_organizations_me_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Get My Organizations Api V1 Organizations Me Get
+                type: object
+          description: Successful Response
+      summary: Get My Organizations
+      tags:
+      - Organizations
+      - Organizations
+  /api/v1/projects:
+    get:
+      operationId: list_projects_api_v1_projects_get
+      parameters:
+      - description: Pagination cursor
+        in: query
+        name: cursor
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Pagination cursor
+          title: Cursor
+      - description: Maximum items to return
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          description: Maximum items to return
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Projects
+      tags:
+      - Projects
+      - Projects
+    post:
+      operationId: create_project_api_v1_projects_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Project
+      tags:
+      - Projects
+      - Projects
+  /api/v1/projects/{project_id}:
+    get:
+      operationId: get_project_api_v1_projects__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Project
+      tags:
+      - Projects
+      - Projects
+  /api/v1/providers:
+    get:
+      operationId: list_providers_api_v1_providers_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ProviderResponse'
+                title: Response List Providers Api V1 Providers Get
+                type: array
+          description: Successful Response
+      summary: List Providers
+      tags:
+      - Providers
+      - Providers
+    post:
+      operationId: create_provider_api_v1_providers_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Provider
+      tags:
+      - Providers
+      - Providers
+  /api/v1/providers/{provider_id}:
+    get:
+      operationId: get_provider_api_v1_providers__provider_id__get
+      parameters:
+      - in: path
+        name: provider_id
+        required: true
+        schema:
+          title: Provider Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Provider
+      tags:
+      - Providers
+      - Providers
+    patch:
+      operationId: update_provider_api_v1_providers__provider_id__patch
+      parameters:
+      - in: path
+        name: provider_id
+        required: true
+        schema:
+          title: Provider Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              title: Body
+              type: object
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Provider
+      tags:
+      - Providers
+      - Providers
+  /api/v1/readyz:
+    get:
+      description: Readiness check - database and dependencies available.
+      operationId: readyz_api_v1_readyz_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Readyz Api V1 Readyz Get
+                type: object
+          description: Successful Response
+      summary: Readyz
+      tags:
+      - Health
+  /api/v1/sandbox/sessions:
+    get:
+      operationId: list_sessions_api_v1_sandbox_sessions_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SandboxSessionResponse'
+                title: Response List Sessions Api V1 Sandbox Sessions Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Sessions
+      tags:
+      - Sandbox
+      - Sandbox
+    post:
+      operationId: create_session_api_v1_sandbox_sessions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SandboxSessionCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SandboxSessionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Session
+      tags:
+      - Sandbox
+      - Sandbox
+  /api/v1/sandbox/sessions/{session_id}:
+    delete:
+      operationId: destroy_session_api_v1_sandbox_sessions__session_id__delete
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
           format: uuid
           title: Session Id
-        status:
           type: string
-          title: Status
-        stdout:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Destroy Session Api V1 Sandbox Sessions  Session Id  Delete
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Destroy Session
+      tags:
+      - Sandbox
+      - Sandbox
+    get:
+      operationId: get_session_api_v1_sandbox_sessions__session_id__get
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
           type: string
-          title: Stdout
-          default: ''
-        stderr:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SandboxSessionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Session
+      tags:
+      - Sandbox
+      - Sandbox
+  /api/v1/sandbox/sessions/{session_id}/cancel:
+    post:
+      operationId: cancel_session_api_v1_sandbox_sessions__session_id__cancel_post
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
           type: string
-          title: Stderr
-          default: ''
-        exit_code:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Cancel Session Api V1 Sandbox Sessions  Session Id  Cancel Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Cancel Session
+      tags:
+      - Sandbox
+      - Sandbox
+  /api/v1/sandbox/sessions/{session_id}/execute:
+    post:
+      operationId: execute_session_api_v1_sandbox_sessions__session_id__execute_post
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SandboxExecuteRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SandboxExecuteResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Execute Session
+      tags:
+      - Sandbox
+      - Sandbox
+  /api/v1/tools:
+    get:
+      operationId: list_tools_api_v1_tools_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: cursor
+        required: false
+        schema:
           anyOf:
-          - type: integer
+          - type: string
           - type: 'null'
-          title: Exit Code
-        truncated:
-          type: boolean
-          title: Truncated
-          default: false
-        duration_ms:
+          title: Cursor
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ToolResponse'
+                title: Response List Tools Api V1 Tools Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Tools
+      tags:
+      - Tools
+      - Tools
+    post:
+      operationId: create_tool_api_v1_tools_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Tool
+      tags:
+      - Tools
+      - Tools
+  /api/v1/tools/execute:
+    post:
+      operationId: execute_tool_api_v1_tools_execute_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteToolRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecuteToolResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Execute Tool
+      tags:
+      - Tools
+      - Tools
+  /api/v1/tools/execute/by-name:
+    post:
+      operationId: execute_tool_by_name_api_v1_tools_execute_by_name_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteByNameRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecuteToolResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Execute Tool By Name
+      tags:
+      - Tools
+      - Tools
+  /api/v1/tools/{tool_id}:
+    get:
+      operationId: get_tool_api_v1_tools__tool_id__get
+      parameters:
+      - in: path
+        name: tool_id
+        required: true
+        schema:
+          format: uuid
+          title: Tool Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Tool
+      tags:
+      - Tools
+      - Tools
+    patch:
+      operationId: update_tool_api_v1_tools__tool_id__patch
+      parameters:
+      - in: path
+        name: tool_id
+        required: true
+        schema:
+          format: uuid
+          title: Tool Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Tool
+      tags:
+      - Tools
+      - Tools
+  /api/v1/webhooks/{integration_key}:
+    post:
+      operationId: receive_webhook_api_v1_webhooks__integration_key__post
+      parameters:
+      - in: path
+        name: integration_key
+        required: true
+        schema:
+          title: Integration Key
+          type: string
+      - in: query
+        name: connection_id
+        required: false
+        schema:
           anyOf:
-          - type: integer
+          - format: uuid
+            type: string
           - type: 'null'
-          title: Duration Ms
-      type: object
-      required:
-      - session_id
-      - status
-      title: SandboxExecuteResponse
+          title: Connection Id
+      - in: header
+        name: X-Omnexa-Connection-Id
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Omnexa-Connection-Id
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Receive Webhook
+      tags:
+      - Webhooks
+      - Webhooks
+  /healthz:
+    get:
+      description: Liveness check - process is running.
+      operationId: healthz_healthz_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Healthz Healthz Get
+                type: object
+          description: Successful Response
+      summary: Healthz
+      tags:
+      - Health
+  /readyz:
+    get:
+      description: Readiness check - database and dependencies available.
+      operationId: readyz_readyz_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Readyz Readyz Get
+                type: object
+          description: Successful Response
+      summary: Readyz
+      tags:
+      - Health

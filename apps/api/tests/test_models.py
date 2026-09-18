@@ -1,7 +1,5 @@
 """Tests for model management (M5)."""
 
-import uuid as uuid_mod
-
 import pytest
 from httpx import AsyncClient
 
@@ -359,9 +357,7 @@ class TestGatewayModelResolution:
         assert response.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_gateway_uses_correct_provider_adapter(
-        self, async_client: AsyncClient
-    ):
+    async def test_gateway_uses_correct_provider_adapter(self, async_client: AsyncClient):
         reg = await async_client.post(
             '/api/v1/auth/register',
             json={'email': 'gwadapter@example.com', 'password': 'password123'},

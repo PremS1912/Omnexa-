@@ -29,9 +29,10 @@ class JobResponse(JobBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    organization_id: UUID
+    organization_id: UUID | None = None
     status: JobStatus
     progress: int | None = None
+    idempotency_key: str | None = None
     result: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
     created_at: datetime

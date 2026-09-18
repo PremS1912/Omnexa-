@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { apiClient } from '@/lib/api-client';
+import { useEffect, useState } from 'react';
+
 import type { HealthResponse, ReadinessResponse } from '@omnexa/contracts';
+
+import { apiClient } from '@/lib/api-client';
 
 interface HealthData {
   health: HealthResponse | null;
@@ -37,17 +39,27 @@ export function HealthStatus() {
   };
 
   useEffect(() => {
-    fetchHealth();
-    const interval = setInterval(fetchHealth, 30000);
+    void fetchHealth();
+    const interval = setInterval(() => {
+      void fetchHealth();
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 
   if (data.loading) {
     return (
-      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
-        <div className="flex items-center gap-4">
-          <div className="animate-pulse h-8 w-48 bg-slate-200 dark:bg-slate-700 rounded"></div>
-          <div className="animate-pulse h-8 w-64 bg-slate-200 dark:bg-slate-700 rounded"></div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
+          <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-4">
+            Liveness (healthz)
+          </h3>
+          <div className="animate-pulse h-8 w-48 bg-slate-200 dark:bg-slate-700 rounded" />
+        </div>
+        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
+          <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-4">
+            Readiness (readyz)
+          </h3>
+          <div className="animate-pulse h-8 w-64 bg-slate-200 dark:bg-slate-700 rounded" />
         </div>
       </div>
     );
@@ -58,12 +70,18 @@ export function HealthStatus() {
       <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
         <div className="flex items-center gap-3 text-red-700 dark:text-red-300">
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+              clipRule="evenodd"
+            />
           </svg>
           <p>Failed to load health status: {data.error}</p>
         </div>
         <button
-          onClick={fetchHealth}
+          onClick={() => {
+            void fetchHealth();
+          }}
           className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
         >
           Retry
@@ -98,13 +116,17 @@ export function HealthStatus() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-slate-600 dark:text-slate-400">Status</span>
-              <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(health.status)}`}>
+              <span
+                className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(health.status)}`}
+              >
                 {health.status}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-600 dark:text-slate-400">Timestamp</span>
-              <span className="font-mono text-sm">{new Date(health.timestamp).toLocaleString()}</span>
+              <span className="font-mono text-sm">
+                {new Date(health.timestamp).toLocaleString()}
+              </span>
             </div>
             {health.version && (
               <div className="flex items-center justify-between">
@@ -124,13 +146,17 @@ export function HealthStatus() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-slate-600 dark:text-slate-400">Status</span>
-              <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(readiness.status)}`}>
+              <span
+                className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(readiness.status)}`}
+              >
                 {readiness.status}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-600 dark:text-slate-400">Timestamp</span>
-              <span className="font-mono text-sm">{new Date(readiness.timestamp).toLocaleString()}</span>
+              <span className="font-mono text-sm">
+                {new Date(readiness.timestamp).toLocaleString()}
+              </span>
             </div>
             {readiness.checks && readiness.checks.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">

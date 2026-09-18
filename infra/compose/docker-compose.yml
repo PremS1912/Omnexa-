@@ -4,6 +4,7 @@
 # This brings up:
 #   - postgres: PostgreSQL 16 with pgvector
 #   - api: FastAPI backend (bind-mounted for hot reload)
+#   - worker: PostgreSQL-backed integration job runner
 #   - web: Next.js frontend (bind-mounted for hot reload)
 #
 # Migrations are run explicitly: docker-compose -f infra/compose/docker-compose.yml run --rm api-migrate
@@ -64,6 +65,38 @@ services:
           memory: 1G
         reservations:
           memory: 256M
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/docker/api/Dockerfile
+      target: runner
+    container_name: omnexa-worker
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
+      LOG_LEVEL: debug
+      WORKER_ID: ${WORKER_ID:-omnexa-worker}
+      WORKER_POLL_INTERVAL_SECONDS: 1
+      WORKER_LEASE_SECONDS: 30
+      WORKER_MAX_ATTEMPTS: 3
+      AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET}
+    volumes:
+      - ../apps/api/src:/app/src:cached
+      - ../apps/worker/worker.py:/app/worker.py:cached
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - omnexa-internal
+    command: ["python", "/app/worker.py"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
 
   api-migrate:
     build:

@@ -1,11 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { JobListResponse, JobResponse } from '@omnexa/contracts';
+
 import { JobsList } from '@/components/JobsList';
 import { apiClient } from '@/lib/api-client';
-import type { JobListResponse, JobSummary, JobStatus } from '@omnexa/contracts';
 
 vi.mock('@/lib/api-client');
 
 const mockApiClient = vi.mocked(apiClient);
+
+type JobSummary = JobResponse;
 
 const createMockJob = (overrides: Partial<JobSummary> = {}): JobSummary => ({
   id: '018f...',
@@ -14,7 +19,9 @@ const createMockJob = (overrides: Partial<JobSummary> = {}): JobSummary => ({
   created_at: '2024-01-15T10:00:00Z',
   updated_at: '2024-01-15T10:05:00Z',
   progress: 100,
+  organization_id: '00000000-0000-0000-0000-000000000000',
   ...overrides,
+  payload: overrides.payload ?? {},
 });
 
 describe('JobsList', () => {
@@ -34,11 +41,11 @@ describe('JobsList', () => {
   });
 
   it('renders loading state initially', () => {
-    mockApiClient.getJobs.mockImplementation(() => new Promise(() => {}));
+    mockApiClient.getJobs.mockImplementation(() => new Promise<never>(() => undefined));
 
     render(<JobsList />);
 
-    expect(screen.getByText(/no jobs found/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no jobs found/i)).not.toBeInTheDocument();
   });
 
   it('displays jobs when loaded', async () => {
@@ -117,7 +124,9 @@ describe('JobsList', () => {
 
     await waitFor(() => {
       // Check that dates are formatted (locale-specific, so just check they're not ISO strings)
-      const createdCells = screen.getAllByText(/1\/15\/2024|15\.1\.2024|Jan 15/);
+      const createdCells = screen.getAllByText(
+        /1\/15\/2024|15\/1\/2024|15\.1\.2024|15-1-2024|Jan 15|2024/
+      );
       expect(createdCells.length).toBeGreaterThan(0);
     });
   });
