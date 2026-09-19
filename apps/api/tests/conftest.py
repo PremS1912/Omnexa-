@@ -1,6 +1,7 @@
 """Test configuration and fixtures."""
 
 import os
+import sys
 from collections.abc import AsyncGenerator
 
 import pytest
@@ -30,10 +31,12 @@ from omnexa.db.session import get_session  # noqa: E402
 from omnexa.main import app  # noqa: E402
 from omnexa.middleware.rate_limit import RateLimitMiddleware  # noqa: E402
 
-if os.name == 'nt':
+if sys.platform == 'win32':
     import asyncio
 
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    policy_cls = getattr(asyncio, 'WindowsSelectorEventLoopPolicy', None)
+    if policy_cls is not None:
+        asyncio.set_event_loop_policy(policy_cls())
 
 
 def _reset_database() -> None:

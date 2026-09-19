@@ -1,1 +1,13 @@
-{"name": "omnexa","private": true,"workspaces": ["apps/web","packages/*"],"packageManager":"npm"}
+{
+  "name": "omnexa",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
+  "packageManager": "npm",
+  "devDependencies": {
+    "eslint": "^8.56.0",
+    "eslint-import-resolver-typescript": "3.6.1"
+  }
+}

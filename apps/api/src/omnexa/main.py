@@ -1,7 +1,7 @@
 """OMNEXA API — FastAPI application factory."""
 
 import asyncio
-import os
+import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -36,8 +36,10 @@ from omnexa.middleware import (
 
 register_proof_providers()
 
-if os.name == 'nt':
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+if sys.platform == 'win32':
+    policy_cls = getattr(asyncio, 'WindowsSelectorEventLoopPolicy', None)
+    if policy_cls is not None:
+        asyncio.set_event_loop_policy(policy_cls())
 
 logger = get_logger(__name__)
 

@@ -83,6 +83,7 @@ show_error_codes = true
 namespace_packages = true
 explicit_package_bases = true
 mypy_path = ["src"]
+exclude = ["^build/", "^dist/"]
 
 [[tool.mypy.overrides]]
 module = "omnexa.db.session"
