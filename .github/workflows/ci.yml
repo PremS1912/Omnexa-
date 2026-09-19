@@ -67,6 +67,12 @@ jobs:
           pip install uv
           uv pip install --system --no-cache .
 
+      - name: Generate OpenAPI contract
+        run: python scripts/generate_openapi.py --output ../../packages/contracts/openapi.yaml
+
+      - name: Verify OpenAPI contract is current
+        run: git diff --exit-code -- packages/contracts/openapi.yaml
+
       - name: Lint with Ruff
         run: ruff check .
 
@@ -97,6 +103,9 @@ jobs:
 
       - name: Run migrations from zero
         run: alembic upgrade head
+
+      - name: Validate live schema matches ORM metadata
+        run: python ../../scripts/validate_schema_drift.py
 
       - name: Run tests
         run: pytest -q
@@ -275,7 +284,7 @@ jobs:
           cd infra/compose
           AUTH_ACCESS_TOKEN_SECRET=ci-test-secret \
           INTEGRATION_ENCRYPTION_KEY=01234567890123456789012345678901 \
-          docker-compose up -d
+          docker compose up -d
           sleep 10
 
       - name: Run migrations
@@ -283,7 +292,7 @@ jobs:
           cd infra/compose
           AUTH_ACCESS_TOKEN_SECRET=ci-test-secret \
           INTEGRATION_ENCRYPTION_KEY=01234567890123456789012345678901 \
-          docker-compose run --rm api-migrate
+          docker compose run --rm api-migrate
 
       - name: Verify health endpoints
         run: |
@@ -298,4 +307,4 @@ jobs:
         if: always()
         run: |
           cd infra/compose
-          docker-compose down -v
+          docker compose down -v
