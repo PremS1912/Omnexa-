@@ -37,19 +37,29 @@ class JobWorker:
 
     async def run_forever(self, stop_event: asyncio.Event | None = None) -> None:
         stop_event = stop_event or asyncio.Event()
+        consecutive_failures = 0
         while not stop_event.is_set():
             try:
                 await self.run_once()
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
+                consecutive_failures += 1
                 logger.error(
                     'Worker iteration failed',
                     worker_id=self.worker_id,
                     error_type=type(exc).__name__,
                     code=getattr(exc, 'code', 'worker.iteration_failed'),
                 )
-            await self.sleep(settings.worker_poll_interval_seconds)
+                delay = min(
+                    30.0,
+                    settings.worker_poll_interval_seconds
+                    * (2 ** min(consecutive_failures - 1, 10)),
+                )
+                await self.sleep(delay)
+            else:
+                consecutive_failures = 0
+                await self.sleep(settings.worker_poll_interval_seconds)
 
     async def run_once(self) -> UUID | None:
         async with self.session_factory() as session:
@@ -77,8 +87,9 @@ class JobWorker:
             return
 
         cancel_event = asyncio.Event()
+        requeue_event = asyncio.Event()
         monitor = asyncio.create_task(
-            self._monitor_claim(job.id, job.claim_token, cancel_event),
+            self._monitor_claim(job.id, job.claim_token, cancel_event, requeue_event),
         )
         try:
             async with self.session_factory() as session:
@@ -87,7 +98,10 @@ class JobWorker:
                 await session.commit()
             await self._complete(job.id, job.claim_token, result)
         except asyncio.CancelledError:
-            await self._cancel_claimed(job.id, job.claim_token)
+            if requeue_event.is_set():
+                await self._requeue_claimed(job.id, job.claim_token)
+            else:
+                await self._cancel_claimed(job.id, job.claim_token)
         except Exception as exc:
             await self._fail(job.id, job.claim_token, exc)
         finally:
@@ -126,7 +140,12 @@ class JobWorker:
             service = JobsService(session)
             updated = await service.complete_job(job_id, claim_token, result)
             if updated is None:
-                await service.cancel_claimed_job(job_id, claim_token)
+                logger.warning(
+                    'Worker could not complete job because its claim changed',
+                    worker_id=self.worker_id,
+                    job_id=str(job_id),
+                )
+                await service.requeue_claimed_job(job_id, claim_token)
             await session.commit()
 
     async def _fail(self, job_id: UUID, claim_token: str, exc: Exception) -> None:
@@ -134,7 +153,17 @@ class JobWorker:
             service = JobsService(session)
             updated = await service.fail_job(job_id, claim_token, _safe_error(exc))
             if updated is None:
-                await service.cancel_claimed_job(job_id, claim_token)
+                logger.warning(
+                    'Worker could not fail job because its claim changed',
+                    worker_id=self.worker_id,
+                    job_id=str(job_id),
+                )
+                await service.requeue_claimed_job(job_id, claim_token)
+            await session.commit()
+
+    async def _requeue_claimed(self, job_id: UUID, claim_token: str) -> None:
+        async with self.session_factory() as session:
+            await JobsService(session).requeue_claimed_job(job_id, claim_token)
             await session.commit()
 
     async def _cancel_claimed(self, job_id: UUID, claim_token: str) -> None:
@@ -147,31 +176,39 @@ class JobWorker:
         job_id: UUID,
         claim_token: str,
         cancel_event: asyncio.Event,
+        requeue_event: asyncio.Event,
     ) -> None:
         interval = min(
             settings.worker_poll_interval_seconds,
             max(0.1, settings.worker_lease_seconds / 3),
         )
+        consecutive_failures = 0
         while not cancel_event.is_set():
             try:
                 async with self.session_factory() as session:
                     renewed = await JobsService(session).renew_lease(job_id, claim_token)
                     await session.commit()
                     if not renewed:
+                        requeue_event.set()
                         cancel_event.set()
                         return
+                    consecutive_failures = 0
                 await self.sleep(interval)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
+                consecutive_failures += 1
                 logger.error(
                     'Worker lease monitor failed',
                     worker_id=self.worker_id,
                     job_id=str(job_id),
                     error_type=type(exc).__name__,
                 )
-                cancel_event.set()
-                return
+                if consecutive_failures >= 3:
+                    requeue_event.set()
+                    cancel_event.set()
+                    return
+                await self.sleep(interval)
 
     @staticmethod
     async def _wait_for_monitor(monitor: asyncio.Task[None]) -> None:
@@ -242,12 +279,9 @@ def _parse_uuid(value: Any, key: str) -> UUID:
 
 def _safe_error(exc: Exception) -> dict[str, str]:
     code = getattr(exc, 'code', None)
-    message = getattr(exc, 'message', None)
     if not isinstance(code, str) or not code:
         code = 'job.execution_failed'
-    if not isinstance(message, str) or not message or code == 'job.execution_failed':
-        message = 'Job execution failed'
-    return {'code': code, 'message': message[:500]}
+    return {'code': code, 'message': 'Job execution failed'}
 
 
 def main() -> None:

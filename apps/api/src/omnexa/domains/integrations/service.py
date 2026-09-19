@@ -2,15 +2,22 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
+from urllib.parse import urlparse
 from uuid import UUID, uuid4
 
 import jsonschema
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.core.config import settings
-from omnexa.domains.integrations.credentials import CredentialCipher, stable_hash
+from omnexa.domains.auth.models import OrganizationMembership
+from omnexa.domains.integrations.credentials import (
+    CredentialCipher,
+    parse_key_versions,
+    stable_hash,
+)
 from omnexa.domains.integrations.exceptions import (
     ActionValidationFailed,
     ApprovalExpired,
@@ -18,9 +25,11 @@ from omnexa.domains.integrations.exceptions import (
     ConnectionInactive,
     IdempotencyConflict,
     IntegrationNotFound,
+    OAuthRedirectUriInvalid,
+    ProviderAuthenticationError,
     WebhookEventNotFound,
 )
-from omnexa.domains.integrations.executor import IntegrationExecutor
+from omnexa.domains.integrations.executor import IntegrationExecutor, generate_pkce_pair
 from omnexa.domains.integrations.models import (
     IntegrationActionApproval,
     IntegrationActionIdempotency,
@@ -48,7 +57,9 @@ class IntegrationService:
         self.session = session
         self.repository = IntegrationRepository(session)
         self.registry = registry or get_registry()
-        self.cipher = cipher or CredentialCipher()
+        self.cipher = cipher or CredentialCipher(
+            key_versions=parse_key_versions(settings.integration_encryption_key_versions)
+        )
         self.executor = executor or IntegrationExecutor(self.registry)
         self.jobs_service = jobs_service or JobsService(session)
 
@@ -100,50 +111,98 @@ class IntegrationService:
         integration_key: str,
         name: str,
         redirect_uri: str | None,
+        *,
+        pkce: bool = True,
     ) -> tuple[IntegrationConnection, str]:
         await self.ensure_definitions()
         definition = await self.repository.get_definition(integration_key)
         adapter = self.registry.get_adapter(integration_key)
-        callback_uri = redirect_uri or self._default_redirect_uri(integration_key)
-        if not callback_uri:
-            raise IntegrationNotFound()
+        callback_uri = self._validate_redirect_uri(integration_key, redirect_uri)
         state = uuid4().hex
         connection = await self.create_connection(organization_id, integration_key, name)
+        pkce_verifier = None
+        code_challenge = None
+        if pkce:
+            pkce_verifier, code_challenge = generate_pkce_pair()
         state_record = IntegrationOAuthState(
             organization_id=organization_id,
             connection_id=connection.id,
             definition_id=definition.id,
             state_hash=stable_hash(state),
             redirect_uri=callback_uri,
+            pkce=pkce,
+            pkce_verifier=pkce_verifier,
             expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=10),
         )
         await self.repository.create_oauth_state(state_record)
-        return connection, adapter.authorization_url(state, callback_uri)
+        return connection, adapter.authorization_url(
+            state, callback_uri, pkce=pkce, code_challenge=code_challenge
+        )
 
-    async def complete_oauth(
+    async def _exchange_oauth_code(
         self,
-        organization_id: UUID,
+        adapter: Any,
         state: str,
+        state_record: IntegrationOAuthState,
+        code: str,
+    ) -> dict[str, Any]:
+        verifier = state_record.pkce_verifier if state_record.pkce else None
+        try:
+            return cast(
+                dict[str, Any],
+                await adapter.exchange_code(
+                    code,
+                    state_record.redirect_uri,
+                    state=state,
+                    pkce_verifier=verifier,
+                ),
+            )
+        except TypeError as exc:
+            if 'pkce_verifier' not in str(exc) and 'state' not in str(exc):
+                raise
+            return cast(
+                dict[str, Any],
+                await adapter.exchange_code(code, state_record.redirect_uri),
+            )
+
+    async def _complete_claimed_oauth(
+        self,
+        state: str,
+        state_record: IntegrationOAuthState,
         code: str,
     ) -> IntegrationConnection:
-        state_hash = stable_hash(state)
-        state_record = await self.repository.get_oauth_state(organization_id, state_hash)
-        if state_record is None:
-            raise IntegrationNotFound()
         definition = await self.repository.get_definition_by_id(state_record.definition_id)
         adapter = self.registry.get_adapter(definition.key)
-        credentials = await adapter.exchange_code(code, state_record.redirect_uri)
+        if definition.key != adapter.key:
+            raise IntegrationNotFound()
+        self._validate_redirect_uri(definition.key, state_record.redirect_uri)
+        if state_record.pkce and not state_record.pkce_verifier:
+            raise IntegrationNotFound()
         connection = await self.repository.get_connection(
-            organization_id, state_record.connection_id
+            state_record.organization_id, state_record.connection_id
         )
+        if connection.definition_id != state_record.definition_id:
+            raise IntegrationNotFound()
+        credentials = await self._exchange_oauth_code(adapter, state, state_record, code)
+        returned_scopes = {str(scope) for scope in credentials.get('scope', [])}
+        allowed_scopes = set(definition.scopes)
+        if not returned_scopes or not returned_scopes.issubset(allowed_scopes):
+            raise ProviderAuthenticationError(message='Provider OAuth scope validation failed')
+        credentials = dict(credentials)
+        if definition.webhook_support:
+            if definition.key == 'github':
+                credentials['webhook_secret'] = settings.github_webhook_secret
+            elif definition.key == 'slack':
+                credentials['signing_secret'] = settings.slack_signing_secret
         connection.encrypted_credentials = self.cipher.encrypt(credentials)
+        connection.credential_key_version = self.cipher.version
         connection.status = 'active'
         connection.provider_account_id = self._provider_account_id(credentials)
-        connection.scopes = list(credentials.get('scope', connection.scopes))
+        connection.scopes = [scope for scope in definition.scopes if scope in returned_scopes]
         connection.expires_at = self._credential_expiry(credentials)
         await self.repository.consume_oauth_state(state_record)
         await self._audit(
-            organization_id,
+            state_record.organization_id,
             connection,
             'connection.authorize',
             'ok',
@@ -152,15 +211,40 @@ class IntegrationService:
         )
         return connection
 
+    async def complete_oauth(
+        self,
+        organization_id: UUID,
+        state: str,
+        code: str,
+    ) -> IntegrationConnection:
+        state_hash = stable_hash(state)
+        claim = getattr(self.repository, 'claim_oauth_state', None)
+        if claim is None:
+            state_record = await self.repository.get_oauth_state(organization_id, state_hash)
+            if state_record is None:
+                raise IntegrationNotFound()
+        else:
+            state_record = await claim(organization_id, state_hash)
+        if state_record is None:
+            raise IntegrationNotFound()
+        return await self._complete_claimed_oauth(state, state_record, code)
+
     async def complete_oauth_from_state(
         self,
         state: str,
         code: str,
     ) -> IntegrationConnection:
-        state_record = await self.repository.get_oauth_state_by_hash(stable_hash(state))
+        state_hash = stable_hash(state)
+        claim = getattr(self.repository, 'claim_oauth_state_by_hash', None)
+        if claim is None:
+            state_record = await self.repository.get_oauth_state_by_hash(state_hash)
+            if state_record is None:
+                raise IntegrationNotFound()
+        else:
+            state_record = await claim(state_hash)
         if state_record is None:
             raise IntegrationNotFound()
-        return await self.complete_oauth(state_record.organization_id, state, code)
+        return await self._complete_claimed_oauth(state, state_record, code)
 
     async def revoke_connection(
         self,
@@ -213,9 +297,17 @@ class IntegrationService:
         approval_id: UUID,
         approved: bool,
         actor_user_id: UUID | None,
+        *,
+        is_admin: bool = False,
     ) -> IntegrationActionApproval:
         approval = await self.repository.get_approval(organization_id, approval_id)
         if approval.status != 'pending':
+            raise ApprovalExpired()
+        if (
+            not is_admin
+            and approval.approved_by is not None
+            and approval.approved_by != actor_user_id
+        ):
             raise ApprovalExpired()
         approval.status = 'approved' if approved else 'rejected'
         approval.approved_by = actor_user_id if approved else None
@@ -415,16 +507,77 @@ class IntegrationService:
     ) -> list[IntegrationAuditRecord]:
         return await self.repository.list_audit(organization_id, limit)
 
-    def _default_redirect_uri(self, integration_key: str) -> str:
+    @staticmethod
+    def _configured_redirect_uri(integration_key: str) -> str:
         if integration_key == 'github':
             return settings.github_redirect_uri
         if integration_key == 'slack':
             return settings.slack_redirect_uri
         return ''
 
+    def _validate_redirect_uri(self, integration_key: str, redirect_uri: str | None) -> str:
+        configured = self._configured_redirect_uri(integration_key)
+        if not redirect_uri or redirect_uri != configured:
+            raise OAuthRedirectUriInvalid()
+        try:
+            parsed = urlparse(redirect_uri)
+        except ValueError as exc:
+            raise OAuthRedirectUriInvalid() from exc
+        if (
+            parsed.scheme != 'https'
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or parsed.fragment
+        ):
+            raise OAuthRedirectUriInvalid()
+        try:
+            if parsed.port not in {None, 443}:
+                raise OAuthRedirectUriInvalid()
+        except ValueError as exc:
+            raise OAuthRedirectUriInvalid() from exc
+        return redirect_uri
+
     async def _integration_key_for_connection(self, connection: IntegrationConnection) -> str:
         definition = await self.repository.get_definition_by_id(connection.definition_id)
         return definition.key
+
+    async def _require_approval_admin(
+        self,
+        organization_id: UUID,
+        actor_user_id: UUID,
+        actor_role: str | None,
+    ) -> None:
+        if actor_role is None:
+            result = await self.session.execute(
+                select(OrganizationMembership).where(
+                    OrganizationMembership.user_id == actor_user_id,
+                    OrganizationMembership.organization_id == organization_id,
+                )
+            )
+            membership = result.scalar_one_or_none()
+            actor_role = membership.role if membership is not None else ''
+        if actor_role not in {'owner', 'admin'}:
+            raise ApprovalExpired()
+
+    @staticmethod
+    def _provider_account_id(credentials: dict[str, Any]) -> str | None:
+        github_user = credentials.get('user')
+        if isinstance(github_user, dict):
+            value = github_user.get('id') or github_user.get('login')
+            if value:
+                return str(value)
+        slack_team = credentials.get('team')
+        if isinstance(slack_team, dict):
+            value = slack_team.get('id')
+            if value:
+                return str(value)
+        value = (
+            credentials.get('account_id')
+            or credentials.get('user_id')
+            or credentials.get('team_id')
+        )
+        return str(value) if value else None
 
     @staticmethod
     def _validate_idempotency_record(
@@ -462,15 +615,6 @@ class IntegrationService:
         except ValueError:
             return False
         return expiry <= datetime.now(UTC) + timedelta(minutes=5)
-
-    @staticmethod
-    def _provider_account_id(credentials: dict[str, Any]) -> str | None:
-        value = (
-            credentials.get('account_id')
-            or credentials.get('user_id')
-            or credentials.get('team_id')
-        )
-        return str(value) if value else None
 
     @staticmethod
     def _credential_expiry(credentials: dict[str, Any]) -> datetime | None:

@@ -4,7 +4,16 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, DateTime, Integer, String, UniqueConstraint, func, or_, select
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import JSONB as PGJSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,6 +77,21 @@ class JobsRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_by_id_for_update(
+        self,
+        organization_id: UUID,
+        job_id: UUID,
+    ) -> JobModel | None:
+        result = await self.session.execute(
+            select(JobModel)
+            .where(
+                JobModel.id == job_id,
+                JobModel.organization_id == organization_id,
+            )
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
     async def get_by_idempotency_key(
         self,
         organization_id: UUID,
@@ -82,12 +106,17 @@ class JobsRepository:
         return result.scalar_one_or_none()
 
     async def get_by_claim(self, job_id: UUID, claim_token: str) -> JobModel | None:
+        now = datetime.now(UTC).replace(tzinfo=None)
         result = await self.session.execute(
-            select(JobModel).where(
+            select(JobModel)
+            .where(
                 JobModel.id == job_id,
                 JobModel.claim_token == claim_token,
                 JobModel.status == 'running',
+                JobModel.cancel_requested.is_(False),
+                JobModel.lease_until > now,
             )
+            .with_for_update()
         )
         return result.scalar_one_or_none()
 
@@ -101,12 +130,15 @@ class JobsRepository:
     ) -> bool:
         now = now or datetime.now(UTC).replace(tzinfo=None)
         result = await self.session.execute(
-            select(JobModel).where(
+            select(JobModel)
+            .where(
                 JobModel.id == job_id,
                 JobModel.claim_token == claim_token,
                 JobModel.status == 'running',
                 JobModel.cancel_requested.is_(False),
+                JobModel.lease_until >= now,
             )
+            .with_for_update()
         )
         job = result.scalar_one_or_none()
         if job is None:
@@ -125,11 +157,13 @@ class JobsRepository:
     ) -> bool:
         now = now or datetime.now(UTC).replace(tzinfo=None)
         result = await self.session.execute(
-            select(JobModel).where(
+            select(JobModel)
+            .where(
                 JobModel.id == job_id,
                 JobModel.claim_token == claim_token,
                 JobModel.status == 'running',
             )
+            .with_for_update()
         )
         job = result.scalar_one_or_none()
         if job is None:
@@ -140,6 +174,36 @@ class JobsRepository:
         job.claim_token = None
         job.claimed_at = None
         job.lease_until = None
+        job.updated_at = now
+        await self.session.flush()
+        return True
+
+    async def requeue_claimed(
+        self,
+        job_id: UUID,
+        claim_token: str,
+        *,
+        now: datetime | None = None,
+    ) -> bool:
+        now = now or datetime.now(UTC).replace(tzinfo=None)
+        result = await self.session.execute(
+            select(JobModel)
+            .where(
+                JobModel.id == job_id,
+                JobModel.claim_token == claim_token,
+                JobModel.status == 'running',
+                JobModel.cancel_requested.is_(False),
+            )
+            .with_for_update()
+        )
+        job = result.scalar_one_or_none()
+        if job is None:
+            return False
+        job.status = 'queued'
+        job.claim_token = None
+        job.claimed_at = None
+        job.lease_until = None
+        job.available_at = now
         job.updated_at = now
         await self.session.flush()
         return True
@@ -194,12 +258,13 @@ class JobsRepository:
             .where(
                 or_(
                     JobModel.status == 'queued',
-                    (JobModel.status == 'running') & (JobModel.lease_until < now),
+                    (JobModel.status == 'running')
+                    & or_(JobModel.lease_until < now, JobModel.lease_until.is_(None)),
                 ),
                 JobModel.cancel_requested.is_(False),
                 JobModel.available_at <= now,
             )
-            .order_by(JobModel.created_at)
+            .order_by(JobModel.created_at, JobModel.id)
             .limit(1)
             .with_for_update(skip_locked=True)
         )
@@ -230,6 +295,9 @@ class JobsRepository:
         job.last_error = None
         job.progress = 100
         job.completed_at = now
+        job.claim_token = None
+        job.claimed_at = None
+        job.lease_until = None
         job.updated_at = now
         await self.session.flush()
         return job
@@ -240,15 +308,19 @@ class JobsRepository:
         error: dict[str, Any],
         *,
         now: datetime | None = None,
+        retryable: bool = True,
     ) -> JobModel:
         now = now or datetime.now(UTC).replace(tzinfo=None)
         job.last_error = error
         job.error = error
         job.updated_at = now
         max_attempts = job.max_attempts or 3
-        if (job.attempts or 0) >= max_attempts:
+        if not retryable or (job.attempts or 0) >= max_attempts:
             job.status = 'failed'
             job.completed_at = now
+            job.claim_token = None
+            job.claimed_at = None
+            job.lease_until = None
         else:
             job.status = 'queued'
             job.claim_token = None
@@ -261,22 +333,28 @@ class JobsRepository:
 
     async def cancel(self, job: JobModel, *, now: datetime | None = None) -> JobModel:
         now = now or datetime.now(UTC).replace(tzinfo=None)
+        if job.status not in {'queued', 'running'}:
+            return job
         job.cancel_requested = True
+        job.status = 'cancelled'
+        job.completed_at = now
+        job.claim_token = None
+        job.claimed_at = None
+        job.lease_until = None
         job.updated_at = now
-        if job.status == 'queued':
-            job.status = 'cancelled'
-            job.completed_at = now
         await self.session.flush()
         return job
 
     async def recover_stale(self, *, now: datetime | None = None) -> int:
         now = now or datetime.now(UTC).replace(tzinfo=None)
         result = await self.session.execute(
-            select(JobModel).where(
+            select(JobModel)
+            .where(
                 JobModel.status == 'running',
-                JobModel.lease_until < now,
+                or_(JobModel.lease_until < now, JobModel.lease_until.is_(None)),
                 JobModel.cancel_requested.is_(False),
             )
+            .with_for_update(skip_locked=True)
         )
         jobs = list(result.scalars().all())
         for job in jobs:

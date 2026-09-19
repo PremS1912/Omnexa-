@@ -8,6 +8,7 @@ import pytest
 import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -81,6 +82,16 @@ def _alembic_upgrade() -> None:
     command.upgrade(alembic_cfg, 'head')
 
 
+def _alembic_head() -> str | None:
+    """Return the current head revision id declared by the migration chain."""
+    try:
+        alembic_cfg = Config()
+        alembic_cfg.set_main_option('script_location', os.path.join(os.getcwd(), 'migrations'))
+        return ScriptDirectory.from_config(alembic_cfg).get_current_head()
+    except Exception:
+        return None
+
+
 def _alembic_version() -> str | None:
     """Get current alembic version."""
     try:
@@ -109,9 +120,14 @@ def _tables_exist() -> bool:
 
 
 def _ensure_schema() -> None:
-    """Ensure the database schema is properly migrated."""
+    """Ensure the database schema is migrated to the current head.
+
+    Compares the stamped revision against the chain's true head so the check
+    stays correct as new migrations are added.
+    """
     version = _alembic_version()
-    if version == '0007' and _tables_exist():
+    head = _alembic_head()
+    if head is not None and version == head and _tables_exist():
         return
     _reset_database()
     _alembic_upgrade()

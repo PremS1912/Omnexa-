@@ -108,7 +108,7 @@ class JobsService:
         return self._to_response(await self.repository.fail(job, error))
 
     async def cancel_job(self, organization_id: UUID, job_id: UUID) -> JobResponse | None:
-        job = await self.repository.get_by_id(organization_id, job_id)
+        job = await self.repository.get_by_id_for_update(organization_id, job_id)
         if job is None:
             return None
         return self._to_response(await self.repository.cancel(job))
@@ -122,6 +122,9 @@ class JobsService:
 
     async def cancel_claimed_job(self, job_id: UUID, claim_token: str) -> bool:
         return await self.repository.cancel_claimed(job_id, claim_token)
+
+    async def requeue_claimed_job(self, job_id: UUID, claim_token: str) -> bool:
+        return await self.repository.requeue_claimed(job_id, claim_token)
 
     async def recover_stale_jobs(self) -> int:
         return await self.repository.recover_stale()

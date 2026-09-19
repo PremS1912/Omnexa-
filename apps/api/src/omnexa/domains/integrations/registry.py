@@ -36,9 +36,23 @@ class IntegrationDefinition:
 class ProviderAdapter(Protocol):
     key: str
 
-    def authorization_url(self, state: str, redirect_uri: str) -> str: ...
+    def authorization_url(
+        self,
+        state: str,
+        redirect_uri: str,
+        *,
+        pkce: bool = False,
+        code_challenge: str | None = None,
+    ) -> str: ...
 
-    async def exchange_code(self, code: str, redirect_uri: str) -> dict[str, Any]: ...
+    async def exchange_code(
+        self,
+        code: str,
+        redirect_uri: str,
+        *,
+        state: str | None = None,
+        pkce_verifier: str | None = None,
+    ) -> dict[str, Any]: ...
 
     async def refresh(self, credentials: dict[str, Any]) -> dict[str, Any]: ...
 

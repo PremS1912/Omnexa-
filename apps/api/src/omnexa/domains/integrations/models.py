@@ -103,6 +103,8 @@ class IntegrationOAuthState(Base):
     )
     state_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
     redirect_uri: Mapped[str] = mapped_column(Text(), nullable=False)
+    pkce: Mapped[bool] = mapped_column(Boolean(), nullable=False, default=False)
+    pkce_verifier: Mapped[str | None] = mapped_column(String(128), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

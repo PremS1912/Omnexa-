@@ -9,7 +9,7 @@ GITHUB_DEFINITION = IntegrationDefinition(
     key='github',
     display_name='GitHub',
     authentication_type=AuthenticationType.OAUTH2,
-    scopes=('repo', 'read:user'),
+    scopes=('read:user',),
     capabilities={
         'repository.read': RiskClass.READ,
         'issue.read': RiskClass.READ,

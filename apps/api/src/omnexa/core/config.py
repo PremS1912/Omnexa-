@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     )
     integration_encryption_key_version: str = Field(
         default='v1', alias='INTEGRATION_ENCRYPTION_KEY_VERSION'
+    )
+    integration_encryption_key_versions: str = Field(
+        default='', alias='INTEGRATION_ENCRYPTION_KEY_VERSIONS'
     )
     integration_http_timeout_seconds: float = Field(
         default=10.0, alias='INTEGRATION_HTTP_TIMEOUT_SECONDS'
@@ -71,9 +74,12 @@ class Settings(BaseSettings):
     github_client_id: str = Field(default='', alias='GITHUB_CLIENT_ID')
     github_client_secret: str = Field(default='', alias='GITHUB_CLIENT_SECRET')
     github_redirect_uri: str = Field(default='', alias='GITHUB_REDIRECT_URI')
+    github_scopes: str = Field(default='read:user', alias='GITHUB_SCOPES')
+    github_webhook_secret: str = Field(default='', alias='GITHUB_WEBHOOK_SECRET')
     slack_client_id: str = Field(default='', alias='SLACK_CLIENT_ID')
     slack_client_secret: str = Field(default='', alias='SLACK_CLIENT_SECRET')
     slack_redirect_uri: str = Field(default='', alias='SLACK_REDIRECT_URI')
+    slack_signing_secret: str = Field(default='', alias='SLACK_SIGNING_SECRET')
 
     # PostgreSQL-backed worker
     worker_id: str = Field(default='', alias='WORKER_ID')
@@ -114,6 +120,14 @@ class Settings(BaseSettings):
         default=900,
         alias='AUTH_RATE_LIMIT_LOCKOUT_SECONDS',
     )
+
+    @model_validator(mode='after')
+    def validate_production_secrets(self) -> 'Settings':
+        if self.app_env.lower() != 'production':
+            return self
+        if self.integration_encryption_key == 'dev-only-integration-key-change-me-000000':
+            raise ValueError('Production environment requires a non-default encryption key')
+        return self
 
 
 @lru_cache

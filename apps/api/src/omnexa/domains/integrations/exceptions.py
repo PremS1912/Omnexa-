@@ -12,6 +12,10 @@ class IntegrationError(DomainError):
 
     def __init__(self, **context: Any) -> None:
         self.message = str(context.get('message', self.message))
+        if 'code' in context:
+            self.code = str(context['code'])
+        if 'status_code' in context:
+            self.status_code = int(context['status_code'])
         super().__init__(**context)
 
     def as_problem(self, request: Any = None) -> dict[str, Any]:
@@ -39,6 +43,12 @@ class IntegrationNotFound(IntegrationError):
     code = 'integration.not_found'
     message = 'Integration not found.'
     status_code = 404
+
+
+class OAuthRedirectUriInvalid(IntegrationError):
+    code = 'integration.oauth_redirect_uri_invalid'
+    message = 'OAuth redirect URI is not allowed.'
+    status_code = 400
 
 
 class ConnectionNotFound(IntegrationError):

@@ -105,6 +105,8 @@ class WebhookProcessor:
         timestamp = headers.get('x-omnexa-webhook-timestamp')
         if integration_key == 'slack':
             timestamp = timestamp or headers.get('x-slack-request-timestamp')
+        if integration_key == 'github':
+            timestamp = timestamp or headers.get('x-github-delivery')
         if not timestamp:
             return
         try:
