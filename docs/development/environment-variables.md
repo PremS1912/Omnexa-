@@ -1,6 +1,6 @@
 # Environment Variables and Secrets
 
-**Status:** P16 — the configuration mechanism and example file are current for the API and PostgreSQL-backed worker. **No real value appears in this document, at any time.**
+**Status:** P17 — the configuration mechanism and example file are current for the API, PostgreSQL-backed worker, and providers (GitHub, Slack, Salesforce, Certinia PSA). **No real value appears in this document, at any time.**
 
 ---
 
@@ -74,6 +74,7 @@ authoritative list — not duplicated here where they would drift.
 | Worker | Poll interval, lease duration, retry limit, instance identifier | P16 |
 | Jobs | Scheduling intervals, batch sizes, concurrency | Phase 24 |
 | Crawler | User agent, concurrency, default delay, crawl size limits, egress policy | Phase 18 |
+| SEO & External Sources | Google Search Console and GA4 client credentials, redirect URIs, scopes | Phase 19 |
 | Observability | Metrics and tracing endpoints, sampling | Phase 28 |
 
 **Rule:** a key is documented when the capability that needs it is built, never pre-emptively. A

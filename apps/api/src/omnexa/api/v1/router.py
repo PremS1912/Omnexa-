@@ -6,15 +6,21 @@ from omnexa.api.v1.routes import (
     agents,
     ai_gateway,
     auth,
+    competitors,
+    content,
     conversations,
     health,
     integrations,
     jobs,
+    markets,
     models,
+    opportunities,
     organizations,
     providers,
     sandbox,
+    seo,
     tools,
+    trends,
 )
 
 api_router = APIRouter()
@@ -35,4 +41,10 @@ api_router.include_router(sandbox.router, prefix='/sandbox', tags=['Sandbox'])
 api_router.include_router(agents.router, prefix='/agents', tags=['Agents'])
 api_router.include_router(integrations.router, tags=['Integrations'])
 api_router.include_router(integrations.webhook_router, tags=['Webhooks'])
+api_router.include_router(seo.router)
+api_router.include_router(competitors.router)
+api_router.include_router(markets.router)
+api_router.include_router(trends.router)
+api_router.include_router(opportunities.router)
+api_router.include_router(content.router)
 api_router.include_router(health.router)

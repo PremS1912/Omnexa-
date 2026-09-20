@@ -1,6 +1,6 @@
 # Trend Intelligence Architecture
 
-**Status:** M0 — governance. Trend intelligence is introduced in Phase 21. Nothing here exists yet.
+**Status:** Completed — Phase 21 (M8 Intelligence).
 
 ---
 
@@ -9,6 +9,7 @@
 The Global Trending Topics Radar answers a harder question than "what is popular": **what is gaining
 momentum, in this market, for this audience, in this language, right now — and is it worth acting
 on?**
+
 
 Absolute popularity is mostly noise. Yesterday's news has enormous volume and no commercial value.
 A niche topic with a steep, sustained rise and commercial intent is worth far more.

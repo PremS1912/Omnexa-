@@ -215,3 +215,56 @@ def test_webhook_processing_marks_event_processed() -> None:
         audit.assert_awaited_once()
 
     asyncio.run(run())
+
+
+def test_worker_dispatches_seo_crawl_job() -> None:
+    crawl_id = uuid4()
+    org_id = uuid4()
+    job = make_job(
+        job_type='seo.crawl',
+        payload={'crawl_id': str(crawl_id)},
+    )
+    job.organization_id = org_id
+
+    mock_crawl = SimpleNamespace(
+        id=crawl_id,
+        status='completed',
+        seo_score=95.0,
+        total_urls_crawled=12,
+        total_issues_count=3,
+    )
+
+    class MockSEOService:
+        def __init__(self, session: object) -> None:
+            pass
+
+        async def run_crawl(
+            self,
+            organization_id: UUID,
+            target_crawl_id: UUID,
+            cancel_event: asyncio.Event | None = None,
+        ) -> object:
+            assert organization_id == org_id
+            assert target_crawl_id == crawl_id
+            return mock_crawl
+
+    import omnexa.jobs.worker as worker_mod
+
+    orig_service = worker_mod.SEOService
+    worker_mod.SEOService = MockSEOService  # type: ignore[misc]
+
+    async def run() -> None:
+        try:
+            fake_session = AsyncMock()
+            result = await JobWorker()._execute(fake_session, job, asyncio.Event())
+            assert result == {
+                'crawl_id': str(crawl_id),
+                'status': 'completed',
+                'seo_score': 95.0,
+                'total_urls_crawled': 12,
+                'total_issues_count': 3,
+            }
+        finally:
+            worker_mod.SEOService = orig_service  # type: ignore[misc]
+
+    asyncio.run(run())

@@ -80,6 +80,34 @@ class Settings(BaseSettings):
     slack_client_secret: str = Field(default='', alias='SLACK_CLIENT_SECRET')
     slack_redirect_uri: str = Field(default='', alias='SLACK_REDIRECT_URI')
     slack_signing_secret: str = Field(default='', alias='SLACK_SIGNING_SECRET')
+    salesforce_client_id: str = Field(default='', alias='SALESFORCE_CLIENT_ID')
+    salesforce_client_secret: str = Field(default='', alias='SALESFORCE_CLIENT_SECRET')
+    salesforce_redirect_uri: str = Field(default='', alias='SALESFORCE_REDIRECT_URI')
+    salesforce_scopes: str = Field(default='api refresh_token', alias='SALESFORCE_SCOPES')
+    certinia_client_id: str = Field(default='', alias='CERTINIA_CLIENT_ID')
+    certinia_client_secret: str = Field(default='', alias='CERTINIA_CLIENT_SECRET')
+    certinia_redirect_uri: str = Field(default='', alias='CERTINIA_REDIRECT_URI')
+    certinia_scopes: str = Field(default='api refresh_token', alias='CERTINIA_SCOPES')
+    google_search_console_client_id: str = Field(
+        default='', alias='GOOGLE_SEARCH_CONSOLE_CLIENT_ID'
+    )
+    google_search_console_client_secret: str = Field(
+        default='', alias='GOOGLE_SEARCH_CONSOLE_CLIENT_SECRET'
+    )
+    google_search_console_redirect_uri: str = Field(
+        default='', alias='GOOGLE_SEARCH_CONSOLE_REDIRECT_URI'
+    )
+    google_search_console_scopes: str = Field(
+        default='https://www.googleapis.com/auth/webmasters.readonly',
+        alias='GOOGLE_SEARCH_CONSOLE_SCOPES',
+    )
+    google_analytics_client_id: str = Field(default='', alias='GOOGLE_ANALYTICS_CLIENT_ID')
+    google_analytics_client_secret: str = Field(default='', alias='GOOGLE_ANALYTICS_CLIENT_SECRET')
+    google_analytics_redirect_uri: str = Field(default='', alias='GOOGLE_ANALYTICS_REDIRECT_URI')
+    google_analytics_scopes: str = Field(
+        default='https://www.googleapis.com/auth/analytics.readonly',
+        alias='GOOGLE_ANALYTICS_SCOPES',
+    )
 
     # PostgreSQL-backed worker
     worker_id: str = Field(default='', alias='WORKER_ID')

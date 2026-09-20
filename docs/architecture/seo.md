@@ -1,7 +1,6 @@
 # SEO Architecture
 
-**Status:** M0 — governance. SEO intelligence is introduced in Phase 18; data sources in Phase 19.
-Nothing here exists yet.
+**Status:** Technical crawler implemented in Phase 18; Search Console & external performance data sources implemented in Phase 19.
 
 ---
 

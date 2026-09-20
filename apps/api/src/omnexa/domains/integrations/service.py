@@ -513,6 +513,10 @@ class IntegrationService:
             return settings.github_redirect_uri
         if integration_key == 'slack':
             return settings.slack_redirect_uri
+        if integration_key == 'salesforce':
+            return settings.salesforce_redirect_uri
+        if integration_key == 'certinia':
+            return settings.certinia_redirect_uri
         return ''
 
     def _validate_redirect_uri(self, integration_key: str, redirect_uri: str | None) -> str:
@@ -572,10 +576,17 @@ class IntegrationService:
             value = slack_team.get('id')
             if value:
                 return str(value)
+        salesforce_id = credentials.get('id')
+        if isinstance(salesforce_id, str) and salesforce_id.startswith('https://'):
+            parts = [p for p in salesforce_id.split('/') if p]
+            if len(parts) >= 2:
+                return parts[-2] + '/' + parts[-1]
         value = (
             credentials.get('account_id')
+            or credentials.get('organization_id')
             or credentials.get('user_id')
             or credentials.get('team_id')
+            or credentials.get('id')
         )
         return str(value) if value else None
 

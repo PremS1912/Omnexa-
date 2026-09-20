@@ -12,7 +12,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 sys.path.append(str(Path(__file__).parent.parent / 'src'))
 
 from omnexa.core.config import settings
-from omnexa.db.base import Base
+from omnexa.db import Base
 
 # Alembic Config object
 config = context.config

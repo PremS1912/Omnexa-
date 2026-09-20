@@ -28,6 +28,27 @@ from omnexa.domains.integrations.exceptions import (
 DEFAULT_REDIRECT_ALLOWLISTS: dict[str, frozenset[str]] = {
     'github': frozenset({'github.com', 'githubusercontent.com'}),
     'slack': frozenset({'slack.com'}),
+    'salesforce': frozenset({'salesforce.com', 'force.com', '*.salesforce.com', '*.force.com'}),
+    'certinia': frozenset({'salesforce.com', 'force.com', '*.salesforce.com', '*.force.com'}),
+    'google_search_console': frozenset(
+        {
+            'accounts.google.com',
+            'oauth2.googleapis.com',
+            'searchconsole.googleapis.com',
+            'www.googleapis.com',
+            'googleapis.com',
+        }
+    ),
+    'google_analytics': frozenset(
+        {
+            'accounts.google.com',
+            'oauth2.googleapis.com',
+            'analyticsdata.googleapis.com',
+            'analyticsadmin.googleapis.com',
+            'www.googleapis.com',
+            'googleapis.com',
+        }
+    ),
 }
 
 
@@ -38,6 +59,24 @@ def _normalize_host(host: str) -> str:
         raise ProviderError(
             code='integration.unsafe_url', message='Provider host is invalid'
         ) from exc
+
+
+def _host_matches_allowed(host: str, allowed_hosts: set[str] | frozenset[str]) -> bool:
+    normalized_host = _normalize_host(host)
+    for pattern in allowed_hosts:
+        clean_pattern = pattern.lstrip('*.')
+        try:
+            normalized_pattern = _normalize_host(clean_pattern)
+        except ProviderError:
+            continue
+        if pattern.startswith(('*.', '.')):
+            if normalized_host == normalized_pattern or normalized_host.endswith(
+                '.' + normalized_pattern
+            ):
+                return True
+        elif normalized_host == normalized_pattern:
+            return True
+    return False
 
 
 def _is_blocked_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -101,15 +140,14 @@ def _parse_provider_url(url: str) -> tuple[str, str, int]:
     return host, parsed.path or '/', port or 443
 
 
-def validate_provider_url(url: str, allowed_hosts: set[str]) -> None:
+def validate_provider_url(url: str, allowed_hosts: set[str] | frozenset[str]) -> None:
     host, _, port = _parse_provider_url(url)
-    normalized_allowed = {_normalize_host(item) for item in allowed_hosts}
-    if host not in normalized_allowed:
+    if not _host_matches_allowed(host, allowed_hosts):
         raise ProviderError(code='integration.unsafe_url', message='Provider host is not allowed')
     _resolve_public_addresses(host, port)
 
 
-def validate_destination(url: str, allowed_hosts: set[str] | None = None) -> None:
+def validate_destination(url: str, allowed_hosts: set[str] | frozenset[str] | None = None) -> None:
     if allowed_hosts is None:
         host, _, port = _parse_provider_url(url)
         _resolve_public_addresses(host, port)
@@ -128,8 +166,8 @@ def generate_pkce_pair() -> tuple[str, str]:
 
 
 class PinnedDNSBackend:
-    def __init__(self, allowed_hosts: set[str]) -> None:
-        self.allowed_hosts = {_normalize_host(host) for host in allowed_hosts}
+    def __init__(self, allowed_hosts: set[str] | frozenset[str]) -> None:
+        self.allowed_hosts = set(allowed_hosts)
         self._backend: Any = None
 
     async def _get_backend(self) -> Any:
@@ -148,7 +186,7 @@ class PinnedDNSBackend:
         socket_options: Any = None,
     ) -> Any:
         normalized_host = _normalize_host(str(host))
-        if normalized_host not in self.allowed_hosts:
+        if not _host_matches_allowed(normalized_host, self.allowed_hosts):
             raise ProviderError(
                 code='integration.unsafe_url', message='Provider host is not allowed'
             )
@@ -290,7 +328,7 @@ class SafeHttpClient:
             host = _normalize_host(parsed.hostname)
         except ProviderError:
             return False
-        return host in self.redirect_allowlist
+        return _host_matches_allowed(host, self.redirect_allowlist)
 
     async def aclose(self) -> None:
         await self._client.aclose()

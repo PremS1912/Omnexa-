@@ -3,6 +3,7 @@
 import os
 import sys
 from collections.abc import AsyncGenerator
+from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
@@ -12,6 +13,12 @@ from alembic.script import ScriptDirectory
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+MIGRATIONS_DIR = str(
+    Path(__file__).resolve().parent.parent / 'migrations'
+    if (Path(__file__).resolve().parent.parent / 'migrations').exists()
+    else Path(os.getcwd()) / 'migrations'
+)
 
 if 'AUTH_ACCESS_TOKEN_SECRET' not in os.environ:
     os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'dev-only-not-real'
@@ -70,6 +77,33 @@ def _reset_database() -> None:
         conn.execute(text('DROP TABLE IF EXISTS agent_runs CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS agent_steps CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS sandbox_sessions CASCADE'))
+        for table in (
+            'content_approvals',
+            'content_citations',
+            'content_drafts',
+            'content_briefs',
+            'opportunity_outcomes',
+            'opportunity_decisions',
+            'daily_briefs',
+            'opportunity_evidences',
+            'opportunities',
+            'trend_watchlists',
+            'trend_scores',
+            'trend_signals',
+            'trend_clusters',
+            'market_signals',
+            'competitor_keyword_rankings',
+            'markets',
+            'competitors',
+            'seo_url_inspections',
+            'seo_metric_observations',
+            'seo_site_connections',
+            'seo_issues',
+            'seo_links',
+            'seo_pages',
+            'seo_crawls',
+        ):
+            conn.execute(text(f'DROP TABLE IF EXISTS {table} CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS alembic_version CASCADE'))
         conn.commit()
     sync_engine.dispose()
@@ -78,7 +112,7 @@ def _reset_database() -> None:
 def _alembic_upgrade() -> None:
     """Run Alembic migrations to head."""
     alembic_cfg = Config()
-    alembic_cfg.set_main_option('script_location', os.path.join(os.getcwd(), 'migrations'))
+    alembic_cfg.set_main_option('script_location', MIGRATIONS_DIR)
     command.upgrade(alembic_cfg, 'head')
 
 
@@ -86,7 +120,7 @@ def _alembic_head() -> str | None:
     """Return the current head revision id declared by the migration chain."""
     try:
         alembic_cfg = Config()
-        alembic_cfg.set_main_option('script_location', os.path.join(os.getcwd(), 'migrations'))
+        alembic_cfg.set_main_option('script_location', MIGRATIONS_DIR)
         return ScriptDirectory.from_config(alembic_cfg).get_current_head()
     except Exception:
         return None

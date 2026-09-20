@@ -516,6 +516,377 @@ components:
       - custom
       title: AuthenticationType
       type: string
+    CompetitorBenchmarkItem:
+      description: Comparative benchmarking metrics for a domain.
+      properties:
+        authority_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Authority Score
+        average_position:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Average Position
+        average_response_time_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Average Response Time Ms
+        competitor_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Competitor Id
+        domain:
+          title: Domain
+          type: string
+        estimated_monthly_traffic:
+          title: Estimated Monthly Traffic
+          type: number
+        is_organization:
+          title: Is Organization
+          type: boolean
+        name:
+          title: Name
+          type: string
+        seo_technical_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Seo Technical Score
+        total_indexed_pages:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total Indexed Pages
+        total_organic_keywords:
+          title: Total Organic Keywords
+          type: integer
+      required:
+      - domain
+      - name
+      - is_organization
+      - total_organic_keywords
+      - estimated_monthly_traffic
+      title: CompetitorBenchmarkItem
+      type: object
+    CompetitorBenchmarkResponse:
+      description: Multi-competitor benchmarking comparison response.
+      properties:
+        benchmark_items:
+          items:
+            $ref: '#/components/schemas/CompetitorBenchmarkItem'
+          title: Benchmark Items
+          type: array
+        organization_domain:
+          title: Organization Domain
+          type: string
+      required:
+      - organization_domain
+      - benchmark_items
+      title: CompetitorBenchmarkResponse
+      type: object
+    CompetitorCreateRequest:
+      description: Payload to register a competitor for tracking.
+      properties:
+        description:
+          anyOf:
+          - maxLength: 2048
+            type: string
+          - type: 'null'
+          title: Description
+        domain:
+          description: Domain without protocol or path (e.g. competitor.com)
+          maxLength: 255
+          minLength: 1
+          title: Domain
+          type: string
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        name:
+          description: Competitor display name
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+        target_markets:
+          items:
+            type: string
+          title: Target Markets
+          type: array
+      required:
+      - domain
+      - name
+      title: CompetitorCreateRequest
+      type: object
+    CompetitorKeywordRankingCreateRequest:
+      description: Batch ingestion of competitor keyword rankings.
+      properties:
+        rankings:
+          items:
+            $ref: '#/components/schemas/CompetitorKeywordRankingItem'
+          title: Rankings
+          type: array
+      required:
+      - rankings
+      title: CompetitorKeywordRankingCreateRequest
+      type: object
+    CompetitorKeywordRankingItem:
+      description: Single keyword ranking input.
+      properties:
+        confidence:
+          default: 1.0
+          maximum: 1.0
+          minimum: 0.0
+          title: Confidence
+          type: number
+        difficulty:
+          default: 0.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Difficulty
+          type: number
+        keyword:
+          maxLength: 512
+          minLength: 1
+          title: Keyword
+          type: string
+        position:
+          maximum: 100.0
+          minimum: 1.0
+          title: Position
+          type: number
+        search_volume:
+          default: 0
+          minimum: 0.0
+          title: Search Volume
+          type: integer
+        source:
+          default: serp
+          maxLength: 64
+          title: Source
+          type: string
+        time_bucket:
+          maxLength: 64
+          title: Time Bucket
+          type: string
+        url:
+          anyOf:
+          - maxLength: 2048
+            type: string
+          - type: 'null'
+          title: Url
+      required:
+      - keyword
+      - position
+      - time_bucket
+      title: CompetitorKeywordRankingItem
+      type: object
+    CompetitorKeywordRankingListResponse:
+      description: List of competitor rankings.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CompetitorKeywordRankingResponse'
+          title: Items
+          type: array
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      title: CompetitorKeywordRankingListResponse
+      type: object
+    CompetitorKeywordRankingResponse:
+      description: Competitor keyword ranking response.
+      properties:
+        competitor_id:
+          format: uuid
+          title: Competitor Id
+          type: string
+        confidence:
+          title: Confidence
+          type: number
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        difficulty:
+          title: Difficulty
+          type: number
+        id:
+          format: uuid
+          title: Id
+          type: string
+        keyword:
+          title: Keyword
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        position:
+          title: Position
+          type: number
+        search_volume:
+          title: Search Volume
+          type: integer
+        source:
+          title: Source
+          type: string
+        time_bucket:
+          title: Time Bucket
+          type: string
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+      required:
+      - id
+      - organization_id
+      - competitor_id
+      - keyword
+      - position
+      - search_volume
+      - difficulty
+      - time_bucket
+      - source
+      - confidence
+      - created_at
+      title: CompetitorKeywordRankingResponse
+      type: object
+    CompetitorListResponse:
+      description: Paginated list of competitors.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CompetitorResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        page:
+          title: Page
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - limit
+      title: CompetitorListResponse
+      type: object
+    CompetitorResponse:
+      description: Competitor entity response representation.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        domain:
+          title: Domain
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        latest_crawl_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Latest Crawl Id
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        metrics_summary:
+          additionalProperties: true
+          title: Metrics Summary
+          type: object
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        status:
+          title: Status
+          type: string
+        target_markets:
+          items:
+            type: string
+          title: Target Markets
+          type: array
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - domain
+      - name
+      - target_markets
+      - status
+      - metrics_summary
+      - metadata_json
+      - created_at
+      - updated_at
+      title: CompetitorResponse
+      type: object
+    CompetitorUpdateRequest:
+      description: Payload to update an existing competitor.
+      properties:
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+        name:
+          anyOf:
+          - maxLength: 255
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Name
+        status:
+          anyOf:
+          - pattern: ^(active|paused|archived)$
+            type: string
+          - type: 'null'
+          title: Status
+        target_markets:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Target Markets
+      title: CompetitorUpdateRequest
+      type: object
     ConnectionCreate:
       properties:
         name:
@@ -594,6 +965,57 @@ components:
       - revoked
       title: ConnectionStatus
       type: string
+    ContentGapAnalysisResponse:
+      description: Response payload for content gap analysis.
+      properties:
+        content_gaps:
+          items:
+            $ref: '#/components/schemas/ContentGapItem'
+          title: Content Gaps
+          type: array
+        total_gaps_found:
+          title: Total Gaps Found
+          type: integer
+      required:
+      - total_gaps_found
+      - content_gaps
+      title: ContentGapAnalysisResponse
+      type: object
+    ContentGapItem:
+      description: Identified content or topic missing compared to competitors.
+      properties:
+        competitor_domains:
+          items:
+            type: string
+          title: Competitor Domains
+          type: array
+        competitor_sample_urls:
+          items:
+            type: string
+          title: Competitor Sample Urls
+          type: array
+        estimated_search_potential:
+          default: 0
+          title: Estimated Search Potential
+          type: integer
+        gap_severity:
+          default: medium
+          description: low, medium, high, critical
+          title: Gap Severity
+          type: string
+        recommended_action:
+          title: Recommended Action
+          type: string
+        topic:
+          title: Topic
+          type: string
+      required:
+      - topic
+      - competitor_domains
+      - competitor_sample_urls
+      - recommended_action
+      title: ContentGapItem
+      type: object
     ConversationCreate:
       properties:
         project_id:
@@ -664,6 +1086,312 @@ components:
       - created_at
       - updated_at
       title: ConversationResponse
+      type: object
+    CrawlComparisonResponse:
+      description: Diff analysis between two crawl executions.
+      properties:
+        category_score_diffs:
+          additionalProperties:
+            type: number
+          title: Category Score Diffs
+          type: object
+        crawl_a_id:
+          format: uuid
+          title: Crawl A Id
+          type: string
+        crawl_b_id:
+          format: uuid
+          title: Crawl B Id
+          type: string
+        issues_count_diff:
+          title: Issues Count Diff
+          type: integer
+        new_issues:
+          items:
+            $ref: '#/components/schemas/SEOIssueResponse'
+          title: New Issues
+          type: array
+        pages_added:
+          items:
+            type: string
+          title: Pages Added
+          type: array
+        pages_crawled_diff:
+          title: Pages Crawled Diff
+          type: integer
+        pages_removed:
+          items:
+            type: string
+          title: Pages Removed
+          type: array
+        persisting_issues_count:
+          title: Persisting Issues Count
+          type: integer
+        resolved_issues:
+          items:
+            $ref: '#/components/schemas/SEOIssueResponse'
+          title: Resolved Issues
+          type: array
+        score_diff:
+          title: Score Diff
+          type: number
+      required:
+      - crawl_a_id
+      - crawl_b_id
+      - score_diff
+      - pages_crawled_diff
+      - issues_count_diff
+      - new_issues
+      - resolved_issues
+      - persisting_issues_count
+      - pages_added
+      - pages_removed
+      - category_score_diffs
+      title: CrawlComparisonResponse
+      type: object
+    CrawlCreateRequest:
+      description: Payload to initiate a new SEO crawl.
+      properties:
+        crawl_delay_ms:
+          default: 100
+          description: Delay between requests in ms
+          maximum: 5000.0
+          minimum: 0.0
+          title: Crawl Delay Ms
+          type: integer
+        exclude_patterns:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          description: Regex patterns of URL paths to exclude
+          title: Exclude Patterns
+        fetch_sitemaps:
+          default: true
+          description: Whether to discover and seed from sitemap.xml
+          title: Fetch Sitemaps
+          type: boolean
+        include_subdomains:
+          default: true
+          description: Whether to crawl subdomains of the target domain
+          title: Include Subdomains
+          type: boolean
+        max_concurrency:
+          default: 4
+          description: Max concurrent requests
+          maximum: 10.0
+          minimum: 1.0
+          title: Max Concurrency
+          type: integer
+        max_depth:
+          default: 5
+          description: Max crawl depth from seeds
+          maximum: 20.0
+          minimum: 0.0
+          title: Max Depth
+          type: integer
+        max_pages:
+          default: 100
+          description: Max pages to crawl
+          maximum: 1000.0
+          minimum: 1.0
+          title: Max Pages
+          type: integer
+        respect_robots:
+          default: true
+          description: Whether to respect robots.txt rules and crawl-delay
+          title: Respect Robots
+          type: boolean
+        seed_urls:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          description: Optional explicit seed URLs. Defaults to target_domain.
+          title: Seed Urls
+        target_domain:
+          description: Root domain or URL to crawl
+          maxLength: 255
+          minLength: 1
+          title: Target Domain
+          type: string
+      required:
+      - target_domain
+      title: CrawlCreateRequest
+      type: object
+    DailyBriefItem:
+      description: An opportunity presented inside a daily brief.
+      properties:
+        opportunity:
+          $ref: '#/components/schemas/OpportunityResponse'
+        priority_reason:
+          title: Priority Reason
+          type: string
+        rank:
+          title: Rank
+          type: integer
+      required:
+      - opportunity
+      - rank
+      - priority_reason
+      title: DailyBriefItem
+      type: object
+    DailyBriefResponse:
+      description: Daily brief presented to the organization.
+      properties:
+        brief_date:
+          title: Brief Date
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        items:
+          items:
+            $ref: '#/components/schemas/DailyBriefItem'
+          title: Items
+          type: array
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        scoring_version:
+          title: Scoring Version
+          type: string
+        summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Summary
+        suppressed_count:
+          title: Suppressed Count
+          type: integer
+        total_candidates_evaluated:
+          title: Total Candidates Evaluated
+          type: integer
+      required:
+      - id
+      - organization_id
+      - brief_date
+      - scoring_version
+      - total_candidates_evaluated
+      - suppressed_count
+      - created_at
+      title: DailyBriefResponse
+      type: object
+    DetectSignalsRequest:
+      description: Request to trigger automated signal detection.
+      properties:
+        market_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Market Id
+      title: DetectSignalsRequest
+      type: object
+    EvidenceItemCreate:
+      description: Payload to create or link an evidence item.
+      properties:
+        finding_type:
+          description: e.g. critical_seo_issue, missing_keyword_gap, trend_momentum_surge
+          title: Finding Type
+          type: string
+        metrics:
+          additionalProperties: true
+          description: Extracted metric key-values
+          title: Metrics
+          type: object
+        observed_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          description: When the finding was detected
+          title: Observed At
+        source_domain:
+          description: seo, competitor, market, trends, integrations, manual
+          title: Source Domain
+          type: string
+        source_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ID or identifier of the source record
+          title: Source Id
+        time_bucket:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO date or monthly bucket
+          title: Time Bucket
+      required:
+      - source_domain
+      - finding_type
+      title: EvidenceItemCreate
+      type: object
+    EvidenceItemResponse:
+      description: Evidence finding linked to an opportunity.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        finding_type:
+          title: Finding Type
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        metrics:
+          additionalProperties: true
+          title: Metrics
+          type: object
+        observed_at:
+          format: date-time
+          title: Observed At
+          type: string
+        opportunity_id:
+          format: uuid
+          title: Opportunity Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        source_domain:
+          title: Source Domain
+          type: string
+        source_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Id
+        time_bucket:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Time Bucket
+      required:
+      - id
+      - organization_id
+      - opportunity_id
+      - source_domain
+      - finding_type
+      - observed_at
+      - created_at
+      title: EvidenceItemResponse
       type: object
     ExecuteByNameRequest:
       properties:
@@ -954,6 +1682,141 @@ components:
       - cancelled
       title: JobStatus
       type: string
+    KeywordGapAnalysisResponse:
+      description: Response payload for keyword gap analysis.
+      properties:
+        gaps:
+          items:
+            $ref: '#/components/schemas/KeywordGapItem'
+          title: Gaps
+          type: array
+        summary:
+          $ref: '#/components/schemas/KeywordGapSummary'
+      required:
+      - summary
+      - gaps
+      title: KeywordGapAnalysisResponse
+      type: object
+    KeywordGapItem:
+      description: A keyword evaluated across the organization and its competitors.
+      properties:
+        best_competitor_position:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Best Competitor Position
+        competitor_positions:
+          additionalProperties:
+            type: number
+          title: Competitor Positions
+          type: object
+        difficulty:
+          title: Difficulty
+          type: number
+        gap_type:
+          description: missing_keywords, weak_keywords, strong_keywords, shared_keywords
+          title: Gap Type
+          type: string
+        keyword:
+          title: Keyword
+          type: string
+        opportunity_score:
+          description: Deterministic score based on volume, difficulty, and rank gap
+          title: Opportunity Score
+          type: number
+        org_position:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Org Position
+        search_volume:
+          title: Search Volume
+          type: integer
+      required:
+      - keyword
+      - search_volume
+      - difficulty
+      - gap_type
+      - opportunity_score
+      title: KeywordGapItem
+      type: object
+    KeywordGapSummary:
+      description: Aggregated summary of keyword gap distribution.
+      properties:
+        missing_count:
+          title: Missing Count
+          type: integer
+        shared_count:
+          title: Shared Count
+          type: integer
+        strong_count:
+          title: Strong Count
+          type: integer
+        top_opportunities_count:
+          title: Top Opportunities Count
+          type: integer
+        total_keywords_analyzed:
+          title: Total Keywords Analyzed
+          type: integer
+        weak_count:
+          title: Weak Count
+          type: integer
+      required:
+      - total_keywords_analyzed
+      - missing_count
+      - weak_count
+      - strong_count
+      - shared_count
+      - top_opportunities_count
+      title: KeywordGapSummary
+      type: object
+    LinkGraphResponse:
+      description: Internal link topology and health metrics.
+      properties:
+        broken_internal_links:
+          items:
+            additionalProperties: true
+            type: object
+          title: Broken Internal Links
+          type: array
+        depth_distribution:
+          additionalProperties:
+            type: integer
+          title: Depth Distribution
+          type: object
+        orphan_pages:
+          items:
+            type: string
+          title: Orphan Pages
+          type: array
+        redirect_internal_links:
+          items:
+            additionalProperties: true
+            type: object
+          title: Redirect Internal Links
+          type: array
+        top_inlinked_pages:
+          items:
+            additionalProperties: true
+            type: object
+          title: Top Inlinked Pages
+          type: array
+        total_external_links:
+          title: Total External Links
+          type: integer
+        total_internal_links:
+          title: Total Internal Links
+          type: integer
+      required:
+      - total_internal_links
+      - total_external_links
+      - orphan_pages
+      - broken_internal_links
+      - redirect_internal_links
+      - depth_distribution
+      - top_inlinked_pages
+      title: LinkGraphResponse
+      type: object
     LoginRequest:
       properties:
         email:
@@ -967,6 +1830,295 @@ components:
       - email
       - password
       title: LoginRequest
+      type: object
+    MarketCreateRequest:
+      description: Payload to define a target market.
+      properties:
+        competitor_ids:
+          items:
+            type: string
+          title: Competitor Ids
+          type: array
+        industry:
+          anyOf:
+          - maxLength: 128
+            type: string
+          - type: 'null'
+          title: Industry
+        language:
+          default: en
+          maxLength: 16
+          title: Language
+          type: string
+        market_key:
+          maxLength: 128
+          minLength: 1
+          title: Market Key
+          type: string
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+        region:
+          default: global
+          maxLength: 64
+          title: Region
+          type: string
+        target_keywords:
+          items:
+            type: string
+          title: Target Keywords
+          type: array
+      required:
+      - name
+      - market_key
+      title: MarketCreateRequest
+      type: object
+    MarketListResponse:
+      description: Paginated list of markets.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/MarketResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        page:
+          title: Page
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - limit
+      title: MarketListResponse
+      type: object
+    MarketResponse:
+      description: Market entity response.
+      properties:
+        competitor_ids:
+          items:
+            type: string
+          title: Competitor Ids
+          type: array
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        industry:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Industry
+        language:
+          title: Language
+          type: string
+        market_key:
+          title: Market Key
+          type: string
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        region:
+          title: Region
+          type: string
+        target_keywords:
+          items:
+            type: string
+          title: Target Keywords
+          type: array
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - name
+      - market_key
+      - region
+      - language
+      - target_keywords
+      - competitor_ids
+      - metadata_json
+      - created_at
+      - updated_at
+      title: MarketResponse
+      type: object
+    MarketShareOfVoiceResponse:
+      description: Share of voice breakdown for a market.
+      properties:
+        domains:
+          items:
+            $ref: '#/components/schemas/ShareOfVoiceItem'
+          title: Domains
+          type: array
+        keywords_count:
+          title: Keywords Count
+          type: integer
+        market_id:
+          format: uuid
+          title: Market Id
+          type: string
+        market_key:
+          title: Market Key
+          type: string
+        market_name:
+          title: Market Name
+          type: string
+      required:
+      - market_id
+      - market_name
+      - market_key
+      - keywords_count
+      - domains
+      title: MarketShareOfVoiceResponse
+      type: object
+    MarketSignalListResponse:
+      description: List of market intelligence signals.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/MarketSignalResponse'
+          title: Items
+          type: array
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      title: MarketSignalListResponse
+      type: object
+    MarketSignalResponse:
+      description: Market signal response.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        data:
+          additionalProperties: true
+          title: Data
+          type: object
+        description:
+          title: Description
+          type: string
+        detected_at:
+          format: date-time
+          title: Detected At
+          type: string
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_type:
+          title: Entity Type
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        market_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Market Id
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        severity:
+          title: Severity
+          type: string
+        signal_type:
+          title: Signal Type
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - id
+      - organization_id
+      - signal_type
+      - title
+      - description
+      - severity
+      - entity_type
+      - entity_id
+      - data
+      - detected_at
+      - created_at
+      title: MarketSignalResponse
+      type: object
+    MarketUpdateRequest:
+      description: Payload to update a market definition.
+      properties:
+        competitor_ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Competitor Ids
+        industry:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Industry
+        language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+        name:
+          anyOf:
+          - maxLength: 255
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Name
+        region:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+        target_keywords:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Target Keywords
+      title: MarketUpdateRequest
       type: object
     MessageCreate:
       properties:
@@ -1288,6 +2440,576 @@ components:
       - authorization_url
       title: OAuthStartResponse
       type: object
+    OpportunityCreate:
+      description: Request payload to manually create or propose an opportunity candidate.
+      properties:
+        affected_entities:
+          description: Affected URLs, keywords, topics
+          items: {}
+          title: Affected Entities
+          type: array
+        commercial_score:
+          default: 50.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Commercial Score
+          type: number
+        competition_score:
+          default: 50.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Competition Score
+          type: number
+        confidence_score:
+          default: 0.5
+          maximum: 1.0
+          minimum: 0.0
+          title: Confidence Score
+          type: number
+        dedupe_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Deduplication key; auto-generated if omitted
+          title: Dedupe Key
+        effort_score:
+          default: 50.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Effort Score
+          type: number
+        evidence:
+          description: 'Evidence backing this opportunity. Rule: must have at least 1 evidence item.'
+          items:
+            $ref: '#/components/schemas/EvidenceItemCreate'
+          title: Evidence
+          type: array
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        impact_score:
+          default: 50.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Impact Score
+          type: number
+        kind:
+          description: content, seo, product, competitor, market, trend, backlink, technical, social
+          title: Kind
+          type: string
+        rationale:
+          description: Plain language rationale
+          title: Rationale
+          type: string
+        relevance_score:
+          default: 50.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Relevance Score
+          type: number
+        title:
+          description: Imperative title describing the action
+          title: Title
+          type: string
+        urgency_score:
+          default: 50.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Urgency Score
+          type: number
+      required:
+      - kind
+      - title
+      - rationale
+      title: OpportunityCreate
+      type: object
+    OpportunityDecayRequest:
+      description: Request payload for staleness decay and expiration evaluation.
+      properties:
+        decay_factor:
+          default: 0.95
+          maximum: 1.0
+          minimum: 0.0
+          title: Decay Factor
+          type: number
+        staleness_threshold_days:
+          default: 30
+          maximum: 365.0
+          minimum: 1.0
+          title: Staleness Threshold Days
+          type: integer
+      title: OpportunityDecayRequest
+      type: object
+    OpportunityDecayResponse:
+      description: Summary of decay and expiration run.
+      properties:
+        decayed_count:
+          title: Decayed Count
+          type: integer
+        evaluated_count:
+          title: Evaluated Count
+          type: integer
+        expired_count:
+          title: Expired Count
+          type: integer
+      required:
+      - evaluated_count
+      - decayed_count
+      - expired_count
+      title: OpportunityDecayResponse
+      type: object
+    OpportunityDecisionCreate:
+      description: Request payload to record an approval, dismissal, or deferral.
+      properties:
+        decision:
+          description: approve, dismiss, defer
+          title: Decision
+          type: string
+        metadata:
+          additionalProperties: true
+          description: Additional context
+          title: Metadata
+          type: object
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Explanation for the decision
+          title: Reason
+      required:
+      - decision
+      title: OpportunityDecisionCreate
+      type: object
+    OpportunityDecisionResponse:
+      description: Decision record for an opportunity.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        decided_at:
+          format: date-time
+          title: Decided At
+          type: string
+        decided_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Decided By
+        decision:
+          title: Decision
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        opportunity_id:
+          format: uuid
+          title: Opportunity Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+      required:
+      - id
+      - organization_id
+      - opportunity_id
+      - decision
+      - decided_at
+      - created_at
+      title: OpportunityDecisionResponse
+      type: object
+    OpportunityGenerateRequest:
+      description: Request payload to trigger cross-domain finding harvesting and scoring.
+      properties:
+        kinds:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          description: Filter to specific kinds if desired
+          title: Kinds
+        lookback_days:
+          default: 30
+          maximum: 365.0
+          minimum: 1.0
+          title: Lookback Days
+          type: integer
+        min_confidence:
+          default: 0.0
+          maximum: 1.0
+          minimum: 0.0
+          title: Min Confidence
+          type: number
+        scoring_version:
+          default: v1.0.0
+          title: Scoring Version
+          type: string
+      title: OpportunityGenerateRequest
+      type: object
+    OpportunityGenerateResponse:
+      description: Summary of opportunity generation run.
+      properties:
+        created_count:
+          title: Created Count
+          type: integer
+        discarded_no_evidence_count:
+          title: Discarded No Evidence Count
+          type: integer
+        scoring_version:
+          title: Scoring Version
+          type: string
+        total_generated:
+          title: Total Generated
+          type: integer
+        updated_count:
+          title: Updated Count
+          type: integer
+      required:
+      - total_generated
+      - created_count
+      - updated_count
+      - discarded_no_evidence_count
+      - scoring_version
+      title: OpportunityGenerateResponse
+      type: object
+    OpportunityListResponse:
+      description: Paginated list of opportunities.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/OpportunityResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        page:
+          title: Page
+          type: integer
+        pages:
+          title: Pages
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - limit
+      - pages
+      title: OpportunityListResponse
+      type: object
+    OpportunityOutcomeCreate:
+      description: Request payload to record post-execution measured results.
+      properties:
+        baseline_value:
+          default: 0.0
+          description: Baseline value before execution
+          title: Baseline Value
+          type: number
+        measured_value:
+          default: 0.0
+          description: Measured value after window
+          title: Measured Value
+          type: number
+        measurement_window_days:
+          default: 30
+          description: Days elapsed during measurement
+          title: Measurement Window Days
+          type: integer
+        metadata:
+          additionalProperties: true
+          description: Additional outcome metrics
+          title: Metadata
+          type: object
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Observations on outcome
+          title: Notes
+        target_metric:
+          description: Metric being measured, e.g. organic_traffic_delta
+          title: Target Metric
+          type: string
+      required:
+      - target_metric
+      title: OpportunityOutcomeCreate
+      type: object
+    OpportunityOutcomeResponse:
+      description: Measured outcome record.
+      properties:
+        baseline_value:
+          title: Baseline Value
+          type: number
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        delta_value:
+          title: Delta Value
+          type: number
+        id:
+          format: uuid
+          title: Id
+          type: string
+        measured_at:
+          format: date-time
+          title: Measured At
+          type: string
+        measured_value:
+          title: Measured Value
+          type: number
+        measurement_window_days:
+          title: Measurement Window Days
+          type: integer
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        opportunity_id:
+          format: uuid
+          title: Opportunity Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        target_metric:
+          title: Target Metric
+          type: string
+      required:
+      - id
+      - organization_id
+      - opportunity_id
+      - target_metric
+      - baseline_value
+      - measured_value
+      - delta_value
+      - measurement_window_days
+      - measured_at
+      - created_at
+      title: OpportunityOutcomeResponse
+      type: object
+    OpportunityResponse:
+      description: Full opportunity candidate representation.
+      properties:
+        affected_entities:
+          items: {}
+          title: Affected Entities
+          type: array
+        commercial_score:
+          title: Commercial Score
+          type: number
+        competition_score:
+          title: Competition Score
+          type: number
+        composite_score:
+          title: Composite Score
+          type: number
+        confidence_score:
+          title: Confidence Score
+          type: number
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        decisions:
+          items:
+            $ref: '#/components/schemas/OpportunityDecisionResponse'
+          title: Decisions
+          type: array
+        dedupe_key:
+          title: Dedupe Key
+          type: string
+        effort_score:
+          title: Effort Score
+          type: number
+        evidences:
+          items:
+            $ref: '#/components/schemas/EvidenceItemResponse'
+          title: Evidences
+          type: array
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        id:
+          format: uuid
+          title: Id
+          type: string
+        impact_score:
+          title: Impact Score
+          type: number
+        kind:
+          title: Kind
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        outcomes:
+          items:
+            $ref: '#/components/schemas/OpportunityOutcomeResponse'
+          title: Outcomes
+          type: array
+        rationale:
+          title: Rationale
+          type: string
+        relevance_score:
+          title: Relevance Score
+          type: number
+        score_breakdown:
+          additionalProperties: true
+          title: Score Breakdown
+          type: object
+        scoring_version:
+          title: Scoring Version
+          type: string
+        soundness_flags:
+          items:
+            type: string
+          title: Soundness Flags
+          type: array
+        status:
+          title: Status
+          type: string
+        title:
+          title: Title
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        urgency_score:
+          title: Urgency Score
+          type: number
+      required:
+      - id
+      - organization_id
+      - kind
+      - title
+      - rationale
+      - status
+      - dedupe_key
+      - effort_score
+      - impact_score
+      - urgency_score
+      - commercial_score
+      - competition_score
+      - relevance_score
+      - confidence_score
+      - composite_score
+      - scoring_version
+      - created_at
+      - updated_at
+      title: OpportunityResponse
+      type: object
+    OpportunityUpdate:
+      description: Request payload to update an opportunity.
+      properties:
+        affected_entities:
+          anyOf:
+          - items: {}
+            type: array
+          - type: 'null'
+          title: Affected Entities
+        commercial_score:
+          anyOf:
+          - maximum: 100.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Commercial Score
+        competition_score:
+          anyOf:
+          - maximum: 100.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Competition Score
+        confidence_score:
+          anyOf:
+          - maximum: 100.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Confidence Score
+        effort_score:
+          anyOf:
+          - maximum: 100.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Effort Score
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        impact_score:
+          anyOf:
+          - maximum: 100.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Impact Score
+        rationale:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rationale
+        relevance_score:
+          anyOf:
+          - maximum: 100.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Relevance Score
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        urgency_score:
+          anyOf:
+          - maximum: 100.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Urgency Score
+      title: OpportunityUpdate
+      type: object
     OrganizationCreateRequest:
       properties:
         name:
@@ -1301,6 +3023,144 @@ components:
       - name
       - slug
       title: OrganizationCreateRequest
+      type: object
+    PaginatedResponse_SEOCrawlResponse_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SEOCrawlResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginatedResponse[SEOCrawlResponse]
+      type: object
+    PaginatedResponse_SEOIssueResponse_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SEOIssueResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginatedResponse[SEOIssueResponse]
+      type: object
+    PaginatedResponse_SEOLinkResponse_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SEOLinkResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginatedResponse[SEOLinkResponse]
+      type: object
+    PaginatedResponse_SEOMetricObservationResponse_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SEOMetricObservationResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginatedResponse[SEOMetricObservationResponse]
+      type: object
+    PaginatedResponse_SEOPageResponse_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SEOPageResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginatedResponse[SEOPageResponse]
+      type: object
+    PaginatedResponse_SEOSiteResponse_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SEOSiteResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginatedResponse[SEOSiteResponse]
       type: object
     ProjectCreate:
       properties:
@@ -1439,6 +3299,157 @@ components:
       - updated_at
       title: ProviderResponse
       type: object
+    RadarItemResponse:
+      description: An item on the Trending Topics Radar.
+      properties:
+        aliases:
+          items:
+            type: string
+          title: Aliases
+          type: array
+        category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+        cluster_id:
+          format: uuid
+          title: Cluster Id
+          type: string
+        cluster_key:
+          title: Cluster Key
+          type: string
+        commercial_intent_score:
+          title: Commercial Intent Score
+          type: number
+        competition_score:
+          title: Competition Score
+          type: number
+        composite_score:
+          title: Composite Score
+          type: number
+        confidence:
+          title: Confidence
+          type: number
+        contributing_sources:
+          items:
+            type: string
+          title: Contributing Sources
+          type: array
+        is_watchlisted:
+          default: false
+          title: Is Watchlisted
+          type: boolean
+        language:
+          title: Language
+          type: string
+        market_relevance_score:
+          title: Market Relevance Score
+          type: number
+        momentum_score:
+          title: Momentum Score
+          type: number
+        primary_topic:
+          title: Primary Topic
+          type: string
+        region:
+          title: Region
+          type: string
+        sample_size:
+          title: Sample Size
+          type: integer
+        search_opportunity_score:
+          title: Search Opportunity Score
+          type: number
+        status:
+          default: active
+          title: Status
+          type: string
+        time_bucket:
+          title: Time Bucket
+          type: string
+        topic_name:
+          title: Topic Name
+          type: string
+        watchlist_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Watchlist Id
+      required:
+      - cluster_id
+      - cluster_key
+      - topic_name
+      - primary_topic
+      - composite_score
+      - momentum_score
+      - market_relevance_score
+      - commercial_intent_score
+      - competition_score
+      - search_opportunity_score
+      - confidence
+      - sample_size
+      - contributing_sources
+      - time_bucket
+      - region
+      - language
+      title: RadarItemResponse
+      type: object
+    RadarViewResponse:
+      description: Results from the Global/Regional/Industry Trending Topics Radar.
+      properties:
+        audience:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Audience
+        industry:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Industry
+        items:
+          items:
+            $ref: '#/components/schemas/RadarItemResponse'
+          title: Items
+          type: array
+        language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+        region:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+        score_version:
+          title: Score Version
+          type: string
+        time_bucket:
+          title: Time Bucket
+          type: string
+        total:
+          title: Total
+          type: integer
+        view_type:
+          title: View Type
+          type: string
+        weights:
+          additionalProperties:
+            type: number
+          title: Weights
+          type: object
+      required:
+      - items
+      - total
+      - view_type
+      - time_bucket
+      - score_version
+      - weights
+      title: RadarViewResponse
+      type: object
     RegistrationRequest:
       properties:
         email:
@@ -1476,6 +3487,984 @@ components:
       - external
       title: RiskClass
       type: string
+    SEOCrawlResponse:
+      description: Details and summary metrics for an SEO crawl.
+      properties:
+        category_scores:
+          additionalProperties:
+            type: number
+          title: Category Scores
+          type: object
+        completed_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Completed At
+        config:
+          additionalProperties: true
+          title: Config
+          type: object
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        error_message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Message
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        rule_set_version:
+          title: Rule Set Version
+          type: string
+        seed_urls:
+          items:
+            type: string
+          title: Seed Urls
+          type: array
+        seo_score:
+          title: Seo Score
+          type: number
+        started_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Started At
+        status:
+          title: Status
+          type: string
+        summary:
+          additionalProperties: true
+          title: Summary
+          type: object
+        target_domain:
+          title: Target Domain
+          type: string
+        total_issues_count:
+          title: Total Issues Count
+          type: integer
+        total_pages_indexable:
+          title: Total Pages Indexable
+          type: integer
+        total_urls_crawled:
+          title: Total Urls Crawled
+          type: integer
+        total_urls_found:
+          title: Total Urls Found
+          type: integer
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - target_domain
+      - seed_urls
+      - config
+      - status
+      - total_urls_found
+      - total_urls_crawled
+      - total_pages_indexable
+      - total_issues_count
+      - seo_score
+      - category_scores
+      - summary
+      - rule_set_version
+      - created_at
+      - updated_at
+      title: SEOCrawlResponse
+      type: object
+    SEOIssueResponse:
+      description: Technical SEO issue identified on a page.
+      properties:
+        category:
+          title: Category
+          type: string
+        crawl_id:
+          format: uuid
+          title: Crawl Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        evidence:
+          additionalProperties: true
+          title: Evidence
+          type: object
+        id:
+          format: uuid
+          title: Id
+          type: string
+        message:
+          title: Message
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        page_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Page Id
+        recommendation:
+          title: Recommendation
+          type: string
+        rule_id:
+          title: Rule Id
+          type: string
+        severity:
+          title: Severity
+          type: string
+        title:
+          title: Title
+          type: string
+        url:
+          title: Url
+          type: string
+      required:
+      - id
+      - crawl_id
+      - organization_id
+      - rule_id
+      - category
+      - severity
+      - title
+      - message
+      - url
+      - evidence
+      - recommendation
+      - created_at
+      title: SEOIssueResponse
+      type: object
+    SEOLandingPagePerformance:
+      description: Ranked landing page performance uniting search and analytics metrics.
+      properties:
+        bounce_rate:
+          default: 0.0
+          title: Bounce Rate
+          type: number
+        clicks:
+          default: 0.0
+          title: Clicks
+          type: number
+        conversions:
+          default: 0.0
+          title: Conversions
+          type: number
+        ctr:
+          default: 0.0
+          title: Ctr
+          type: number
+        impressions:
+          default: 0.0
+          title: Impressions
+          type: number
+        position:
+          default: 0.0
+          title: Position
+          type: number
+        sessions:
+          default: 0.0
+          title: Sessions
+          type: number
+        url:
+          title: Url
+          type: string
+      required:
+      - url
+      title: SEOLandingPagePerformance
+      type: object
+    SEOLinkResponse:
+      description: Discovered link edge between two URLs.
+      properties:
+        anchor_text:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Anchor Text
+        crawl_id:
+          format: uuid
+          title: Crawl Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        is_internal:
+          title: Is Internal
+          type: boolean
+        is_nofollow:
+          title: Is Nofollow
+          type: boolean
+        link_type:
+          title: Link Type
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        source_url:
+          title: Source Url
+          type: string
+        target_status_code:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Target Status Code
+        target_url:
+          title: Target Url
+          type: string
+      required:
+      - id
+      - crawl_id
+      - organization_id
+      - source_url
+      - target_url
+      - is_internal
+      - is_nofollow
+      - link_type
+      - created_at
+      title: SEOLinkResponse
+      type: object
+    SEOMetricObservationResponse:
+      description: Structured normalized observation entry.
+      properties:
+        confidence:
+          title: Confidence
+          type: number
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        dimensions:
+          additionalProperties: true
+          title: Dimensions
+          type: object
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_type:
+          title: Entity Type
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        metric:
+          title: Metric
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        provenance:
+          additionalProperties: true
+          title: Provenance
+          type: object
+        site_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Site Id
+        source:
+          title: Source
+          type: string
+        time_bucket:
+          title: Time Bucket
+          type: string
+        value:
+          title: Value
+          type: number
+      required:
+      - id
+      - organization_id
+      - entity_type
+      - entity_id
+      - metric
+      - value
+      - time_bucket
+      - source
+      - confidence
+      - dimensions
+      - provenance
+      - created_at
+      title: SEOMetricObservationResponse
+      type: object
+    SEOPageIntelligenceItem:
+      description: Cross-analysis between crawler findings and real-world search & analytics metrics.
+      properties:
+        clicks:
+          default: 0.0
+          title: Clicks
+          type: number
+        conversions:
+          default: 0.0
+          title: Conversions
+          type: number
+        critical_issues:
+          default: 0
+          title: Critical Issues
+          type: integer
+        high_issues:
+          default: 0
+          title: High Issues
+          type: integer
+        impressions:
+          default: 0.0
+          title: Impressions
+          type: number
+        is_indexable:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Indexable
+        issues_count:
+          default: 0
+          title: Issues Count
+          type: integer
+        opportunity_flag:
+          title: Opportunity Flag
+          type: string
+        page_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Page Id
+        position:
+          default: 0.0
+          title: Position
+          type: number
+        sessions:
+          default: 0.0
+          title: Sessions
+          type: number
+        status_code:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Status Code
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        url:
+          title: Url
+          type: string
+      required:
+      - url
+      - opportunity_flag
+      title: SEOPageIntelligenceItem
+      type: object
+    SEOPageIntelligenceResponse:
+      description: Full intelligence analysis uniting technical crawl issues with performance impact.
+      properties:
+        at_risk_pages:
+          items:
+            $ref: '#/components/schemas/SEOPageIntelligenceItem'
+          title: At Risk Pages
+          type: array
+        high_impact_pages:
+          items:
+            $ref: '#/components/schemas/SEOPageIntelligenceItem'
+          title: High Impact Pages
+          type: array
+        opportunity_pages:
+          items:
+            $ref: '#/components/schemas/SEOPageIntelligenceItem'
+          title: Opportunity Pages
+          type: array
+        site_id:
+          format: uuid
+          title: Site Id
+          type: string
+        total_pages_analyzed:
+          title: Total Pages Analyzed
+          type: integer
+      required:
+      - site_id
+      - total_pages_analyzed
+      - high_impact_pages
+      - opportunity_pages
+      - at_risk_pages
+      title: SEOPageIntelligenceResponse
+      type: object
+    SEOPageResponse:
+      description: Detailed page record analyzed during a crawl.
+      properties:
+        canonical_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Canonical Url
+        content_hash:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content Hash
+        content_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content Type
+        crawl_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Crawl Error
+        crawl_id:
+          format: uuid
+          title: Crawl Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        depth:
+          title: Depth
+          type: integer
+        discovery_source:
+          title: Discovery Source
+          type: string
+        final_url:
+          title: Final Url
+          type: string
+        h1_count:
+          title: H1 Count
+          type: integer
+        headings:
+          items:
+            additionalProperties: true
+            type: object
+          title: Headings
+          type: array
+        hreflang_tags:
+          items:
+            additionalProperties:
+              type: string
+            type: object
+          title: Hreflang Tags
+          type: array
+        id:
+          format: uuid
+          title: Id
+          type: string
+        images_count:
+          title: Images Count
+          type: integer
+        images_missing_alt_count:
+          title: Images Missing Alt Count
+          type: integer
+        indexability_reason:
+          title: Indexability Reason
+          type: string
+        inlinks_count:
+          title: Inlinks Count
+          type: integer
+        is_indexable:
+          title: Is Indexable
+          type: boolean
+        meta_description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Meta Description
+        meta_description_length:
+          title: Meta Description Length
+          type: integer
+        meta_robots:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Meta Robots
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        outlinks_count:
+          title: Outlinks Count
+          type: integer
+        page_data:
+          additionalProperties: true
+          title: Page Data
+          type: object
+        response_time_ms:
+          title: Response Time Ms
+          type: integer
+        status_code:
+          title: Status Code
+          type: integer
+        structured_data_types:
+          items:
+            type: string
+          title: Structured Data Types
+          type: array
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        title_length:
+          title: Title Length
+          type: integer
+        url:
+          title: Url
+          type: string
+        word_count:
+          title: Word Count
+          type: integer
+        x_robots_tag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X Robots Tag
+      required:
+      - id
+      - crawl_id
+      - organization_id
+      - url
+      - final_url
+      - status_code
+      - depth
+      - is_indexable
+      - indexability_reason
+      - title_length
+      - meta_description_length
+      - word_count
+      - response_time_ms
+      - inlinks_count
+      - outlinks_count
+      - h1_count
+      - headings
+      - images_count
+      - images_missing_alt_count
+      - structured_data_types
+      - hreflang_tags
+      - discovery_source
+      - page_data
+      - created_at
+      title: SEOPageResponse
+      type: object
+    SEOQueryPerformance:
+      description: Ranked search query performance metrics.
+      properties:
+        clicks:
+          title: Clicks
+          type: number
+        ctr:
+          title: Ctr
+          type: number
+        impressions:
+          title: Impressions
+          type: number
+        position:
+          title: Position
+          type: number
+        query:
+          title: Query
+          type: string
+      required:
+      - query
+      - clicks
+      - impressions
+      - ctr
+      - position
+      title: SEOQueryPerformance
+      type: object
+    SEOSiteCreateRequest:
+      description: Payload to create or link an SEO site property.
+      properties:
+        default_crawl_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Default Crawl Id
+        display_name:
+          maxLength: 255
+          minLength: 1
+          title: Display Name
+          type: string
+        ga_connection_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Ga Connection Id
+        ga_property_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ga Property Id
+        gsc_connection_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Gsc Connection Id
+        gsc_site_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gsc Site Url
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+        site_url:
+          maxLength: 2048
+          minLength: 1
+          title: Site Url
+          type: string
+      required:
+      - site_url
+      - display_name
+      title: SEOSiteCreateRequest
+      type: object
+    SEOSitePerformanceResponse:
+      description: Aggregated performance metrics and timeseries for a site.
+      properties:
+        end_date:
+          title: End Date
+          type: string
+        site_id:
+          format: uuid
+          title: Site Id
+          type: string
+        site_url:
+          title: Site Url
+          type: string
+        start_date:
+          title: Start Date
+          type: string
+        summary:
+          additionalProperties:
+            type: number
+          title: Summary
+          type: object
+        timeseries:
+          items:
+            $ref: '#/components/schemas/SEOTimeSeriesPoint'
+          title: Timeseries
+          type: array
+      required:
+      - site_id
+      - site_url
+      - start_date
+      - end_date
+      - summary
+      - timeseries
+      title: SEOSitePerformanceResponse
+      type: object
+    SEOSiteResponse:
+      description: Details of a registered SEO site integration.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        default_crawl_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Default Crawl Id
+        display_name:
+          title: Display Name
+          type: string
+        ga_connection_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Ga Connection Id
+        ga_property_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ga Property Id
+        gsc_connection_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Gsc Connection Id
+        gsc_site_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gsc Site Url
+        id:
+          format: uuid
+          title: Id
+          type: string
+        last_synced_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Last Synced At
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        site_url:
+          title: Site Url
+          type: string
+        sync_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sync Error
+        sync_status:
+          title: Sync Status
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - site_url
+      - display_name
+      - sync_status
+      - created_at
+      - updated_at
+      title: SEOSiteResponse
+      type: object
+    SEOSiteSyncRequest:
+      description: Request payload to trigger external data sync.
+      properties:
+        days:
+          default: 28
+          maximum: 365.0
+          minimum: 1.0
+          title: Days
+          type: integer
+        source:
+          default: all
+          pattern: ^(all|gsc|ga)$
+          title: Source
+          type: string
+      title: SEOSiteSyncRequest
+      type: object
+    SEOSiteSyncResponse:
+      description: Result of enqueuing sync jobs.
+      properties:
+        job_ids:
+          items:
+            format: uuid
+            type: string
+          title: Job Ids
+          type: array
+        message:
+          title: Message
+          type: string
+        status:
+          title: Status
+          type: string
+      required:
+      - job_ids
+      - status
+      - message
+      title: SEOSiteSyncResponse
+      type: object
+    SEOSiteUpdateRequest:
+      description: Payload to update an SEO site property.
+      properties:
+        default_crawl_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Default Crawl Id
+        display_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Display Name
+        ga_connection_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Ga Connection Id
+        ga_property_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ga Property Id
+        gsc_connection_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Gsc Connection Id
+        gsc_site_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gsc Site Url
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+      title: SEOSiteUpdateRequest
+      type: object
+    SEOTimeSeriesPoint:
+      description: Aggregated metrics for a single date or time bucket.
+      properties:
+        active_users:
+          default: 0.0
+          title: Active Users
+          type: number
+        bounce_rate:
+          default: 0.0
+          title: Bounce Rate
+          type: number
+        clicks:
+          default: 0.0
+          title: Clicks
+          type: number
+        conversions:
+          default: 0.0
+          title: Conversions
+          type: number
+        ctr:
+          default: 0.0
+          title: Ctr
+          type: number
+        impressions:
+          default: 0.0
+          title: Impressions
+          type: number
+        page_views:
+          default: 0.0
+          title: Page Views
+          type: number
+        position:
+          default: 0.0
+          title: Position
+          type: number
+        sessions:
+          default: 0.0
+          title: Sessions
+          type: number
+        time_bucket:
+          title: Time Bucket
+          type: string
+      required:
+      - time_bucket
+      title: SEOTimeSeriesPoint
+      type: object
+    SEOUrlInspectionResponse:
+      description: Details of a Google Search Console URL inspection record.
+      properties:
+        coverage_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Coverage State
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        google_canonical:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Google Canonical
+        id:
+          format: uuid
+          title: Id
+          type: string
+        indexing_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Indexing State
+        inspected_at:
+          format: date-time
+          title: Inspected At
+          type: string
+        mobile_usability_verdict:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mobile Usability Verdict
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        page_fetch_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Page Fetch State
+        raw_inspection:
+          additionalProperties: true
+          title: Raw Inspection
+          type: object
+        robot_txt_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Robot Txt State
+        site_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Site Id
+        url:
+          title: Url
+          type: string
+        user_canonical:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Canonical
+        verdict:
+          title: Verdict
+          type: string
+      required:
+      - id
+      - organization_id
+      - url
+      - verdict
+      - raw_inspection
+      - inspected_at
+      - created_at
+      title: SEOUrlInspectionResponse
+      type: object
     SandboxExecuteRequest:
       properties:
         code:
@@ -1612,6 +4601,38 @@ components:
       - created_at
       - updated_at
       title: SandboxSessionResponse
+      type: object
+    ShareOfVoiceItem:
+      description: Share of voice percentage for a domain in a target market.
+      properties:
+        competitor_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Competitor Id
+        domain:
+          title: Domain
+          type: string
+        is_organization:
+          title: Is Organization
+          type: boolean
+        share_of_voice_pct:
+          title: Share Of Voice Pct
+          type: number
+        total_keywords_ranked:
+          title: Total Keywords Ranked
+          type: integer
+        visibility_score:
+          title: Visibility Score
+          type: number
+      required:
+      - domain
+      - is_organization
+      - total_keywords_ranked
+      - visibility_score
+      - share_of_voice_pct
+      title: ShareOfVoiceItem
       type: object
     ToolCreate:
       properties:
@@ -1791,6 +4812,725 @@ components:
           - type: 'null'
           title: Tool Category
       title: ToolUpdate
+      type: object
+    TrendClusterAndScoreRequest:
+      description: Payload to trigger background or synchronous trend clustering & scoring.
+      properties:
+        language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Optional language filter
+          title: Language
+        region:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Optional region filter
+          title: Region
+        time_bucket:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Time bucket to process (e.g. 2026-W38)
+          title: Time Bucket
+      title: TrendClusterAndScoreRequest
+      type: object
+    TrendClusterAndScoreResponse:
+      description: Result summary of clustering and scoring execution.
+      properties:
+        clusters_processed:
+          title: Clusters Processed
+          type: integer
+        scores_calculated:
+          title: Scores Calculated
+          type: integer
+        signals_clustered:
+          title: Signals Clustered
+          type: integer
+        status:
+          default: completed
+          title: Status
+          type: string
+        time_bucket:
+          title: Time Bucket
+          type: string
+      required:
+      - clusters_processed
+      - scores_calculated
+      - signals_clustered
+      - time_bucket
+      title: TrendClusterAndScoreResponse
+      type: object
+    TrendClusterCreateRequest:
+      description: Payload to create or register a topic cluster manually.
+      properties:
+        aliases:
+          items:
+            type: string
+          title: Aliases
+          type: array
+        category:
+          anyOf:
+          - maxLength: 64
+            type: string
+          - type: 'null'
+          title: Category
+        cluster_key:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Cluster Key
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+        primary_topic:
+          maxLength: 255
+          minLength: 1
+          title: Primary Topic
+          type: string
+      required:
+      - name
+      - primary_topic
+      title: TrendClusterCreateRequest
+      type: object
+    TrendClusterListResponse:
+      description: Paginated list of topic clusters.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/TrendClusterResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        page:
+          title: Page
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - limit
+      title: TrendClusterListResponse
+      type: object
+    TrendClusterResponse:
+      description: Representation of a topic cluster.
+      properties:
+        aliases:
+          items:
+            type: string
+          title: Aliases
+          type: array
+        category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+        cluster_key:
+          title: Cluster Key
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        first_observed_at:
+          format: date-time
+          title: First Observed At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        last_observed_at:
+          format: date-time
+          title: Last Observed At
+          type: string
+        latest_composite_score:
+          title: Latest Composite Score
+          type: number
+        latest_momentum_score:
+          title: Latest Momentum Score
+          type: number
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        primary_topic:
+          title: Primary Topic
+          type: string
+        signal_count:
+          title: Signal Count
+          type: integer
+        status:
+          title: Status
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - cluster_key
+      - name
+      - primary_topic
+      - aliases
+      - status
+      - signal_count
+      - latest_momentum_score
+      - latest_composite_score
+      - first_observed_at
+      - last_observed_at
+      - metadata_json
+      - created_at
+      - updated_at
+      title: TrendClusterResponse
+      type: object
+    TrendClusterUpdateRequest:
+      description: Payload to update a topic cluster.
+      properties:
+        aliases:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Aliases
+        category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+        name:
+          anyOf:
+          - maxLength: 255
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Name
+        primary_topic:
+          anyOf:
+          - maxLength: 255
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Primary Topic
+        status:
+          anyOf:
+          - maxLength: 32
+            type: string
+          - type: 'null'
+          title: Status
+      title: TrendClusterUpdateRequest
+      type: object
+    TrendDrillDownResponse:
+      description: Full explainability payload for a single trend cluster.
+      properties:
+        cluster:
+          $ref: '#/components/schemas/TrendClusterResponse'
+        current_score:
+          anyOf:
+          - $ref: '#/components/schemas/TrendScoreResponse'
+          - type: 'null'
+        momentum_breakdown:
+          additionalProperties: true
+          title: Momentum Breakdown
+          type: object
+        recent_signals:
+          items:
+            $ref: '#/components/schemas/TrendSignalResponse'
+          title: Recent Signals
+          type: array
+        score_history:
+          items:
+            $ref: '#/components/schemas/TrendScoreResponse'
+          title: Score History
+          type: array
+        soundness_flags:
+          items:
+            type: string
+          title: Soundness Flags
+          type: array
+        sources_summary:
+          additionalProperties:
+            type: integer
+          title: Sources Summary
+          type: object
+        weights_breakdown:
+          additionalProperties:
+            type: number
+          title: Weights Breakdown
+          type: object
+      required:
+      - cluster
+      title: TrendDrillDownResponse
+      type: object
+    TrendScoreResponse:
+      description: Calculated multidimensional score for a cluster.
+      properties:
+        cluster_id:
+          format: uuid
+          title: Cluster Id
+          type: string
+        commercial_intent_score:
+          title: Commercial Intent Score
+          type: number
+        competition_score:
+          title: Competition Score
+          type: number
+        composite_score:
+          title: Composite Score
+          type: number
+        confidence:
+          title: Confidence
+          type: number
+        contributing_sources:
+          items:
+            type: string
+          title: Contributing Sources
+          type: array
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        dimension_weights:
+          additionalProperties: true
+          title: Dimension Weights
+          type: object
+        id:
+          format: uuid
+          title: Id
+          type: string
+        language:
+          title: Language
+          type: string
+        language_relevance_score:
+          title: Language Relevance Score
+          type: number
+        market_relevance_score:
+          title: Market Relevance Score
+          type: number
+        momentum_score:
+          title: Momentum Score
+          type: number
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        region:
+          title: Region
+          type: string
+        sample_size:
+          title: Sample Size
+          type: integer
+        score_version:
+          title: Score Version
+          type: string
+        search_opportunity_score:
+          title: Search Opportunity Score
+          type: number
+        time_bucket:
+          title: Time Bucket
+          type: string
+      required:
+      - id
+      - organization_id
+      - cluster_id
+      - time_bucket
+      - region
+      - language
+      - score_version
+      - momentum_score
+      - market_relevance_score
+      - language_relevance_score
+      - commercial_intent_score
+      - competition_score
+      - search_opportunity_score
+      - composite_score
+      - confidence
+      - dimension_weights
+      - sample_size
+      - contributing_sources
+      - created_at
+      title: TrendScoreResponse
+      type: object
+    TrendSignalBatchIngestRequest:
+      description: Payload to ingest multiple trend signals in batch.
+      properties:
+        signals:
+          description: List of signals to ingest
+          items:
+            $ref: '#/components/schemas/TrendSignalCreateRequest'
+          maxItems: 1000
+          minItems: 1
+          title: Signals
+          type: array
+      required:
+      - signals
+      title: TrendSignalBatchIngestRequest
+      type: object
+    TrendSignalCreateRequest:
+      description: Payload to ingest a raw trend signal.
+      properties:
+        audience:
+          anyOf:
+          - maxLength: 64
+            type: string
+          - type: 'null'
+          description: Audience segment if applicable
+          title: Audience
+        language:
+          description: Language of the signal (e.g. en, de, fr, es, ar)
+          maxLength: 16
+          minLength: 2
+          title: Language
+          type: string
+        observed_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          description: Observation timestamp (defaults to current UTC)
+          title: Observed At
+        raw_metadata:
+          additionalProperties: true
+          description: Source metadata for traceability
+          title: Raw Metadata
+          type: object
+        raw_volume:
+          default: 0.0
+          description: Raw volume/index in source's units
+          minimum: 0.0
+          title: Raw Volume
+          type: number
+        region:
+          description: Geographic market scope (e.g. US, GLOBAL, UK, EU)
+          maxLength: 64
+          minLength: 2
+          title: Region
+          type: string
+        source:
+          description: Ingestion source (e.g. google_trends, social, news, industry_feed)
+          maxLength: 64
+          minLength: 1
+          title: Source
+          type: string
+        time_bucket:
+          anyOf:
+          - maxLength: 32
+            type: string
+          - type: 'null'
+          description: Optional time bucket (e.g. 2026-W38)
+          title: Time Bucket
+        topic:
+          description: The observed topic text
+          maxLength: 255
+          minLength: 1
+          title: Topic
+          type: string
+      required:
+      - topic
+      - region
+      - language
+      - source
+      title: TrendSignalCreateRequest
+      type: object
+    TrendSignalListResponse:
+      description: Paginated list of trend signals.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/TrendSignalResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        page:
+          title: Page
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - limit
+      title: TrendSignalListResponse
+      type: object
+    TrendSignalResponse:
+      description: Representation of an ingested trend signal.
+      properties:
+        audience:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Audience
+        cluster_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Cluster Id
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        language:
+          title: Language
+          type: string
+        observed_at:
+          format: date-time
+          title: Observed At
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        raw_metadata:
+          additionalProperties: true
+          title: Raw Metadata
+          type: object
+        raw_volume:
+          title: Raw Volume
+          type: number
+        region:
+          title: Region
+          type: string
+        source:
+          title: Source
+          type: string
+        time_bucket:
+          title: Time Bucket
+          type: string
+        topic:
+          title: Topic
+          type: string
+        topic_key:
+          title: Topic Key
+          type: string
+      required:
+      - id
+      - organization_id
+      - topic
+      - topic_key
+      - region
+      - language
+      - source
+      - observed_at
+      - time_bucket
+      - raw_volume
+      - raw_metadata
+      - created_at
+      title: TrendSignalResponse
+      type: object
+    TrendWatchlistCreateRequest:
+      description: Payload to add a topic to the organization's watchlist.
+      properties:
+        alert_threshold:
+          default: 70.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Alert Threshold
+          type: number
+        cluster_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Cluster Id
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        tags:
+          items:
+            type: string
+          title: Tags
+          type: array
+        target_language:
+          anyOf:
+          - maxLength: 16
+            type: string
+          - type: 'null'
+          title: Target Language
+        target_region:
+          anyOf:
+          - maxLength: 64
+            type: string
+          - type: 'null'
+          title: Target Region
+        topic_name:
+          maxLength: 255
+          minLength: 1
+          title: Topic Name
+          type: string
+      required:
+      - topic_name
+      title: TrendWatchlistCreateRequest
+      type: object
+    TrendWatchlistListResponse:
+      description: Paginated list of watchlist items.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/TrendWatchlistResponse'
+          title: Items
+          type: array
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      title: TrendWatchlistListResponse
+      type: object
+    TrendWatchlistResponse:
+      description: Representation of a trend watchlist item.
+      properties:
+        alert_threshold:
+          title: Alert Threshold
+          type: number
+        cluster_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Cluster Id
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        is_active:
+          title: Is Active
+          type: boolean
+        latest_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Latest Score
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        tags:
+          items:
+            type: string
+          title: Tags
+          type: array
+        target_language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Language
+        target_region:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Region
+        topic_name:
+          title: Topic Name
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - topic_name
+      - alert_threshold
+      - tags
+      - is_active
+      - created_at
+      - updated_at
+      title: TrendWatchlistResponse
+      type: object
+    TrendWatchlistUpdateRequest:
+      description: Payload to update a watchlist item.
+      properties:
+        alert_threshold:
+          anyOf:
+          - maximum: 100.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Alert Threshold
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        tags:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Tags
+        target_language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Language
+        target_region:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Region
+        topic_name:
+          anyOf:
+          - maxLength: 255
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Topic Name
+      title: TrendWatchlistUpdateRequest
       type: object
     ValidationError:
       properties:
@@ -2254,6 +5994,367 @@ paths:
       tags:
       - Auth
       - Auth
+  /api/v1/competitors:
+    get:
+      description: List tracked competitors for the organization.
+      operationId: list_competitors_api_v1_competitors_get
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Competitors
+      tags:
+      - Competitor Intelligence
+    post:
+      description: Register a new competitor for tracking.
+      operationId: create_competitor_api_v1_competitors_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitorCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Competitor
+      tags:
+      - Competitor Intelligence
+  /api/v1/competitors/benchmark:
+    get:
+      description: Retrieve comparative benchmarking matrix across organization and competitors.
+      operationId: get_competitor_benchmark_api_v1_competitors_benchmark_get
+      parameters:
+      - in: query
+        name: site_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Site Id
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorBenchmarkResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Competitor Benchmark
+      tags:
+      - Competitor Intelligence
+  /api/v1/competitors/keyword-gaps:
+    get:
+      description: Analyze keyword gaps between the organization and tracked competitors.
+      operationId: get_keyword_gaps_api_v1_competitors_keyword_gaps_get
+      parameters:
+      - in: query
+        name: competitor_ids
+        required: false
+        schema:
+          anyOf:
+          - items:
+              format: uuid
+              type: string
+            type: array
+          - type: 'null'
+          title: Competitor Ids
+      - in: query
+        name: min_search_volume
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Min Search Volume
+          type: integer
+      - in: query
+        name: max_difficulty
+        required: false
+        schema:
+          default: 100.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Max Difficulty
+          type: number
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeywordGapAnalysisResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Keyword Gaps
+      tags:
+      - Competitor Intelligence
+  /api/v1/competitors/{competitor_id}:
+    delete:
+      description: Delete a competitor.
+      operationId: delete_competitor_api_v1_competitors__competitor_id__delete
+      parameters:
+      - in: path
+        name: competitor_id
+        required: true
+        schema:
+          format: uuid
+          title: Competitor Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Competitor
+      tags:
+      - Competitor Intelligence
+    get:
+      description: Get single competitor profile.
+      operationId: get_competitor_api_v1_competitors__competitor_id__get
+      parameters:
+      - in: path
+        name: competitor_id
+        required: true
+        schema:
+          format: uuid
+          title: Competitor Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Competitor
+      tags:
+      - Competitor Intelligence
+    patch:
+      description: Update competitor details.
+      operationId: update_competitor_api_v1_competitors__competitor_id__patch
+      parameters:
+      - in: path
+        name: competitor_id
+        required: true
+        schema:
+          format: uuid
+          title: Competitor Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitorUpdateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Competitor
+      tags:
+      - Competitor Intelligence
+  /api/v1/competitors/{competitor_id}/content-gaps:
+    get:
+      description: Identify content and topical gaps between organization and competitor.
+      operationId: get_content_gaps_api_v1_competitors__competitor_id__content_gaps_get
+      parameters:
+      - in: path
+        name: competitor_id
+        required: true
+        schema:
+          format: uuid
+          title: Competitor Id
+          type: string
+      - in: query
+        name: site_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Site Id
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentGapAnalysisResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Content Gaps
+      tags:
+      - Competitor Intelligence
+  /api/v1/competitors/{competitor_id}/rankings:
+    get:
+      description: List keyword rankings for a specific competitor.
+      operationId: list_competitor_rankings_api_v1_competitors__competitor_id__rankings_get
+      parameters:
+      - in: path
+        name: competitor_id
+        required: true
+        schema:
+          format: uuid
+          title: Competitor Id
+          type: string
+      - in: query
+        name: keyword
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Keyword
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 100
+          maximum: 500
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorKeywordRankingListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Competitor Rankings
+      tags:
+      - Competitor Intelligence
+    post:
+      description: Ingest keyword rankings for a competitor.
+      operationId: record_competitor_rankings_api_v1_competitors__competitor_id__rankings_post
+      parameters:
+      - in: path
+        name: competitor_id
+        required: true
+        schema:
+          format: uuid
+          title: Competitor Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitorKeywordRankingCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CompetitorKeywordRankingResponse'
+                title: Response Record Competitor Rankings Api V1 Competitors  Competitor Id  Rankings
+                  Post
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Record Competitor Rankings
+      tags:
+      - Competitor Intelligence
   /api/v1/conversations:
     get:
       operationId: list_conversations_api_v1_conversations_get
@@ -2849,6 +6950,327 @@ paths:
       summary: Get Job
       tags:
       - Jobs
+  /api/v1/markets:
+    get:
+      description: List defined target markets for the organization.
+      operationId: list_markets_api_v1_markets_get
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Markets
+      tags:
+      - Market Intelligence
+    post:
+      description: Create a new target market definition.
+      operationId: create_market_api_v1_markets_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Market
+      tags:
+      - Market Intelligence
+  /api/v1/markets/detect-signals:
+    post:
+      description: Trigger automated market signal and movement detection.
+      operationId: detect_market_signals_api_v1_markets_detect_signals_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/DetectSignalsRequest'
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MarketSignalResponse'
+                title: Response Detect Market Signals Api V1 Markets Detect Signals Post
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Detect Market Signals
+      tags:
+      - Market Intelligence
+  /api/v1/markets/signals:
+    get:
+      description: List market signals across all markets.
+      operationId: list_all_market_signals_api_v1_markets_signals_get
+      parameters:
+      - in: query
+        name: signal_type
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Signal Type
+      - in: query
+        name: severity
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Severity
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSignalListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List All Market Signals
+      tags:
+      - Market Intelligence
+  /api/v1/markets/{market_id}:
+    delete:
+      description: Delete a market definition.
+      operationId: delete_market_api_v1_markets__market_id__delete
+      parameters:
+      - in: path
+        name: market_id
+        required: true
+        schema:
+          format: uuid
+          title: Market Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Market
+      tags:
+      - Market Intelligence
+    get:
+      description: Get single market definition.
+      operationId: get_market_api_v1_markets__market_id__get
+      parameters:
+      - in: path
+        name: market_id
+        required: true
+        schema:
+          format: uuid
+          title: Market Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Market
+      tags:
+      - Market Intelligence
+    patch:
+      description: Update a market definition.
+      operationId: update_market_api_v1_markets__market_id__patch
+      parameters:
+      - in: path
+        name: market_id
+        required: true
+        schema:
+          format: uuid
+          title: Market Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketUpdateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Market
+      tags:
+      - Market Intelligence
+  /api/v1/markets/{market_id}/share-of-voice:
+    get:
+      description: Calculate and retrieve Share of Voice across tracked competitors in this market.
+      operationId: get_market_share_of_voice_api_v1_markets__market_id__share_of_voice_get
+      parameters:
+      - in: path
+        name: market_id
+        required: true
+        schema:
+          format: uuid
+          title: Market Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketShareOfVoiceResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Market Share Of Voice
+      tags:
+      - Market Intelligence
+  /api/v1/markets/{market_id}/signals:
+    get:
+      description: List signals detected for a specific market.
+      operationId: list_market_signals_for_market_api_v1_markets__market_id__signals_get
+      parameters:
+      - in: path
+        name: market_id
+        required: true
+        schema:
+          format: uuid
+          title: Market Id
+          type: string
+      - in: query
+        name: signal_type
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Signal Type
+      - in: query
+        name: severity
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Severity
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSignalListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Market Signals For Market
+      tags:
+      - Market Intelligence
   /api/v1/messages:
     get:
       operationId: list_messages_api_v1_messages_get
@@ -3085,6 +7507,394 @@ paths:
       tags:
       - Models
       - Models
+  /api/v1/opportunities:
+    get:
+      description: List opportunities for an organization.
+      operationId: list_opportunities_api_v1_opportunities_get
+      parameters:
+      - description: Filter by status
+        in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by status
+          title: Status
+      - description: Filter by kind
+        in: query
+        name: kind
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by kind
+          title: Kind
+      - description: Min composite score
+        in: query
+        name: min_score
+        required: false
+        schema:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Min composite score
+          title: Min Score
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Opportunities
+      tags:
+      - Daily Opportunity Engine
+    post:
+      description: Propose or manually create a candidate opportunity.
+      operationId: create_opportunity_api_v1_opportunities_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Opportunity
+      tags:
+      - Daily Opportunity Engine
+  /api/v1/opportunities/briefs/history:
+    get:
+      description: List historical daily briefs.
+      operationId: list_daily_briefs_api_v1_opportunities_briefs_history_get
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response List Daily Briefs Api V1 Opportunities Briefs History Get
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Daily Briefs
+      tags:
+      - Daily Opportunity Engine
+  /api/v1/opportunities/daily-brief:
+    get:
+      description: Get or compile the deterministic Daily Brief.
+      operationId: get_daily_brief_api_v1_opportunities_daily_brief_get
+      parameters:
+      - description: YYYY-MM-DD date
+        in: query
+        name: brief_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: YYYY-MM-DD date
+          title: Brief Date
+      - description: Max items in brief
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 5
+          description: Max items in brief
+          maximum: 20
+          minimum: 1
+          title: Limit
+          type: integer
+      - description: Force re-ranking
+        in: query
+        name: force_refresh
+        required: false
+        schema:
+          default: false
+          description: Force re-ranking
+          title: Force Refresh
+          type: boolean
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyBriefResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Daily Brief
+      tags:
+      - Daily Opportunity Engine
+  /api/v1/opportunities/decay:
+    post:
+      description: Evaluate staleness, apply decay factor, and retire expired candidates.
+      operationId: decay_opportunities_api_v1_opportunities_decay_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityDecayRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityDecayResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Decay Opportunities
+      tags:
+      - Daily Opportunity Engine
+  /api/v1/opportunities/generate:
+    post:
+      description: Harvest findings across domains, score deterministically, and persist candidates.
+      operationId: generate_opportunities_api_v1_opportunities_generate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityGenerateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityGenerateResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Generate Opportunities
+      tags:
+      - Daily Opportunity Engine
+  /api/v1/opportunities/{opportunity_id}:
+    delete:
+      description: Delete an opportunity.
+      operationId: delete_opportunity_api_v1_opportunities__opportunity_id__delete
+      parameters:
+      - in: path
+        name: opportunity_id
+        required: true
+        schema:
+          format: uuid
+          title: Opportunity Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Opportunity
+      tags:
+      - Daily Opportunity Engine
+    get:
+      description: Get opportunity details with linked evidences, decisions, and outcomes.
+      operationId: get_opportunity_api_v1_opportunities__opportunity_id__get
+      parameters:
+      - in: path
+        name: opportunity_id
+        required: true
+        schema:
+          format: uuid
+          title: Opportunity Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Opportunity
+      tags:
+      - Daily Opportunity Engine
+    patch:
+      description: Update opportunity attributes.
+      operationId: update_opportunity_api_v1_opportunities__opportunity_id__patch
+      parameters:
+      - in: path
+        name: opportunity_id
+        required: true
+        schema:
+          format: uuid
+          title: Opportunity Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Opportunity
+      tags:
+      - Daily Opportunity Engine
+  /api/v1/opportunities/{opportunity_id}/decisions:
+    post:
+      description: Record an approve, dismiss, or defer decision.
+      operationId: record_decision_api_v1_opportunities__opportunity_id__decisions_post
+      parameters:
+      - in: path
+        name: opportunity_id
+        required: true
+        schema:
+          format: uuid
+          title: Opportunity Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityDecisionCreate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityDecisionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Record Decision
+      tags:
+      - Daily Opportunity Engine
+  /api/v1/opportunities/{opportunity_id}/outcomes:
+    post:
+      description: Record post-execution measured results and impact delta.
+      operationId: record_outcome_api_v1_opportunities__opportunity_id__outcomes_post
+      parameters:
+      - in: path
+        name: opportunity_id
+        required: true
+        schema:
+          format: uuid
+          title: Opportunity Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityOutcomeCreate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityOutcomeResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Record Outcome
+      tags:
+      - Daily Opportunity Engine
   /api/v1/organizations:
     post:
       operationId: create_organization_api_v1_organizations_post
@@ -3522,6 +8332,953 @@ paths:
       tags:
       - Sandbox
       - Sandbox
+  /api/v1/seo/compare:
+    get:
+      description: Compare two crawl executions to track SEO regressions, fixes, and score changes.
+      operationId: compare_crawls_api_v1_seo_compare_get
+      parameters:
+      - description: Baseline crawl ID
+        in: query
+        name: crawl_a_id
+        required: true
+        schema:
+          description: Baseline crawl ID
+          format: uuid
+          title: Crawl A Id
+          type: string
+      - description: Newer crawl ID
+        in: query
+        name: crawl_b_id
+        required: true
+        schema:
+          description: Newer crawl ID
+          format: uuid
+          title: Crawl B Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrawlComparisonResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Compare Crawls
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/crawls:
+    get:
+      description: List historical website crawls for the current organization.
+      operationId: list_crawls_api_v1_seo_crawls_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_SEOCrawlResponse_'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Crawls
+      tags:
+      - SEO Intelligence
+    post:
+      description: Trigger a new SEO website crawl and technical analysis.
+      operationId: create_crawl_api_v1_seo_crawls_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrawlCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOCrawlResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Crawl
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/crawls/{crawl_id}:
+    delete:
+      description: Delete a crawl and all associated pages, links, and issues.
+      operationId: delete_crawl_api_v1_seo_crawls__crawl_id__delete
+      parameters:
+      - in: path
+        name: crawl_id
+        required: true
+        schema:
+          format: uuid
+          title: Crawl Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Crawl
+      tags:
+      - SEO Intelligence
+    get:
+      description: Retrieve summary and status for a specific crawl.
+      operationId: get_crawl_api_v1_seo_crawls__crawl_id__get
+      parameters:
+      - in: path
+        name: crawl_id
+        required: true
+        schema:
+          format: uuid
+          title: Crawl Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOCrawlResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Crawl
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/crawls/{crawl_id}/cancel:
+    post:
+      description: Cancel an ongoing crawl execution.
+      operationId: cancel_crawl_api_v1_seo_crawls__crawl_id__cancel_post
+      parameters:
+      - in: path
+        name: crawl_id
+        required: true
+        schema:
+          format: uuid
+          title: Crawl Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOCrawlResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Cancel Crawl
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/crawls/{crawl_id}/graph:
+    get:
+      description: Retrieve internal link graph topology, orphan pages, and depth distribution.
+      operationId: get_crawl_graph_api_v1_seo_crawls__crawl_id__graph_get
+      parameters:
+      - in: path
+        name: crawl_id
+        required: true
+        schema:
+          format: uuid
+          title: Crawl Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkGraphResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Crawl Graph
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/crawls/{crawl_id}/issues:
+    get:
+      description: List technical SEO issues identified by declarative rules.
+      operationId: list_crawl_issues_api_v1_seo_crawls__crawl_id__issues_get
+      parameters:
+      - in: path
+        name: crawl_id
+        required: true
+        schema:
+          format: uuid
+          title: Crawl Id
+          type: string
+      - in: query
+        name: severity
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Severity
+      - in: query
+        name: category
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      - in: query
+        name: url
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_SEOIssueResponse_'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Crawl Issues
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/crawls/{crawl_id}/links:
+    get:
+      description: List internal and external links discovered during the crawl.
+      operationId: list_crawl_links_api_v1_seo_crawls__crawl_id__links_get
+      parameters:
+      - in: path
+        name: crawl_id
+        required: true
+        schema:
+          format: uuid
+          title: Crawl Id
+          type: string
+      - in: query
+        name: is_internal
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Internal
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_SEOLinkResponse_'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Crawl Links
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/crawls/{crawl_id}/pages:
+    get:
+      description: List structured PageRecords discovered in a crawl.
+      operationId: list_crawl_pages_api_v1_seo_crawls__crawl_id__pages_get
+      parameters:
+      - in: path
+        name: crawl_id
+        required: true
+        schema:
+          format: uuid
+          title: Crawl Id
+          type: string
+      - in: query
+        name: is_indexable
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Indexable
+      - in: query
+        name: status_code
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Status Code
+      - in: query
+        name: search
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Search
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_SEOPageResponse_'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Crawl Pages
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/crawls/{crawl_id}/pages/{page_id}:
+    get:
+      description: Retrieve detailed PageRecord analysis for a single URL.
+      operationId: get_crawl_page_api_v1_seo_crawls__crawl_id__pages__page_id__get
+      parameters:
+      - in: path
+        name: crawl_id
+        required: true
+        schema:
+          format: uuid
+          title: Crawl Id
+          type: string
+      - in: path
+        name: page_id
+        required: true
+        schema:
+          format: uuid
+          title: Page Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOPageResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Crawl Page
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/observations:
+    get:
+      description: Query raw normalized metric observations across all entities, sources, and dates.
+      operationId: list_observations_api_v1_seo_observations_get
+      parameters:
+      - in: query
+        name: site_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Site Id
+      - in: query
+        name: entity_type
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Entity Type
+      - in: query
+        name: entity_id
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Entity Id
+      - in: query
+        name: metric
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Metric
+      - in: query
+        name: source
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source
+      - in: query
+        name: start_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Start Date
+      - in: query
+        name: end_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: End Date
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_SEOMetricObservationResponse_'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Observations
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/sites:
+    get:
+      description: List registered SEO site connections for this organization.
+      operationId: list_sites_api_v1_seo_sites_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_SEOSiteResponse_'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Sites
+      tags:
+      - SEO Intelligence
+    post:
+      description: Register and link a site domain to Search Console / GA4.
+      operationId: create_site_api_v1_seo_sites_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SEOSiteCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOSiteResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Site
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/sites/{site_id}:
+    delete:
+      description: Delete an SEO site connection.
+      operationId: delete_site_api_v1_seo_sites__site_id__delete
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Site
+      tags:
+      - SEO Intelligence
+    get:
+      description: Get details for a registered SEO site connection.
+      operationId: get_site_api_v1_seo_sites__site_id__get
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOSiteResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Site
+      tags:
+      - SEO Intelligence
+    patch:
+      description: Update configurations or linked connections for an SEO site.
+      operationId: update_site_api_v1_seo_sites__site_id__patch
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SEOSiteUpdateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOSiteResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Site
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/sites/{site_id}/inspect-url:
+    post:
+      description: Inspect index status and Google canonical for a URL live via Search Console.
+      operationId: inspect_url_api_v1_seo_sites__site_id__inspect_url_post
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      - description: Full page URL to inspect in Search Console
+        in: query
+        name: url
+        required: true
+        schema:
+          description: Full page URL to inspect in Search Console
+          minLength: 1
+          title: Url
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOUrlInspectionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Inspect Url
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/sites/{site_id}/landing-pages:
+    get:
+      description: Get top landing pages combining organic search and analytics performance.
+      operationId: get_site_landing_pages_api_v1_seo_sites__site_id__landing_pages_get
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      - in: query
+        name: start_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Start Date
+      - in: query
+        name: end_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: End Date
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 500
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SEOLandingPagePerformance'
+                title: Response Get Site Landing Pages Api V1 Seo Sites  Site Id  Landing Pages Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Site Landing Pages
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/sites/{site_id}/page-intelligence:
+    get:
+      description: Get joined intelligence cross-referencing crawler issues with live performance signals.
+      operationId: get_page_intelligence_api_v1_seo_sites__site_id__page_intelligence_get
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      - description: Optional specific crawl to join with
+        in: query
+        name: crawl_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Optional specific crawl to join with
+          title: Crawl Id
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOPageIntelligenceResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Page Intelligence
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/sites/{site_id}/performance:
+    get:
+      description: Get aggregated performance metrics and daily timeseries for a site.
+      operationId: get_site_performance_api_v1_seo_sites__site_id__performance_get
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      - description: Start date YYYY-MM-DD
+        in: query
+        name: start_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Start date YYYY-MM-DD
+          title: Start Date
+      - description: End date YYYY-MM-DD
+        in: query
+        name: end_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: End date YYYY-MM-DD
+          title: End Date
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOSitePerformanceResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Site Performance
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/sites/{site_id}/queries:
+    get:
+      description: Get top performing search queries ranked by clicks and impressions.
+      operationId: get_site_queries_api_v1_seo_sites__site_id__queries_get
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      - in: query
+        name: start_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Start Date
+      - in: query
+        name: end_date
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: End Date
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 500
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SEOQueryPerformance'
+                title: Response Get Site Queries Api V1 Seo Sites  Site Id  Queries Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Site Queries
+      tags:
+      - SEO Intelligence
+  /api/v1/seo/sites/{site_id}/sync:
+    post:
+      description: Trigger background synchronization of Google Search Console and/or Analytics metrics.
+      operationId: sync_site_api_v1_seo_sites__site_id__sync_post
+      parameters:
+      - in: path
+        name: site_id
+        required: true
+        schema:
+          format: uuid
+          title: Site Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SEOSiteSyncRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SEOSiteSyncResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Sync Site
+      tags:
+      - SEO Intelligence
   /api/v1/tools:
     get:
       operationId: list_tools_api_v1_tools_get
@@ -3701,6 +9458,561 @@ paths:
       tags:
       - Tools
       - Tools
+  /api/v1/trends/cluster-and-score:
+    post:
+      description: Execute clustering of unassigned signals and calculate multidimensional scores.
+      operationId: cluster_and_score_api_v1_trends_cluster_and_score_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrendClusterAndScoreRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendClusterAndScoreResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Cluster And Score
+      tags:
+      - Trend Intelligence
+  /api/v1/trends/clusters:
+    get:
+      description: List topic clusters for the organization.
+      operationId: list_clusters_api_v1_trends_clusters_get
+      parameters:
+      - in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      - in: query
+        name: category
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendClusterListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Clusters
+      tags:
+      - Trend Intelligence
+    post:
+      description: Manually register a topic cluster.
+      operationId: create_cluster_api_v1_trends_clusters_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrendClusterCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendClusterResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Cluster
+      tags:
+      - Trend Intelligence
+  /api/v1/trends/clusters/{cluster_id}:
+    delete:
+      description: Delete a topic cluster.
+      operationId: delete_cluster_api_v1_trends_clusters__cluster_id__delete
+      parameters:
+      - in: path
+        name: cluster_id
+        required: true
+        schema:
+          format: uuid
+          title: Cluster Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Cluster
+      tags:
+      - Trend Intelligence
+    get:
+      description: Get topic cluster details.
+      operationId: get_cluster_api_v1_trends_clusters__cluster_id__get
+      parameters:
+      - in: path
+        name: cluster_id
+        required: true
+        schema:
+          format: uuid
+          title: Cluster Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendClusterResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Cluster
+      tags:
+      - Trend Intelligence
+    patch:
+      description: Update topic cluster aliases, category, or status.
+      operationId: update_cluster_api_v1_trends_clusters__cluster_id__patch
+      parameters:
+      - in: path
+        name: cluster_id
+        required: true
+        schema:
+          format: uuid
+          title: Cluster Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrendClusterUpdateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendClusterResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Cluster
+      tags:
+      - Trend Intelligence
+  /api/v1/trends/clusters/{cluster_id}/drilldown:
+    get:
+      description: Explainability drill-down for a trend topic cluster.
+      operationId: get_cluster_drilldown_api_v1_trends_clusters__cluster_id__drilldown_get
+      parameters:
+      - in: path
+        name: cluster_id
+        required: true
+        schema:
+          format: uuid
+          title: Cluster Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendDrillDownResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Cluster Drilldown
+      tags:
+      - Trend Intelligence
+  /api/v1/trends/radar:
+    get:
+      description: The Global Trending Topics Radar with multi-dimension filtering.
+      operationId: get_radar_api_v1_trends_radar_get
+      parameters:
+      - in: query
+        name: view_type
+        required: false
+        schema:
+          default: global
+          title: View Type
+          type: string
+      - in: query
+        name: region
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+      - in: query
+        name: language
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+      - in: query
+        name: industry
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Industry
+      - in: query
+        name: audience
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Audience
+      - in: query
+        name: time_bucket
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Time Bucket
+      - in: query
+        name: min_composite_score
+        required: false
+        schema:
+          default: 0.0
+          maximum: 100.0
+          minimum: 0.0
+          title: Min Composite Score
+          type: number
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RadarViewResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Radar
+      tags:
+      - Trend Intelligence
+  /api/v1/trends/signals:
+    get:
+      description: List raw ingested trend signals.
+      operationId: list_signals_api_v1_trends_signals_get
+      parameters:
+      - in: query
+        name: cluster_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Cluster Id
+      - in: query
+        name: topic_key
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Topic Key
+      - in: query
+        name: source
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source
+      - in: query
+        name: region
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+      - in: query
+        name: language
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+      - in: query
+        name: time_bucket
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Time Bucket
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendSignalListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Signals
+      tags:
+      - Trend Intelligence
+    post:
+      description: Ingest a normalized trend signal.
+      operationId: ingest_signal_api_v1_trends_signals_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrendSignalCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendSignalResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Ingest Signal
+      tags:
+      - Trend Intelligence
+  /api/v1/trends/signals/batch:
+    post:
+      description: Ingest multiple trend signals in batch.
+      operationId: batch_ingest_signals_api_v1_trends_signals_batch_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrendSignalBatchIngestRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TrendSignalResponse'
+                title: Response Batch Ingest Signals Api V1 Trends Signals Batch Post
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Batch Ingest Signals
+      tags:
+      - Trend Intelligence
+  /api/v1/trends/watchlist:
+    get:
+      description: List tracked topics in the organization's watchlist.
+      operationId: list_watchlist_api_v1_trends_watchlist_get
+      parameters:
+      - in: query
+        name: is_active
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendWatchlistListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Watchlist
+      tags:
+      - Trend Intelligence
+    post:
+      description: Add a topic to the organization's watchlist.
+      operationId: add_to_watchlist_api_v1_trends_watchlist_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrendWatchlistCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendWatchlistResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Add To Watchlist
+      tags:
+      - Trend Intelligence
+  /api/v1/trends/watchlist/{item_id}:
+    delete:
+      description: Remove an item from the watchlist.
+      operationId: delete_watchlist_item_api_v1_trends_watchlist__item_id__delete
+      parameters:
+      - in: path
+        name: item_id
+        required: true
+        schema:
+          format: uuid
+          title: Item Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Watchlist Item
+      tags:
+      - Trend Intelligence
+    patch:
+      description: Update a watchlist item.
+      operationId: update_watchlist_item_api_v1_trends_watchlist__item_id__patch
+      parameters:
+      - in: path
+        name: item_id
+        required: true
+        schema:
+          format: uuid
+          title: Item Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrendWatchlistUpdateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendWatchlistResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Watchlist Item
+      tags:
+      - Trend Intelligence
   /api/v1/webhooks/{integration_key}:
     post:
       operationId: receive_webhook_api_v1_webhooks__integration_key__post

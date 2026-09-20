@@ -1,6 +1,6 @@
 # Integration Architecture
 
-**Status:** P16 — framework implemented for GitHub and Slack. The API owns connection lifecycle, approvals, audit, and webhook intake; `apps/worker` executes queued integration actions and webhook jobs using PostgreSQL leases.
+**Status:** P17 — Salesforce and Certinia PSA read paths and business analytics implemented; framework operational across GitHub, Slack, Salesforce, and Certinia PSA. The API owns connection lifecycle, approvals, audit, and webhook intake; `apps/worker` executes queued integration actions and webhook jobs using PostgreSQL leases.
 
 ---
 

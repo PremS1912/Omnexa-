@@ -40,7 +40,7 @@ async function main() {
 
     const currentTypes = readFileSync(currentTypesPath, 'utf-8');
 
-    const normalize = (content) => content.replace(/^\/\/.*\n/gm, '').trim();
+    const normalize = (content) => content.replace(/\r\n/g, '\n').replace(/^\/\/.*\n/gm, '').trim();
     const currentHash = createHash('sha256').update(normalize(currentTypes)).digest('hex');
     const generatedHash = createHash('sha256').update(normalize(generatedTypes)).digest('hex');
 
