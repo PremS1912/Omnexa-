@@ -122,6 +122,111 @@ export type paths = {
      */
     post: operations["record_competitor_rankings_api_v1_competitors__competitor_id__rankings_post"];
   };
+  "/api/v1/content/briefs": {
+    /**
+     * List Briefs
+     * @description List content briefs for the organization.
+     */
+    get: operations["list_briefs_api_v1_content_briefs_get"];
+    /**
+     * Create Brief
+     * @description Create a structured content brief.
+     */
+    post: operations["create_brief_api_v1_content_briefs_post"];
+  };
+  "/api/v1/content/briefs/from-opportunity": {
+    /**
+     * Compile Brief From Opportunity
+     * @description Compile a grounded content brief from an opportunity.
+     */
+    post: operations["compile_brief_from_opportunity_api_v1_content_briefs_from_opportunity_post"];
+  };
+  "/api/v1/content/briefs/{brief_id}": {
+    /**
+     * Get Brief
+     * @description Get a content brief by ID.
+     */
+    get: operations["get_brief_api_v1_content_briefs__brief_id__get"];
+    /**
+     * Delete Brief
+     * @description Delete a content brief.
+     */
+    delete: operations["delete_brief_api_v1_content_briefs__brief_id__delete"];
+    /**
+     * Update Brief
+     * @description Update a content brief.
+     */
+    patch: operations["update_brief_api_v1_content_briefs__brief_id__patch"];
+  };
+  "/api/v1/content/drafts": {
+    /**
+     * List Drafts
+     * @description List content drafts for the organization.
+     */
+    get: operations["list_drafts_api_v1_content_drafts_get"];
+    /**
+     * Create Draft
+     * @description Create a content draft manually.
+     */
+    post: operations["create_draft_api_v1_content_drafts_post"];
+  };
+  "/api/v1/content/drafts/generate": {
+    /**
+     * Generate Grounded Draft
+     * @description Generate a grounded content draft via AI Gateway adhering to the brief.
+     */
+    post: operations["generate_grounded_draft_api_v1_content_drafts_generate_post"];
+  };
+  "/api/v1/content/drafts/{draft_id}": {
+    /**
+     * Get Draft
+     * @description Get a content draft by ID.
+     */
+    get: operations["get_draft_api_v1_content_drafts__draft_id__get"];
+    /**
+     * Delete Draft
+     * @description Delete a content draft.
+     */
+    delete: operations["delete_draft_api_v1_content_drafts__draft_id__delete"];
+    /**
+     * Update Draft
+     * @description Update a content draft.
+     */
+    patch: operations["update_draft_api_v1_content_drafts__draft_id__patch"];
+  };
+  "/api/v1/content/drafts/{draft_id}/approve": {
+    /**
+     * Decide Draft
+     * @description Record an approval, rejection, or revision decision on a draft.
+     */
+    post: operations["decide_draft_api_v1_content_drafts__draft_id__approve_post"];
+  };
+  "/api/v1/content/drafts/{draft_id}/citations": {
+    /**
+     * List Citations
+     * @description List all structural citations for a draft.
+     */
+    get: operations["list_citations_api_v1_content_drafts__draft_id__citations_get"];
+    /**
+     * Add Citation
+     * @description Add a structural citation to a draft.
+     */
+    post: operations["add_citation_api_v1_content_drafts__draft_id__citations_post"];
+  };
+  "/api/v1/content/grounding/evaluate": {
+    /**
+     * Evaluate Grounding
+     * @description Evaluate grounding of a draft or raw text against evidence.
+     */
+    post: operations["evaluate_grounding_api_v1_content_grounding_evaluate_post"];
+  };
+  "/api/v1/content/optimization/evaluate": {
+    /**
+     * Evaluate Optimization
+     * @description Evaluate content optimization score and SEO recommendations.
+     */
+    post: operations["evaluate_optimization_api_v1_content_optimization_evaluate_post"];
+  };
   "/api/v1/conversations": {
     /** List Conversations */
     get: operations["list_conversations_api_v1_conversations_get"];
@@ -696,6 +801,98 @@ export type paths = {
     /** Receive Webhook */
     post: operations["receive_webhook_api_v1_webhooks__integration_key__post"];
   };
+  "/api/v1/workflows/approvals": {
+    /**
+     * List Approvals
+     * @description List human approval requests for workflows.
+     */
+    get: operations["list_approvals_api_v1_workflows_approvals_get"];
+  };
+  "/api/v1/workflows/approvals/{approval_id}": {
+    /**
+     * Get Approval
+     * @description Get details of a workflow approval request.
+     */
+    get: operations["get_approval_api_v1_workflows_approvals__approval_id__get"];
+  };
+  "/api/v1/workflows/approvals/{approval_id}/decide": {
+    /**
+     * Decide Approval
+     * @description Approve or reject a pending workflow approval request.
+     */
+    post: operations["decide_approval_api_v1_workflows_approvals__approval_id__decide_post"];
+  };
+  "/api/v1/workflows/definitions": {
+    /**
+     * List Definitions
+     * @description List workflow definitions for an organization.
+     */
+    get: operations["list_definitions_api_v1_workflows_definitions_get"];
+    /**
+     * Create Definition
+     * @description Create a new workflow definition.
+     */
+    post: operations["create_definition_api_v1_workflows_definitions_post"];
+  };
+  "/api/v1/workflows/definitions/{workflow_id}": {
+    /**
+     * Get Definition
+     * @description Retrieve a workflow definition by ID.
+     */
+    get: operations["get_definition_api_v1_workflows_definitions__workflow_id__get"];
+    /**
+     * Update Definition
+     * @description Update an existing workflow definition.
+     */
+    put: operations["update_definition_api_v1_workflows_definitions__workflow_id__put"];
+    /**
+     * Delete Definition
+     * @description Delete a workflow definition.
+     */
+    delete: operations["delete_definition_api_v1_workflows_definitions__workflow_id__delete"];
+  };
+  "/api/v1/workflows/definitions/{workflow_id}/trigger": {
+    /**
+     * Trigger Workflow
+     * @description Trigger a workflow run manually.
+     */
+    post: operations["trigger_workflow_api_v1_workflows_definitions__workflow_id__trigger_post"];
+  };
+  "/api/v1/workflows/events/trigger": {
+    /**
+     * Trigger Event
+     * @description Publish an event to trigger subscribed workflows.
+     */
+    post: operations["trigger_event_api_v1_workflows_events_trigger_post"];
+  };
+  "/api/v1/workflows/runs": {
+    /**
+     * List Runs
+     * @description List workflow runs for an organization.
+     */
+    get: operations["list_runs_api_v1_workflows_runs_get"];
+  };
+  "/api/v1/workflows/runs/{run_id}": {
+    /**
+     * Get Run
+     * @description Get detailed execution status of a workflow run including step runs and approvals.
+     */
+    get: operations["get_run_api_v1_workflows_runs__run_id__get"];
+  };
+  "/api/v1/workflows/runs/{run_id}/cancel": {
+    /**
+     * Cancel Run
+     * @description Cancel an active or pending workflow run.
+     */
+    post: operations["cancel_run_api_v1_workflows_runs__run_id__cancel_post"];
+  };
+  "/api/v1/workflows/schedules/evaluate": {
+    /**
+     * Evaluate Schedules
+     * @description Evaluate and trigger schedule-based workflows.
+     */
+    post: operations["evaluate_schedules_api_v1_workflows_schedules_evaluate_post"];
+  };
   "/healthz": {
     /**
      * Healthz
@@ -1037,6 +1234,29 @@ export type components = {
      */
     AuthenticationType: "oauth2" | "api_key" | "basic" | "custom";
     /**
+     * ClaimGroundingResult
+     * @description Grounding verification result for a single claim.
+     */
+    ClaimGroundingResult: {
+      /** Claim Text */
+      claim_text: string;
+      /**
+       * Confidence Score
+       * @default 1
+       */
+      confidence_score?: number;
+      /** Evidence Found */
+      evidence_found?: string | null;
+      /** Feedback */
+      feedback?: string | null;
+      /** Is Grounded */
+      is_grounded: boolean;
+      /** Source Domain */
+      source_domain?: string | null;
+      /** Source Id */
+      source_id?: string | null;
+    };
+    /**
      * CompetitorBenchmarkItem
      * @description Comparative benchmarking metrics for a domain.
      */
@@ -1317,6 +1537,479 @@ export type components = {
      */
     ConnectionStatus: "pending" | "active" | "needs_reauthorization" | "revoked";
     /**
+     * ContentApprovalCreate
+     * @description Payload to record an approval, rejection, or revision request.
+     */
+    ContentApprovalCreate: {
+      /**
+       * Decision
+       * @description approved, rejected, revision_requested
+       */
+      decision: string;
+      /**
+       * Feedback Notes
+       * @description Detailed feedback or required edits
+       */
+      feedback_notes?: string | null;
+      /**
+       * Metadata
+       * @description Additional audit metadata
+       */
+      metadata?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Reason
+       * @description Reason or notes for the decision
+       */
+      reason?: string | null;
+    };
+    /**
+     * ContentApprovalResponse
+     * @description Content draft approval audit record.
+     */
+    ContentApprovalResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Decided At
+       * Format: date-time
+       */
+      decided_at: string;
+      /** Decided By */
+      decided_by?: string | null;
+      /** Decision */
+      decision: string;
+      /**
+       * Draft Id
+       * Format: uuid
+       */
+      draft_id: string;
+      /** Feedback Notes */
+      feedback_notes?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Reason */
+      reason?: string | null;
+    };
+    /**
+     * ContentBriefCreate
+     * @description Payload to create a content brief.
+     */
+    ContentBriefCreate: {
+      /** Competitor Urls */
+      competitor_urls?: string[];
+      /** External Link Suggestions */
+      external_link_suggestions?: string[];
+      /** Internal Link Suggestions */
+      internal_link_suggestions?: string[];
+      /** Key Takeaways */
+      key_takeaways?: string[];
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Opportunity Id
+       * @description Optional opportunity ID this brief was spawned from
+       */
+      opportunity_id?: string | null;
+      /** Outline */
+      outline?: {
+          [key: string]: unknown;
+        }[];
+      /** Primary Keywords */
+      primary_keywords?: string[];
+      /** Secondary Keywords */
+      secondary_keywords?: string[];
+      /** Soundness Flags */
+      soundness_flags?: string[];
+      /**
+       * Status
+       * @default draft
+       */
+      status?: string;
+      /** Target Audience */
+      target_audience: string;
+      /**
+       * Target Intent
+       * @default informational
+       */
+      target_intent?: string;
+      /**
+       * Target Word Count
+       * @default 1500
+       */
+      target_word_count?: number;
+      /** Title */
+      title: string;
+      /**
+       * Tone
+       * @default professional
+       */
+      tone?: string;
+      /** Topic */
+      topic: string;
+    };
+    /**
+     * ContentBriefListResponse
+     * @description Paginated list of content briefs.
+     */
+    ContentBriefListResponse: {
+      /** Items */
+      items: components["schemas"]["ContentBriefResponse"][];
+      /** Limit */
+      limit: number;
+      /** Page */
+      page: number;
+      /** Pages */
+      pages: number;
+      /** Total */
+      total: number;
+    };
+    /**
+     * ContentBriefResponse
+     * @description Content brief representation.
+     */
+    ContentBriefResponse: {
+      /** Competitor Urls */
+      competitor_urls?: string[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** External Link Suggestions */
+      external_link_suggestions?: string[];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Internal Link Suggestions */
+      internal_link_suggestions?: string[];
+      /** Key Takeaways */
+      key_takeaways?: string[];
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** Opportunity Id */
+      opportunity_id?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Outline */
+      outline?: {
+          [key: string]: unknown;
+        }[];
+      /** Primary Keywords */
+      primary_keywords?: string[];
+      /** Secondary Keywords */
+      secondary_keywords?: string[];
+      /** Soundness Flags */
+      soundness_flags?: string[];
+      /** Status */
+      status: string;
+      /** Target Audience */
+      target_audience: string;
+      /** Target Intent */
+      target_intent: string;
+      /** Target Word Count */
+      target_word_count: number;
+      /** Title */
+      title: string;
+      /** Tone */
+      tone: string;
+      /** Topic */
+      topic: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /**
+     * ContentBriefUpdate
+     * @description Payload to update a content brief.
+     */
+    ContentBriefUpdate: {
+      /** Competitor Urls */
+      competitor_urls?: string[] | null;
+      /** External Link Suggestions */
+      external_link_suggestions?: string[] | null;
+      /** Internal Link Suggestions */
+      internal_link_suggestions?: string[] | null;
+      /** Key Takeaways */
+      key_takeaways?: string[] | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** Outline */
+      outline?: {
+          [key: string]: unknown;
+        }[] | null;
+      /** Primary Keywords */
+      primary_keywords?: string[] | null;
+      /** Secondary Keywords */
+      secondary_keywords?: string[] | null;
+      /** Soundness Flags */
+      soundness_flags?: string[] | null;
+      /** Status */
+      status?: string | null;
+      /** Target Audience */
+      target_audience?: string | null;
+      /** Target Intent */
+      target_intent?: string | null;
+      /** Target Word Count */
+      target_word_count?: number | null;
+      /** Title */
+      title?: string | null;
+      /** Tone */
+      tone?: string | null;
+      /** Topic */
+      topic?: string | null;
+    };
+    /**
+     * ContentCitationCreate
+     * @description Payload to create or link a structural citation to a draft.
+     */
+    ContentCitationCreate: {
+      /**
+       * Anchor Location
+       * @description Section heading or paragraph anchor
+       */
+      anchor_location?: string | null;
+      /**
+       * Claim Text
+       * @description Exact factual claim made in the content draft
+       */
+      claim_text: string;
+      /**
+       * Confidence Score
+       * @default 1
+       */
+      confidence_score?: number;
+      /**
+       * Is Verified
+       * @description Whether citation is verified against source
+       * @default true
+       */
+      is_verified?: boolean;
+      /**
+       * Source Domain
+       * @description seo, competitor, market, trends, rag, opportunity, external
+       */
+      source_domain: string;
+      /**
+       * Source Excerpt
+       * @description Exact excerpt or data evidence from the source
+       */
+      source_excerpt: string;
+      /**
+       * Source Id
+       * @description ID or identifier of the source record
+       */
+      source_id?: string | null;
+      /**
+       * Source Title
+       * @description Title or reference name of the source
+       */
+      source_title: string;
+      /**
+       * Source Url
+       * @description URL of the source where applicable
+       */
+      source_url?: string | null;
+    };
+    /**
+     * ContentCitationResponse
+     * @description Structural citation linked to a content draft.
+     */
+    ContentCitationResponse: {
+      /** Anchor Location */
+      anchor_location?: string | null;
+      /** Claim Text */
+      claim_text: string;
+      /** Confidence Score */
+      confidence_score: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Draft Id
+       * Format: uuid
+       */
+      draft_id: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Verified */
+      is_verified: boolean;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Source Domain */
+      source_domain: string;
+      /** Source Excerpt */
+      source_excerpt: string;
+      /** Source Id */
+      source_id?: string | null;
+      /** Source Title */
+      source_title: string;
+      /** Source Url */
+      source_url?: string | null;
+    };
+    /**
+     * ContentDraftCreate
+     * @description Payload to create a content draft.
+     */
+    ContentDraftCreate: {
+      /** Body Markdown */
+      body_markdown: string;
+      /**
+       * Brief Id
+       * Format: uuid
+       */
+      brief_id: string;
+      /** Citations */
+      citations?: components["schemas"]["ContentCitationCreate"][];
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Status
+       * @default draft
+       */
+      status?: string;
+      /** Summary */
+      summary?: string | null;
+      /** Title */
+      title: string;
+      /** Version */
+      version?: number | null;
+    };
+    /**
+     * ContentDraftListResponse
+     * @description Paginated list of content drafts.
+     */
+    ContentDraftListResponse: {
+      /** Items */
+      items: components["schemas"]["ContentDraftResponse"][];
+      /** Limit */
+      limit: number;
+      /** Page */
+      page: number;
+      /** Pages */
+      pages: number;
+      /** Total */
+      total: number;
+    };
+    /**
+     * ContentDraftResponse
+     * @description Content draft representation.
+     */
+    ContentDraftResponse: {
+      /** Approvals */
+      approvals?: components["schemas"]["ContentApprovalResponse"][];
+      /** Body Markdown */
+      body_markdown: string;
+      /**
+       * Brief Id
+       * Format: uuid
+       */
+      brief_id: string;
+      /** Citations */
+      citations?: components["schemas"]["ContentCitationResponse"][];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Grounded Status */
+      grounded_status: string;
+      /** Grounding Score */
+      grounding_score: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** Optimization Breakdown */
+      optimization_breakdown?: {
+        [key: string]: unknown;
+      };
+      /** Optimization Score */
+      optimization_score: number;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Status */
+      status: string;
+      /** Summary */
+      summary?: string | null;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Version */
+      version: number;
+      /** Word Count */
+      word_count: number;
+    };
+    /**
+     * ContentDraftUpdate
+     * @description Payload to update a content draft.
+     */
+    ContentDraftUpdate: {
+      /** Body Markdown */
+      body_markdown?: string | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** Status */
+      status?: string | null;
+      /** Summary */
+      summary?: string | null;
+      /** Title */
+      title?: string | null;
+    };
+    /**
      * ContentGapAnalysisResponse
      * @description Response payload for content gap analysis.
      */
@@ -1350,6 +2043,54 @@ export type components = {
       recommended_action: string;
       /** Topic */
       topic: string;
+    };
+    /**
+     * ContentOptimizationRequest
+     * @description Request payload to analyze and optimize SEO & quality dimensions.
+     */
+    ContentOptimizationRequest: {
+      /** Body Markdown */
+      body_markdown?: string | null;
+      /** Draft Id */
+      draft_id?: string | null;
+      /** Primary Keywords */
+      primary_keywords?: string[];
+      /** Secondary Keywords */
+      secondary_keywords?: string[];
+      /**
+       * Target Intent
+       * @default informational
+       */
+      target_intent?: string;
+      /**
+       * Target Word Count
+       * @default 1500
+       */
+      target_word_count?: number;
+    };
+    /**
+     * ContentOptimizationResponse
+     * @description Detailed optimization and SEO scoring breakdown.
+     */
+    ContentOptimizationResponse: {
+      /** Breakdown */
+      breakdown?: {
+        [key: string]: unknown;
+      };
+      /** Citation Score */
+      citation_score: number;
+      /** Intent Score */
+      intent_score: number;
+      /** Keyword Score */
+      keyword_score: number;
+      /** Overall Score */
+      overall_score: number;
+      /** Readability Score */
+      readability_score: number;
+      /** Recommendations */
+      recommendations?: string[];
+      /** Structure Score */
+      structure_score: number;
     };
     /** ConversationCreate */
     ConversationCreate: {
@@ -1700,6 +2441,104 @@ export type components = {
       usage?: {
         [key: string]: number;
       } | null;
+    };
+    /**
+     * GenerateBriefFromOpportunityRequest
+     * @description Request payload to automatically compile a grounded brief from an approved opportunity.
+     */
+    GenerateBriefFromOpportunityRequest: {
+      /**
+       * Opportunity Id
+       * Format: uuid
+       */
+      opportunity_id: string;
+      /** Target Audience */
+      target_audience?: string | null;
+      /**
+       * Target Word Count
+       * @default 1500
+       */
+      target_word_count?: number;
+      /**
+       * Tone
+       * @default professional
+       */
+      tone?: string;
+    };
+    /**
+     * GenerateDraftRequest
+     * @description Request payload to generate a grounded draft via AI Gateway from an existing brief.
+     */
+    GenerateDraftRequest: {
+      /**
+       * Brief Id
+       * Format: uuid
+       */
+      brief_id: string;
+      /** Custom Instructions */
+      custom_instructions?: string | null;
+      /**
+       * Include Citations
+       * @default true
+       */
+      include_citations?: boolean;
+      /**
+       * Max Tokens
+       * @default 4000
+       */
+      max_tokens?: number | null;
+      /** Model Override */
+      model_override?: string | null;
+      /**
+       * Model Role
+       * @default reasoning
+       */
+      model_role?: string;
+      /**
+       * Temperature
+       * @default 0.7
+       */
+      temperature?: number;
+    };
+    /**
+     * GroundingEvaluationRequest
+     * @description Request payload to evaluate grounding of a draft or text against sources.
+     */
+    GroundingEvaluationRequest: {
+      /** Draft Id */
+      draft_id?: string | null;
+      /**
+       * Evidence Sources
+       * @description Optional external or RAG sources to ground against
+       */
+      evidence_sources?: {
+          [key: string]: unknown;
+        }[];
+      /** Text Content */
+      text_content?: string | null;
+    };
+    /**
+     * GroundingEvaluationResponse
+     * @description Result of grounding analysis for content.
+     */
+    GroundingEvaluationResponse: {
+      /** Claims */
+      claims?: components["schemas"]["ClaimGroundingResult"][];
+      /** Grounded Claims Count */
+      grounded_claims_count: number;
+      /**
+       * Grounded Status
+       * @description grounded, partially_grounded, ungrounded
+       */
+      grounded_status: string;
+      /** Grounding Score */
+      grounding_score: number;
+      /** Soundness Flags */
+      soundness_flags?: string[];
+      /** Total Claims Evaluated */
+      total_claims_evaluated: number;
+      /** Ungrounded Claims Count */
+      ungrounded_claims_count: number;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -4319,6 +5158,378 @@ export type components = {
       /** Status */
       status: string;
     };
+    /**
+     * WorkflowApprovalDecisionRequest
+     * @description Payload to approve or reject a pending workflow approval.
+     */
+    WorkflowApprovalDecisionRequest: {
+      /**
+       * Decision
+       * @description Decision: approved or rejected
+       */
+      decision: string;
+      /**
+       * Notes
+       * @description Optional decision notes/feedback
+       */
+      notes?: string | null;
+    };
+    /**
+     * WorkflowApprovalListResponse
+     * @description List response for workflow approvals.
+     */
+    WorkflowApprovalListResponse: {
+      /** Items */
+      items: components["schemas"]["WorkflowApprovalRead"][];
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
+    };
+    /**
+     * WorkflowApprovalRead
+     * @description Human-in-the-loop approval record for a workflow execution step.
+     */
+    WorkflowApprovalRead: {
+      /** Context Summary */
+      context_summary: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Decided At */
+      decided_at?: string | null;
+      /** Decided By */
+      decided_by?: string | null;
+      /** Decision */
+      decision?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Notes */
+      notes?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Prompt Message */
+      prompt_message: string;
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /** Status */
+      status: string;
+      /** Step Id */
+      step_id: string;
+      /**
+       * Step Run Id
+       * Format: uuid
+       */
+      step_run_id: string;
+    };
+    /**
+     * WorkflowDefinitionCreate
+     * @description Payload to create a new workflow definition.
+     */
+    WorkflowDefinitionCreate: {
+      /** Description */
+      description?: string | null;
+      /**
+       * Is Enabled
+       * @default true
+       */
+      is_enabled?: boolean;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** Name */
+      name: string;
+      /**
+       * Steps
+       * @description Ordered list of step configurations (condition, action, approval)
+       */
+      steps?: {
+          [key: string]: unknown;
+        }[];
+      /**
+       * Trigger Config
+       * @description Configuration for the trigger (e.g. cron schedule or event name)
+       */
+      trigger_config?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Trigger Type
+       * @description Trigger type: manual, schedule, or event
+       * @default manual
+       */
+      trigger_type?: string;
+    };
+    /**
+     * WorkflowDefinitionListResponse
+     * @description List response for workflow definitions.
+     */
+    WorkflowDefinitionListResponse: {
+      /** Items */
+      items: components["schemas"]["WorkflowDefinitionRead"][];
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
+    };
+    /**
+     * WorkflowDefinitionRead
+     * @description Workflow definition representation.
+     */
+    WorkflowDefinitionRead: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Enabled */
+      is_enabled: boolean;
+      /** Metadata Json */
+      metadata_json: {
+        [key: string]: unknown;
+      };
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Steps */
+      steps: {
+          [key: string]: unknown;
+        }[];
+      /** Trigger Config */
+      trigger_config: {
+        [key: string]: unknown;
+      };
+      /** Trigger Type */
+      trigger_type: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Version */
+      version: number;
+    };
+    /**
+     * WorkflowDefinitionUpdate
+     * @description Payload to update an existing workflow definition.
+     */
+    WorkflowDefinitionUpdate: {
+      /** Description */
+      description?: string | null;
+      /** Is Enabled */
+      is_enabled?: boolean | null;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      } | null;
+      /** Name */
+      name?: string | null;
+      /** Steps */
+      steps?: {
+          [key: string]: unknown;
+        }[] | null;
+      /** Trigger Config */
+      trigger_config?: {
+        [key: string]: unknown;
+      } | null;
+      /** Trigger Type */
+      trigger_type?: string | null;
+    };
+    /**
+     * WorkflowEventTriggerRequest
+     * @description Payload to trigger workflows subscribed to an event.
+     */
+    WorkflowEventTriggerRequest: {
+      /** Event Name */
+      event_name: string;
+      /** Payload */
+      payload?: {
+        [key: string]: unknown;
+      };
+    };
+    /**
+     * WorkflowRunListResponse
+     * @description List response for workflow runs.
+     */
+    WorkflowRunListResponse: {
+      /** Items */
+      items: components["schemas"]["WorkflowRunRead"][];
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
+    };
+    /**
+     * WorkflowRunRead
+     * @description Workflow execution run state.
+     */
+    WorkflowRunRead: {
+      /** Approvals */
+      approvals?: components["schemas"]["WorkflowApprovalRead"][];
+      /** Context */
+      context: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Current Step Id */
+      current_step_id?: string | null;
+      /**
+       * Current Step Index
+       * @default 0
+       */
+      current_step_index?: number;
+      /** Error */
+      error?: {
+        [key: string]: unknown;
+      } | null;
+      /** Finished At */
+      finished_at?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Step Runs */
+      step_runs?: components["schemas"]["WorkflowStepRunRead"][];
+      /** Trigger Context */
+      trigger_context: {
+        [key: string]: unknown;
+      };
+      /** Trigger Source */
+      trigger_source: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /**
+       * Workflow Id
+       * Format: uuid
+       */
+      workflow_id: string;
+    };
+    /**
+     * WorkflowRunTriggerRequest
+     * @description Payload to trigger a workflow execution.
+     */
+    WorkflowRunTriggerRequest: {
+      /** Input Context */
+      input_context?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Sync
+       * @description If True, runs synchronously; if False, queues background job
+       * @default false
+       */
+      sync?: boolean;
+      /**
+       * Trigger Source
+       * @default manual
+       */
+      trigger_source?: string;
+    };
+    /**
+     * WorkflowStepRunRead
+     * @description Execution state for a single workflow step.
+     */
+    WorkflowStepRunRead: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Duration Ms */
+      duration_ms?: number | null;
+      /** Error */
+      error?: {
+        [key: string]: unknown;
+      } | null;
+      /** Finished At */
+      finished_at?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Input Payload */
+      input_payload: {
+        [key: string]: unknown;
+      };
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Output Payload */
+      output_payload: {
+        [key: string]: unknown;
+      };
+      /**
+       * Retry Count
+       * @default 0
+       */
+      retry_count?: number;
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Step Id */
+      step_id: string;
+      /** Step Name */
+      step_name: string;
+      /** Step Type */
+      step_type: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -4905,6 +6116,459 @@ export type operations = {
       201: {
         content: {
           "application/json": components["schemas"]["CompetitorKeywordRankingResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Briefs
+   * @description List content briefs for the organization.
+   */
+  list_briefs_api_v1_content_briefs_get: {
+    parameters: {
+      query?: {
+        /** @description Filter by status */
+        status?: string | null;
+        /** @description Filter by topic */
+        topic?: string | null;
+        /** @description Filter by opportunity */
+        opportunity_id?: string | null;
+        page?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentBriefListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Brief
+   * @description Create a structured content brief.
+   */
+  create_brief_api_v1_content_briefs_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContentBriefCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ContentBriefResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Compile Brief From Opportunity
+   * @description Compile a grounded content brief from an opportunity.
+   */
+  compile_brief_from_opportunity_api_v1_content_briefs_from_opportunity_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GenerateBriefFromOpportunityRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ContentBriefResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Brief
+   * @description Get a content brief by ID.
+   */
+  get_brief_api_v1_content_briefs__brief_id__get: {
+    parameters: {
+      path: {
+        brief_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentBriefResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Delete Brief
+   * @description Delete a content brief.
+   */
+  delete_brief_api_v1_content_briefs__brief_id__delete: {
+    parameters: {
+      path: {
+        brief_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Brief
+   * @description Update a content brief.
+   */
+  update_brief_api_v1_content_briefs__brief_id__patch: {
+    parameters: {
+      path: {
+        brief_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContentBriefUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentBriefResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Drafts
+   * @description List content drafts for the organization.
+   */
+  list_drafts_api_v1_content_drafts_get: {
+    parameters: {
+      query?: {
+        /** @description Filter by brief ID */
+        brief_id?: string | null;
+        /** @description Filter by status */
+        status?: string | null;
+        page?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentDraftListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Draft
+   * @description Create a content draft manually.
+   */
+  create_draft_api_v1_content_drafts_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContentDraftCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ContentDraftResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Generate Grounded Draft
+   * @description Generate a grounded content draft via AI Gateway adhering to the brief.
+   */
+  generate_grounded_draft_api_v1_content_drafts_generate_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GenerateDraftRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ContentDraftResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Draft
+   * @description Get a content draft by ID.
+   */
+  get_draft_api_v1_content_drafts__draft_id__get: {
+    parameters: {
+      path: {
+        draft_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentDraftResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Delete Draft
+   * @description Delete a content draft.
+   */
+  delete_draft_api_v1_content_drafts__draft_id__delete: {
+    parameters: {
+      path: {
+        draft_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Draft
+   * @description Update a content draft.
+   */
+  update_draft_api_v1_content_drafts__draft_id__patch: {
+    parameters: {
+      path: {
+        draft_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContentDraftUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentDraftResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Decide Draft
+   * @description Record an approval, rejection, or revision decision on a draft.
+   */
+  decide_draft_api_v1_content_drafts__draft_id__approve_post: {
+    parameters: {
+      path: {
+        draft_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContentApprovalCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentApprovalResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Citations
+   * @description List all structural citations for a draft.
+   */
+  list_citations_api_v1_content_drafts__draft_id__citations_get: {
+    parameters: {
+      path: {
+        draft_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentCitationResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Add Citation
+   * @description Add a structural citation to a draft.
+   */
+  add_citation_api_v1_content_drafts__draft_id__citations_post: {
+    parameters: {
+      path: {
+        draft_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContentCitationCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ContentCitationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Evaluate Grounding
+   * @description Evaluate grounding of a draft or raw text against evidence.
+   */
+  evaluate_grounding_api_v1_content_grounding_evaluate_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GroundingEvaluationRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GroundingEvaluationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Evaluate Optimization
+   * @description Evaluate content optimization score and SEO recommendations.
+   */
+  evaluate_optimization_api_v1_content_optimization_evaluate_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContentOptimizationRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentOptimizationResponse"];
         };
       };
       /** @description Validation Error */
@@ -7631,6 +9295,373 @@ export type operations = {
     };
   };
   /**
+   * List Approvals
+   * @description List human approval requests for workflows.
+   */
+  list_approvals_api_v1_workflows_approvals_get: {
+    parameters: {
+      query?: {
+        /** @description Filter by run ID */
+        run_id?: string | null;
+        /** @description Filter by status */
+        status?: string | null;
+        offset?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowApprovalListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Approval
+   * @description Get details of a workflow approval request.
+   */
+  get_approval_api_v1_workflows_approvals__approval_id__get: {
+    parameters: {
+      path: {
+        approval_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowApprovalRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Decide Approval
+   * @description Approve or reject a pending workflow approval request.
+   */
+  decide_approval_api_v1_workflows_approvals__approval_id__decide_post: {
+    parameters: {
+      path: {
+        approval_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkflowApprovalDecisionRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowApprovalRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Definitions
+   * @description List workflow definitions for an organization.
+   */
+  list_definitions_api_v1_workflows_definitions_get: {
+    parameters: {
+      query?: {
+        /** @description Filter by trigger type */
+        trigger_type?: string | null;
+        /** @description Filter by enabled status */
+        is_enabled?: boolean | null;
+        offset?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowDefinitionListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Definition
+   * @description Create a new workflow definition.
+   */
+  create_definition_api_v1_workflows_definitions_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkflowDefinitionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["WorkflowDefinitionRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Definition
+   * @description Retrieve a workflow definition by ID.
+   */
+  get_definition_api_v1_workflows_definitions__workflow_id__get: {
+    parameters: {
+      path: {
+        workflow_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowDefinitionRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Definition
+   * @description Update an existing workflow definition.
+   */
+  update_definition_api_v1_workflows_definitions__workflow_id__put: {
+    parameters: {
+      path: {
+        workflow_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkflowDefinitionUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowDefinitionRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Delete Definition
+   * @description Delete a workflow definition.
+   */
+  delete_definition_api_v1_workflows_definitions__workflow_id__delete: {
+    parameters: {
+      path: {
+        workflow_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Trigger Workflow
+   * @description Trigger a workflow run manually.
+   */
+  trigger_workflow_api_v1_workflows_definitions__workflow_id__trigger_post: {
+    parameters: {
+      path: {
+        workflow_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkflowRunTriggerRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["WorkflowRunRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Trigger Event
+   * @description Publish an event to trigger subscribed workflows.
+   */
+  trigger_event_api_v1_workflows_events_trigger_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkflowEventTriggerRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowRunRead"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Runs
+   * @description List workflow runs for an organization.
+   */
+  list_runs_api_v1_workflows_runs_get: {
+    parameters: {
+      query?: {
+        /** @description Filter by workflow ID */
+        workflow_id?: string | null;
+        /** @description Filter by status */
+        status?: string | null;
+        offset?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowRunListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Run
+   * @description Get detailed execution status of a workflow run including step runs and approvals.
+   */
+  get_run_api_v1_workflows_runs__run_id__get: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowRunRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Cancel Run
+   * @description Cancel an active or pending workflow run.
+   */
+  cancel_run_api_v1_workflows_runs__run_id__cancel_post: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowRunRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Evaluate Schedules
+   * @description Evaluate and trigger schedule-based workflows.
+   */
+  evaluate_schedules_api_v1_workflows_schedules_evaluate_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WorkflowRunRead"][];
+        };
+      };
+    };
+  };
+  /**
    * Healthz
    * @description Liveness check - process is running.
    */
@@ -7678,6 +9709,7 @@ export type ApprovalResponse = components['schemas']['ApprovalResponse'];
 export type ApprovalStatus = components['schemas']['ApprovalStatus'];
 export type AuditRecordResponse = components['schemas']['AuditRecordResponse'];
 export type AuthenticationType = components['schemas']['AuthenticationType'];
+export type ClaimGroundingResult = components['schemas']['ClaimGroundingResult'];
 export type CompetitorBenchmarkItem = components['schemas']['CompetitorBenchmarkItem'];
 export type CompetitorBenchmarkResponse = components['schemas']['CompetitorBenchmarkResponse'];
 export type CompetitorCreateRequest = components['schemas']['CompetitorCreateRequest'];
@@ -7691,8 +9723,22 @@ export type CompetitorUpdateRequest = components['schemas']['CompetitorUpdateReq
 export type ConnectionCreate = components['schemas']['ConnectionCreate'];
 export type ConnectionResponse = components['schemas']['ConnectionResponse'];
 export type ConnectionStatus = components['schemas']['ConnectionStatus'];
+export type ContentApprovalCreate = components['schemas']['ContentApprovalCreate'];
+export type ContentApprovalResponse = components['schemas']['ContentApprovalResponse'];
+export type ContentBriefCreate = components['schemas']['ContentBriefCreate'];
+export type ContentBriefListResponse = components['schemas']['ContentBriefListResponse'];
+export type ContentBriefResponse = components['schemas']['ContentBriefResponse'];
+export type ContentBriefUpdate = components['schemas']['ContentBriefUpdate'];
+export type ContentCitationCreate = components['schemas']['ContentCitationCreate'];
+export type ContentCitationResponse = components['schemas']['ContentCitationResponse'];
+export type ContentDraftCreate = components['schemas']['ContentDraftCreate'];
+export type ContentDraftListResponse = components['schemas']['ContentDraftListResponse'];
+export type ContentDraftResponse = components['schemas']['ContentDraftResponse'];
+export type ContentDraftUpdate = components['schemas']['ContentDraftUpdate'];
 export type ContentGapAnalysisResponse = components['schemas']['ContentGapAnalysisResponse'];
 export type ContentGapItem = components['schemas']['ContentGapItem'];
+export type ContentOptimizationRequest = components['schemas']['ContentOptimizationRequest'];
+export type ContentOptimizationResponse = components['schemas']['ContentOptimizationResponse'];
 export type ConversationCreate = components['schemas']['ConversationCreate'];
 export type ConversationListResponse = components['schemas']['ConversationListResponse'];
 export type ConversationResponse = components['schemas']['ConversationResponse'];
@@ -7707,6 +9753,10 @@ export type ExecuteByNameRequest = components['schemas']['ExecuteByNameRequest']
 export type ExecuteToolRequest = components['schemas']['ExecuteToolRequest'];
 export type ExecuteToolResponse = components['schemas']['ExecuteToolResponse'];
 export type GatewayResponse = components['schemas']['GatewayResponse'];
+export type GenerateBriefFromOpportunityRequest = components['schemas']['GenerateBriefFromOpportunityRequest'];
+export type GenerateDraftRequest = components['schemas']['GenerateDraftRequest'];
+export type GroundingEvaluationRequest = components['schemas']['GroundingEvaluationRequest'];
+export type GroundingEvaluationResponse = components['schemas']['GroundingEvaluationResponse'];
 export type HTTPValidationError = components['schemas']['HTTPValidationError'];
 export type IntegrationDefinitionResponse = components['schemas']['IntegrationDefinitionResponse'];
 export type JobCreate = components['schemas']['JobCreate'];
@@ -7804,6 +9854,18 @@ export type TrendWatchlistResponse = components['schemas']['TrendWatchlistRespon
 export type TrendWatchlistUpdateRequest = components['schemas']['TrendWatchlistUpdateRequest'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type WebhookResponse = components['schemas']['WebhookResponse'];
+export type WorkflowApprovalDecisionRequest = components['schemas']['WorkflowApprovalDecisionRequest'];
+export type WorkflowApprovalListResponse = components['schemas']['WorkflowApprovalListResponse'];
+export type WorkflowApprovalRead = components['schemas']['WorkflowApprovalRead'];
+export type WorkflowDefinitionCreate = components['schemas']['WorkflowDefinitionCreate'];
+export type WorkflowDefinitionListResponse = components['schemas']['WorkflowDefinitionListResponse'];
+export type WorkflowDefinitionRead = components['schemas']['WorkflowDefinitionRead'];
+export type WorkflowDefinitionUpdate = components['schemas']['WorkflowDefinitionUpdate'];
+export type WorkflowEventTriggerRequest = components['schemas']['WorkflowEventTriggerRequest'];
+export type WorkflowRunListResponse = components['schemas']['WorkflowRunListResponse'];
+export type WorkflowRunRead = components['schemas']['WorkflowRunRead'];
+export type WorkflowRunTriggerRequest = components['schemas']['WorkflowRunTriggerRequest'];
+export type WorkflowStepRunRead = components['schemas']['WorkflowStepRunRead'];
 
 export interface HealthResponse {
   status: string;

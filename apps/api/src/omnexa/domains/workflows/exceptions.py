@@ -69,3 +69,32 @@ class WorkflowValidationError(WorkflowError):
 
     code = 'workflow.validation_failed'
     message = 'Workflow validation failed'
+
+
+class WorkflowNotEnabledError(WorkflowError):
+    """Workflow is not enabled."""
+
+    code = 'workflow.not_enabled'
+    message = 'Workflow is disabled'
+
+
+class WorkflowInvalidStepError(WorkflowError):
+    """Workflow step configuration is invalid."""
+
+    code = 'workflow.invalid_step'
+    message = 'Workflow step is invalid'
+
+
+class WorkflowStepConditionFailedError(WorkflowError):
+    """Workflow step condition was not met."""
+
+    code = 'workflow.condition_failed'
+    message = 'Workflow step condition evaluated to false'
+
+
+# Aliases for convenience
+WorkflowNotFoundError = WorkflowDefinitionNotFound
+WorkflowAlreadyExistsError = WorkflowDefinitionAlreadyExists
+WorkflowRunNotFoundError = WorkflowRunNotFound
+WorkflowApprovalNotFoundError = WorkflowApprovalNotFound
+WorkflowApprovalAlreadyDecidedError = WorkflowApprovalAlreadyDecided

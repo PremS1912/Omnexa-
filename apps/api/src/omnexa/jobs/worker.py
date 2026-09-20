@@ -27,6 +27,7 @@ from omnexa.domains.opportunities.service import OpportunityService
 from omnexa.domains.seo.service import SEOService
 from omnexa.domains.trends.schemas import TrendClusterAndScoreRequest
 from omnexa.domains.trends.service import TrendService
+from omnexa.domains.workflows.service import WorkflowService
 
 logger = get_logger(__name__)
 SessionFactory = async_sessionmaker[AsyncSession]
@@ -381,6 +382,50 @@ class JobWorker:
                 'citation_score': opt_res.citation_score,
                 'recommendations_count': len(opt_res.recommendations),
             }
+        if job.type == 'workflow.execute_run':
+            wf_service = (
+                session if isinstance(session, WorkflowService) else WorkflowService(session)
+            )
+            run_id_raw = payload.get('run_id')
+            if not run_id_raw:
+                raise ValueError('run_id is required for workflow.execute_run')
+            run_read = await wf_service.execute_run(job.organization_id, UUID(str(run_id_raw)))
+            return {
+                'run_id': str(run_read.id),
+                'workflow_id': str(run_read.workflow_id),
+                'status': run_read.status,
+                'current_step_id': run_read.current_step_id,
+            }
+        if job.type == 'workflow.resume_run':
+            wf_service = (
+                session if isinstance(session, WorkflowService) else WorkflowService(session)
+            )
+            run_id_raw = payload.get('run_id')
+            if not run_id_raw:
+                raise ValueError('run_id is required for workflow.resume_run')
+            run_read = await wf_service.execute_run(job.organization_id, UUID(str(run_id_raw)))
+            return {
+                'run_id': str(run_read.id),
+                'workflow_id': str(run_read.workflow_id),
+                'status': run_read.status,
+                'current_step_id': run_read.current_step_id,
+            }
+        if job.type == 'workflow.evaluate_schedules':
+            wf_service = (
+                session if isinstance(session, WorkflowService) else WorkflowService(session)
+            )
+            triggered = await wf_service.evaluate_schedules(job.organization_id, sync=True)
+            return {'triggered_count': len(triggered), 'runs': [str(r.id) for r in triggered]}
+        if job.type == 'workflow.handle_event':
+            wf_service = (
+                session if isinstance(session, WorkflowService) else WorkflowService(session)
+            )
+            event_name = _required_string(payload, 'event_name')
+            event_payload = payload.get('payload', {})
+            triggered = await wf_service.handle_event_trigger(
+                job.organization_id, event_name, event_payload, sync=True
+            )
+            return {'triggered_count': len(triggered), 'runs': [str(r.id) for r in triggered]}
         raise ValueError('Unsupported job type')
 
     async def _complete(self, job_id: UUID, claim_token: str, result: dict[str, Any]) -> None:

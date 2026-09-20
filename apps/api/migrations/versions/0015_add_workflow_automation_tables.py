@@ -29,7 +29,10 @@ def upgrade() -> None:
         sa.Column('description', sa.Text(), nullable=True),
         sa.Column('trigger_type', sa.String(length=32), nullable=False, server_default='manual'),
         sa.Column(
-            'trigger_config', postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default='{}'
+            'trigger_config',
+            postgresql.JSONB(astext_type=sa.Text()),
+            nullable=False,
+            server_default='{}',
         ),
         sa.Column(
             'steps', postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default='[]'
@@ -100,7 +103,19 @@ def upgrade() -> None:
         sa.Column(
             'context', postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default='{}'
         ),
-
+        sa.Column('error', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('started_at', sa.DateTime(timezone=False), nullable=True),
+        sa.Column('finished_at', sa.DateTime(timezone=False), nullable=True),
+        sa.Column(
+            'created_at', sa.DateTime(timezone=False), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            'updated_at', sa.DateTime(timezone=False), nullable=False, server_default=sa.func.now()
+        ),
+    )
+    op.create_index('ix_workflow_runs_organization_id', 'workflow_runs', ['organization_id'])
+    op.create_index('ix_workflow_runs_workflow_id', 'workflow_runs', ['workflow_id'])
+    op.create_index('ix_workflow_runs_status', 'workflow_runs', ['status'])
 
     # 3. workflow_step_runs table
     op.create_table(
@@ -210,17 +225,3 @@ def downgrade() -> None:
     op.drop_table('workflow_step_runs')
     op.drop_table('workflow_runs')
     op.drop_table('workflow_definitions')
-
-        sa.Column('error', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
-        sa.Column('started_at', sa.DateTime(timezone=False), nullable=True),
-        sa.Column('finished_at', sa.DateTime(timezone=False), nullable=True),
-        sa.Column(
-            'created_at', sa.DateTime(timezone=False), nullable=False, server_default=sa.func.now()
-        ),
-        sa.Column(
-            'updated_at', sa.DateTime(timezone=False), nullable=False, server_default=sa.func.now()
-        ),
-    )
-    op.create_index('ix_workflow_runs_organization_id', 'workflow_runs', ['organization_id'])
-    op.create_index('ix_workflow_runs_workflow_id', 'workflow_runs', ['workflow_id'])
-    op.create_index('ix_workflow_runs_status', 'workflow_runs', ['status'])

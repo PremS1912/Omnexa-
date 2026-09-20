@@ -21,6 +21,7 @@ from omnexa.api.v1.routes import (
     seo,
     tools,
     trends,
+    workflows,
 )
 
 api_router = APIRouter()
@@ -47,4 +48,5 @@ api_router.include_router(markets.router)
 api_router.include_router(trends.router)
 api_router.include_router(opportunities.router)
 api_router.include_router(content.router)
+api_router.include_router(workflows.router)
 api_router.include_router(health.router)

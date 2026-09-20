@@ -115,7 +115,6 @@ class WorkflowRunModel(Base):
     )
 
 
-
 class WorkflowStepRunModel(Base):
     """Individual step execution record inside a workflow run."""
 
@@ -207,4 +206,3 @@ class WorkflowApprovalModel(Base):
     step_run: Mapped[WorkflowStepRunModel] = relationship(
         'WorkflowStepRunModel', back_populates='approvals'
     )
-

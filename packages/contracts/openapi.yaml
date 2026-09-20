@@ -516,6 +516,44 @@ components:
       - custom
       title: AuthenticationType
       type: string
+    ClaimGroundingResult:
+      description: Grounding verification result for a single claim.
+      properties:
+        claim_text:
+          title: Claim Text
+          type: string
+        confidence_score:
+          default: 1.0
+          title: Confidence Score
+          type: number
+        evidence_found:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Evidence Found
+        feedback:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Feedback
+        is_grounded:
+          title: Is Grounded
+          type: boolean
+        source_domain:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Domain
+        source_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Id
+      required:
+      - claim_text
+      - is_grounded
+      title: ClaimGroundingResult
+      type: object
     CompetitorBenchmarkItem:
       description: Comparative benchmarking metrics for a domain.
       properties:
@@ -965,6 +1003,728 @@ components:
       - revoked
       title: ConnectionStatus
       type: string
+    ContentApprovalCreate:
+      description: Payload to record an approval, rejection, or revision request.
+      properties:
+        decision:
+          description: approved, rejected, revision_requested
+          title: Decision
+          type: string
+        feedback_notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Detailed feedback or required edits
+          title: Feedback Notes
+        metadata:
+          additionalProperties: true
+          description: Additional audit metadata
+          title: Metadata
+          type: object
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Reason or notes for the decision
+          title: Reason
+      required:
+      - decision
+      title: ContentApprovalCreate
+      type: object
+    ContentApprovalResponse:
+      description: Content draft approval audit record.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        decided_at:
+          format: date-time
+          title: Decided At
+          type: string
+        decided_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Decided By
+        decision:
+          title: Decision
+          type: string
+        draft_id:
+          format: uuid
+          title: Draft Id
+          type: string
+        feedback_notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Feedback Notes
+        id:
+          format: uuid
+          title: Id
+          type: string
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+      required:
+      - id
+      - organization_id
+      - draft_id
+      - decision
+      - decided_at
+      - created_at
+      title: ContentApprovalResponse
+      type: object
+    ContentBriefCreate:
+      description: Payload to create a content brief.
+      properties:
+        competitor_urls:
+          items:
+            type: string
+          title: Competitor Urls
+          type: array
+        external_link_suggestions:
+          items:
+            type: string
+          title: External Link Suggestions
+          type: array
+        internal_link_suggestions:
+          items:
+            type: string
+          title: Internal Link Suggestions
+          type: array
+        key_takeaways:
+          items:
+            type: string
+          title: Key Takeaways
+          type: array
+        metadata:
+          additionalProperties: true
+          title: Metadata
+          type: object
+        opportunity_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Optional opportunity ID this brief was spawned from
+          title: Opportunity Id
+        outline:
+          items:
+            additionalProperties: true
+            type: object
+          title: Outline
+          type: array
+        primary_keywords:
+          items:
+            type: string
+          title: Primary Keywords
+          type: array
+        secondary_keywords:
+          items:
+            type: string
+          title: Secondary Keywords
+          type: array
+        soundness_flags:
+          items:
+            type: string
+          title: Soundness Flags
+          type: array
+        status:
+          default: draft
+          maxLength: 32
+          title: Status
+          type: string
+        target_audience:
+          maxLength: 255
+          title: Target Audience
+          type: string
+        target_intent:
+          default: informational
+          maxLength: 64
+          title: Target Intent
+          type: string
+        target_word_count:
+          default: 1500
+          maximum: 20000.0
+          minimum: 100.0
+          title: Target Word Count
+          type: integer
+        title:
+          maxLength: 255
+          title: Title
+          type: string
+        tone:
+          default: professional
+          maxLength: 64
+          title: Tone
+          type: string
+        topic:
+          maxLength: 255
+          title: Topic
+          type: string
+      required:
+      - title
+      - topic
+      - target_audience
+      title: ContentBriefCreate
+      type: object
+    ContentBriefListResponse:
+      description: Paginated list of content briefs.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ContentBriefResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        page:
+          title: Page
+          type: integer
+        pages:
+          title: Pages
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - limit
+      - pages
+      title: ContentBriefListResponse
+      type: object
+    ContentBriefResponse:
+      description: Content brief representation.
+      properties:
+        competitor_urls:
+          items:
+            type: string
+          title: Competitor Urls
+          type: array
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        external_link_suggestions:
+          items:
+            type: string
+          title: External Link Suggestions
+          type: array
+        id:
+          format: uuid
+          title: Id
+          type: string
+        internal_link_suggestions:
+          items:
+            type: string
+          title: Internal Link Suggestions
+          type: array
+        key_takeaways:
+          items:
+            type: string
+          title: Key Takeaways
+          type: array
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        opportunity_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Opportunity Id
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        outline:
+          items:
+            additionalProperties: true
+            type: object
+          title: Outline
+          type: array
+        primary_keywords:
+          items:
+            type: string
+          title: Primary Keywords
+          type: array
+        secondary_keywords:
+          items:
+            type: string
+          title: Secondary Keywords
+          type: array
+        soundness_flags:
+          items:
+            type: string
+          title: Soundness Flags
+          type: array
+        status:
+          title: Status
+          type: string
+        target_audience:
+          title: Target Audience
+          type: string
+        target_intent:
+          title: Target Intent
+          type: string
+        target_word_count:
+          title: Target Word Count
+          type: integer
+        title:
+          title: Title
+          type: string
+        tone:
+          title: Tone
+          type: string
+        topic:
+          title: Topic
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - title
+      - topic
+      - target_audience
+      - target_intent
+      - tone
+      - target_word_count
+      - status
+      - created_at
+      - updated_at
+      title: ContentBriefResponse
+      type: object
+    ContentBriefUpdate:
+      description: Payload to update a content brief.
+      properties:
+        competitor_urls:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Competitor Urls
+        external_link_suggestions:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: External Link Suggestions
+        internal_link_suggestions:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Internal Link Suggestions
+        key_takeaways:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Key Takeaways
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+        outline:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: Outline
+        primary_keywords:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Primary Keywords
+        secondary_keywords:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Secondary Keywords
+        soundness_flags:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Soundness Flags
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        target_audience:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Audience
+        target_intent:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Intent
+        target_word_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Target Word Count
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        tone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tone
+        topic:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Topic
+      title: ContentBriefUpdate
+      type: object
+    ContentCitationCreate:
+      description: Payload to create or link a structural citation to a draft.
+      properties:
+        anchor_location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Section heading or paragraph anchor
+          title: Anchor Location
+        claim_text:
+          description: Exact factual claim made in the content draft
+          title: Claim Text
+          type: string
+        confidence_score:
+          default: 1.0
+          maximum: 1.0
+          minimum: 0.0
+          title: Confidence Score
+          type: number
+        is_verified:
+          default: true
+          description: Whether citation is verified against source
+          title: Is Verified
+          type: boolean
+        source_domain:
+          description: seo, competitor, market, trends, rag, opportunity, external
+          title: Source Domain
+          type: string
+        source_excerpt:
+          description: Exact excerpt or data evidence from the source
+          title: Source Excerpt
+          type: string
+        source_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ID or identifier of the source record
+          title: Source Id
+        source_title:
+          description: Title or reference name of the source
+          title: Source Title
+          type: string
+        source_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: URL of the source where applicable
+          title: Source Url
+      required:
+      - source_domain
+      - source_title
+      - source_excerpt
+      - claim_text
+      title: ContentCitationCreate
+      type: object
+    ContentCitationResponse:
+      description: Structural citation linked to a content draft.
+      properties:
+        anchor_location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Anchor Location
+        claim_text:
+          title: Claim Text
+          type: string
+        confidence_score:
+          title: Confidence Score
+          type: number
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        draft_id:
+          format: uuid
+          title: Draft Id
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        is_verified:
+          title: Is Verified
+          type: boolean
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        source_domain:
+          title: Source Domain
+          type: string
+        source_excerpt:
+          title: Source Excerpt
+          type: string
+        source_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Id
+        source_title:
+          title: Source Title
+          type: string
+        source_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Url
+      required:
+      - id
+      - organization_id
+      - draft_id
+      - source_domain
+      - source_title
+      - source_excerpt
+      - claim_text
+      - is_verified
+      - confidence_score
+      - created_at
+      title: ContentCitationResponse
+      type: object
+    ContentDraftCreate:
+      description: Payload to create a content draft.
+      properties:
+        body_markdown:
+          title: Body Markdown
+          type: string
+        brief_id:
+          format: uuid
+          title: Brief Id
+          type: string
+        citations:
+          items:
+            $ref: '#/components/schemas/ContentCitationCreate'
+          title: Citations
+          type: array
+        metadata:
+          additionalProperties: true
+          title: Metadata
+          type: object
+        status:
+          default: draft
+          maxLength: 32
+          title: Status
+          type: string
+        summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Summary
+        title:
+          maxLength: 255
+          title: Title
+          type: string
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+      required:
+      - brief_id
+      - title
+      - body_markdown
+      title: ContentDraftCreate
+      type: object
+    ContentDraftListResponse:
+      description: Paginated list of content drafts.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ContentDraftResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        page:
+          title: Page
+          type: integer
+        pages:
+          title: Pages
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - page
+      - limit
+      - pages
+      title: ContentDraftListResponse
+      type: object
+    ContentDraftResponse:
+      description: Content draft representation.
+      properties:
+        approvals:
+          items:
+            $ref: '#/components/schemas/ContentApprovalResponse'
+          title: Approvals
+          type: array
+        body_markdown:
+          title: Body Markdown
+          type: string
+        brief_id:
+          format: uuid
+          title: Brief Id
+          type: string
+        citations:
+          items:
+            $ref: '#/components/schemas/ContentCitationResponse'
+          title: Citations
+          type: array
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        grounded_status:
+          title: Grounded Status
+          type: string
+        grounding_score:
+          title: Grounding Score
+          type: number
+        id:
+          format: uuid
+          title: Id
+          type: string
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        optimization_breakdown:
+          additionalProperties: true
+          title: Optimization Breakdown
+          type: object
+        optimization_score:
+          title: Optimization Score
+          type: number
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        status:
+          title: Status
+          type: string
+        summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Summary
+        title:
+          title: Title
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        version:
+          title: Version
+          type: integer
+        word_count:
+          title: Word Count
+          type: integer
+      required:
+      - id
+      - organization_id
+      - brief_id
+      - version
+      - title
+      - body_markdown
+      - word_count
+      - status
+      - grounding_score
+      - grounded_status
+      - optimization_score
+      - created_at
+      - updated_at
+      title: ContentDraftResponse
+      type: object
+    ContentDraftUpdate:
+      description: Payload to update a content draft.
+      properties:
+        body_markdown:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Body Markdown
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Summary
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+      title: ContentDraftUpdate
+      type: object
     ContentGapAnalysisResponse:
       description: Response payload for content gap analysis.
       properties:
@@ -1015,6 +1775,81 @@ components:
       - competitor_sample_urls
       - recommended_action
       title: ContentGapItem
+      type: object
+    ContentOptimizationRequest:
+      description: Request payload to analyze and optimize SEO & quality dimensions.
+      properties:
+        body_markdown:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Body Markdown
+        draft_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Draft Id
+        primary_keywords:
+          items:
+            type: string
+          title: Primary Keywords
+          type: array
+        secondary_keywords:
+          items:
+            type: string
+          title: Secondary Keywords
+          type: array
+        target_intent:
+          default: informational
+          title: Target Intent
+          type: string
+        target_word_count:
+          default: 1500
+          title: Target Word Count
+          type: integer
+      title: ContentOptimizationRequest
+      type: object
+    ContentOptimizationResponse:
+      description: Detailed optimization and SEO scoring breakdown.
+      properties:
+        breakdown:
+          additionalProperties: true
+          title: Breakdown
+          type: object
+        citation_score:
+          title: Citation Score
+          type: number
+        intent_score:
+          title: Intent Score
+          type: number
+        keyword_score:
+          title: Keyword Score
+          type: number
+        overall_score:
+          maximum: 100.0
+          minimum: 0.0
+          title: Overall Score
+          type: number
+        readability_score:
+          title: Readability Score
+          type: number
+        recommendations:
+          items:
+            type: string
+          title: Recommendations
+          type: array
+        structure_score:
+          title: Structure Score
+          type: number
+      required:
+      - overall_score
+      - readability_score
+      - keyword_score
+      - structure_score
+      - intent_score
+      - citation_score
+      title: ContentOptimizationResponse
       type: object
     ConversationCreate:
       properties:
@@ -1494,6 +2329,131 @@ components:
           - type: 'null'
           title: Usage
       title: GatewayResponse
+      type: object
+    GenerateBriefFromOpportunityRequest:
+      description: Request payload to automatically compile a grounded brief from an approved opportunity.
+      properties:
+        opportunity_id:
+          format: uuid
+          title: Opportunity Id
+          type: string
+        target_audience:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Audience
+        target_word_count:
+          default: 1500
+          title: Target Word Count
+          type: integer
+        tone:
+          default: professional
+          title: Tone
+          type: string
+      required:
+      - opportunity_id
+      title: GenerateBriefFromOpportunityRequest
+      type: object
+    GenerateDraftRequest:
+      description: Request payload to generate a grounded draft via AI Gateway from an existing brief.
+      properties:
+        brief_id:
+          format: uuid
+          title: Brief Id
+          type: string
+        custom_instructions:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Custom Instructions
+        include_citations:
+          default: true
+          title: Include Citations
+          type: boolean
+        max_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: 4000
+          title: Max Tokens
+        model_override:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model Override
+        model_role:
+          default: reasoning
+          title: Model Role
+          type: string
+        temperature:
+          default: 0.7
+          title: Temperature
+          type: number
+      required:
+      - brief_id
+      title: GenerateDraftRequest
+      type: object
+    GroundingEvaluationRequest:
+      description: Request payload to evaluate grounding of a draft or text against sources.
+      properties:
+        draft_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Draft Id
+        evidence_sources:
+          description: Optional external or RAG sources to ground against
+          items:
+            additionalProperties: true
+            type: object
+          title: Evidence Sources
+          type: array
+        text_content:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Text Content
+      title: GroundingEvaluationRequest
+      type: object
+    GroundingEvaluationResponse:
+      description: Result of grounding analysis for content.
+      properties:
+        claims:
+          items:
+            $ref: '#/components/schemas/ClaimGroundingResult'
+          title: Claims
+          type: array
+        grounded_claims_count:
+          title: Grounded Claims Count
+          type: integer
+        grounded_status:
+          description: grounded, partially_grounded, ungrounded
+          title: Grounded Status
+          type: string
+        grounding_score:
+          maximum: 1.0
+          minimum: 0.0
+          title: Grounding Score
+          type: number
+        soundness_flags:
+          items:
+            type: string
+          title: Soundness Flags
+          type: array
+        total_claims_evaluated:
+          title: Total Claims Evaluated
+          type: integer
+        ungrounded_claims_count:
+          title: Ungrounded Claims Count
+          type: integer
+      required:
+      - grounding_score
+      - grounded_status
+      - total_claims_evaluated
+      - grounded_claims_count
+      - ungrounded_claims_count
+      title: GroundingEvaluationResponse
       type: object
     HTTPValidationError:
       properties:
@@ -5575,6 +6535,516 @@ components:
       - status
       title: WebhookResponse
       type: object
+    WorkflowApprovalDecisionRequest:
+      description: Payload to approve or reject a pending workflow approval.
+      properties:
+        decision:
+          description: 'Decision: approved or rejected'
+          title: Decision
+          type: string
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Optional decision notes/feedback
+          title: Notes
+      required:
+      - decision
+      title: WorkflowApprovalDecisionRequest
+      type: object
+    WorkflowApprovalListResponse:
+      description: List response for workflow approvals.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/WorkflowApprovalRead'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - offset
+      - limit
+      title: WorkflowApprovalListResponse
+      type: object
+    WorkflowApprovalRead:
+      description: Human-in-the-loop approval record for a workflow execution step.
+      properties:
+        context_summary:
+          additionalProperties: true
+          title: Context Summary
+          type: object
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        decided_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Decided At
+        decided_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Decided By
+        decision:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision
+        id:
+          format: uuid
+          title: Id
+          type: string
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        prompt_message:
+          title: Prompt Message
+          type: string
+        run_id:
+          format: uuid
+          title: Run Id
+          type: string
+        status:
+          title: Status
+          type: string
+        step_id:
+          title: Step Id
+          type: string
+        step_run_id:
+          format: uuid
+          title: Step Run Id
+          type: string
+      required:
+      - id
+      - organization_id
+      - run_id
+      - step_run_id
+      - step_id
+      - status
+      - prompt_message
+      - context_summary
+      - created_at
+      title: WorkflowApprovalRead
+      type: object
+    WorkflowDefinitionCreate:
+      description: Payload to create a new workflow definition.
+      properties:
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        is_enabled:
+          default: true
+          title: Is Enabled
+          type: boolean
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+        steps:
+          description: Ordered list of step configurations (condition, action, approval)
+          items:
+            additionalProperties: true
+            type: object
+          title: Steps
+          type: array
+        trigger_config:
+          additionalProperties: true
+          description: Configuration for the trigger (e.g. cron schedule or event name)
+          title: Trigger Config
+          type: object
+        trigger_type:
+          default: manual
+          description: 'Trigger type: manual, schedule, or event'
+          title: Trigger Type
+          type: string
+      required:
+      - name
+      title: WorkflowDefinitionCreate
+      type: object
+    WorkflowDefinitionListResponse:
+      description: List response for workflow definitions.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/WorkflowDefinitionRead'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - offset
+      - limit
+      title: WorkflowDefinitionListResponse
+      type: object
+    WorkflowDefinitionRead:
+      description: Workflow definition representation.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        id:
+          format: uuid
+          title: Id
+          type: string
+        is_enabled:
+          title: Is Enabled
+          type: boolean
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        steps:
+          items:
+            additionalProperties: true
+            type: object
+          title: Steps
+          type: array
+        trigger_config:
+          additionalProperties: true
+          title: Trigger Config
+          type: object
+        trigger_type:
+          title: Trigger Type
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        version:
+          title: Version
+          type: integer
+      required:
+      - id
+      - organization_id
+      - name
+      - trigger_type
+      - trigger_config
+      - steps
+      - is_enabled
+      - version
+      - metadata_json
+      - created_at
+      - updated_at
+      title: WorkflowDefinitionRead
+      type: object
+    WorkflowDefinitionUpdate:
+      description: Payload to update an existing workflow definition.
+      properties:
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        is_enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Enabled
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+        name:
+          anyOf:
+          - maxLength: 255
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Name
+        steps:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: Steps
+        trigger_config:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Trigger Config
+        trigger_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Trigger Type
+      title: WorkflowDefinitionUpdate
+      type: object
+    WorkflowEventTriggerRequest:
+      description: Payload to trigger workflows subscribed to an event.
+      properties:
+        event_name:
+          minLength: 1
+          title: Event Name
+          type: string
+        payload:
+          additionalProperties: true
+          title: Payload
+          type: object
+      required:
+      - event_name
+      title: WorkflowEventTriggerRequest
+      type: object
+    WorkflowRunListResponse:
+      description: List response for workflow runs.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/WorkflowRunRead'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - offset
+      - limit
+      title: WorkflowRunListResponse
+      type: object
+    WorkflowRunRead:
+      description: Workflow execution run state.
+      properties:
+        approvals:
+          items:
+            $ref: '#/components/schemas/WorkflowApprovalRead'
+          title: Approvals
+          type: array
+        context:
+          additionalProperties: true
+          title: Context
+          type: object
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        current_step_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Current Step Id
+        current_step_index:
+          default: 0
+          title: Current Step Index
+          type: integer
+        error:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Error
+        finished_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Finished At
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        started_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Started At
+        status:
+          title: Status
+          type: string
+        step_runs:
+          items:
+            $ref: '#/components/schemas/WorkflowStepRunRead'
+          title: Step Runs
+          type: array
+        trigger_context:
+          additionalProperties: true
+          title: Trigger Context
+          type: object
+        trigger_source:
+          title: Trigger Source
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        workflow_id:
+          format: uuid
+          title: Workflow Id
+          type: string
+      required:
+      - id
+      - organization_id
+      - workflow_id
+      - status
+      - trigger_source
+      - trigger_context
+      - context
+      - created_at
+      - updated_at
+      title: WorkflowRunRead
+      type: object
+    WorkflowRunTriggerRequest:
+      description: Payload to trigger a workflow execution.
+      properties:
+        input_context:
+          additionalProperties: true
+          title: Input Context
+          type: object
+        sync:
+          default: false
+          description: If True, runs synchronously; if False, queues background job
+          title: Sync
+          type: boolean
+        trigger_source:
+          default: manual
+          title: Trigger Source
+          type: string
+      title: WorkflowRunTriggerRequest
+      type: object
+    WorkflowStepRunRead:
+      description: Execution state for a single workflow step.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        duration_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Duration Ms
+        error:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Error
+        finished_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Finished At
+        id:
+          format: uuid
+          title: Id
+          type: string
+        input_payload:
+          additionalProperties: true
+          title: Input Payload
+          type: object
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        output_payload:
+          additionalProperties: true
+          title: Output Payload
+          type: object
+        retry_count:
+          default: 0
+          title: Retry Count
+          type: integer
+        run_id:
+          format: uuid
+          title: Run Id
+          type: string
+        started_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Started At
+        status:
+          title: Status
+          type: string
+        step_id:
+          title: Step Id
+          type: string
+        step_name:
+          title: Step Name
+          type: string
+        step_type:
+          title: Step Type
+          type: string
+      required:
+      - id
+      - organization_id
+      - run_id
+      - step_id
+      - step_name
+      - step_type
+      - status
+      - input_payload
+      - output_payload
+      - created_at
+      title: WorkflowStepRunRead
+      type: object
   securitySchemes:
     HTTPBearer:
       scheme: bearer
@@ -6355,6 +7825,554 @@ paths:
       summary: Record Competitor Rankings
       tags:
       - Competitor Intelligence
+  /api/v1/content/briefs:
+    get:
+      description: List content briefs for the organization.
+      operationId: list_briefs_api_v1_content_briefs_get
+      parameters:
+      - description: Filter by status
+        in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by status
+          title: Status
+      - description: Filter by topic
+        in: query
+        name: topic
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by topic
+          title: Topic
+      - description: Filter by opportunity
+        in: query
+        name: opportunity_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Filter by opportunity
+          title: Opportunity Id
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentBriefListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Briefs
+      tags:
+      - Content Intelligence
+    post:
+      description: Create a structured content brief.
+      operationId: create_brief_api_v1_content_briefs_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentBriefCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentBriefResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Brief
+      tags:
+      - Content Intelligence
+  /api/v1/content/briefs/from-opportunity:
+    post:
+      description: Compile a grounded content brief from an opportunity.
+      operationId: compile_brief_from_opportunity_api_v1_content_briefs_from_opportunity_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateBriefFromOpportunityRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentBriefResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Compile Brief From Opportunity
+      tags:
+      - Content Intelligence
+  /api/v1/content/briefs/{brief_id}:
+    delete:
+      description: Delete a content brief.
+      operationId: delete_brief_api_v1_content_briefs__brief_id__delete
+      parameters:
+      - in: path
+        name: brief_id
+        required: true
+        schema:
+          format: uuid
+          title: Brief Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Brief
+      tags:
+      - Content Intelligence
+    get:
+      description: Get a content brief by ID.
+      operationId: get_brief_api_v1_content_briefs__brief_id__get
+      parameters:
+      - in: path
+        name: brief_id
+        required: true
+        schema:
+          format: uuid
+          title: Brief Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentBriefResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Brief
+      tags:
+      - Content Intelligence
+    patch:
+      description: Update a content brief.
+      operationId: update_brief_api_v1_content_briefs__brief_id__patch
+      parameters:
+      - in: path
+        name: brief_id
+        required: true
+        schema:
+          format: uuid
+          title: Brief Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentBriefUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentBriefResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Brief
+      tags:
+      - Content Intelligence
+  /api/v1/content/drafts:
+    get:
+      description: List content drafts for the organization.
+      operationId: list_drafts_api_v1_content_drafts_get
+      parameters:
+      - description: Filter by brief ID
+        in: query
+        name: brief_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Filter by brief ID
+          title: Brief Id
+      - description: Filter by status
+        in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by status
+          title: Status
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDraftListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Drafts
+      tags:
+      - Content Intelligence
+    post:
+      description: Create a content draft manually.
+      operationId: create_draft_api_v1_content_drafts_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentDraftCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDraftResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Draft
+      tags:
+      - Content Intelligence
+  /api/v1/content/drafts/generate:
+    post:
+      description: Generate a grounded content draft via AI Gateway adhering to the brief.
+      operationId: generate_grounded_draft_api_v1_content_drafts_generate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateDraftRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDraftResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Generate Grounded Draft
+      tags:
+      - Content Intelligence
+  /api/v1/content/drafts/{draft_id}:
+    delete:
+      description: Delete a content draft.
+      operationId: delete_draft_api_v1_content_drafts__draft_id__delete
+      parameters:
+      - in: path
+        name: draft_id
+        required: true
+        schema:
+          format: uuid
+          title: Draft Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Draft
+      tags:
+      - Content Intelligence
+    get:
+      description: Get a content draft by ID.
+      operationId: get_draft_api_v1_content_drafts__draft_id__get
+      parameters:
+      - in: path
+        name: draft_id
+        required: true
+        schema:
+          format: uuid
+          title: Draft Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDraftResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Draft
+      tags:
+      - Content Intelligence
+    patch:
+      description: Update a content draft.
+      operationId: update_draft_api_v1_content_drafts__draft_id__patch
+      parameters:
+      - in: path
+        name: draft_id
+        required: true
+        schema:
+          format: uuid
+          title: Draft Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentDraftUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDraftResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Draft
+      tags:
+      - Content Intelligence
+  /api/v1/content/drafts/{draft_id}/approve:
+    post:
+      description: Record an approval, rejection, or revision decision on a draft.
+      operationId: decide_draft_api_v1_content_drafts__draft_id__approve_post
+      parameters:
+      - in: path
+        name: draft_id
+        required: true
+        schema:
+          format: uuid
+          title: Draft Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentApprovalCreate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentApprovalResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Decide Draft
+      tags:
+      - Content Intelligence
+  /api/v1/content/drafts/{draft_id}/citations:
+    get:
+      description: List all structural citations for a draft.
+      operationId: list_citations_api_v1_content_drafts__draft_id__citations_get
+      parameters:
+      - in: path
+        name: draft_id
+        required: true
+        schema:
+          format: uuid
+          title: Draft Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ContentCitationResponse'
+                title: Response List Citations Api V1 Content Drafts  Draft Id  Citations Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Citations
+      tags:
+      - Content Intelligence
+    post:
+      description: Add a structural citation to a draft.
+      operationId: add_citation_api_v1_content_drafts__draft_id__citations_post
+      parameters:
+      - in: path
+        name: draft_id
+        required: true
+        schema:
+          format: uuid
+          title: Draft Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentCitationCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentCitationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Add Citation
+      tags:
+      - Content Intelligence
+  /api/v1/content/grounding/evaluate:
+    post:
+      description: Evaluate grounding of a draft or raw text against evidence.
+      operationId: evaluate_grounding_api_v1_content_grounding_evaluate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroundingEvaluationRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundingEvaluationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Evaluate Grounding
+      tags:
+      - Content Intelligence
+  /api/v1/content/optimization/evaluate:
+    post:
+      description: Evaluate content optimization score and SEO recommendations.
+      operationId: evaluate_optimization_api_v1_content_optimization_evaluate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentOptimizationRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentOptimizationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Evaluate Optimization
+      tags:
+      - Content Intelligence
   /api/v1/conversations:
     get:
       operationId: list_conversations_api_v1_conversations_get
@@ -10057,6 +12075,489 @@ paths:
       tags:
       - Webhooks
       - Webhooks
+  /api/v1/workflows/approvals:
+    get:
+      description: List human approval requests for workflows.
+      operationId: list_approvals_api_v1_workflows_approvals_get
+      parameters:
+      - description: Filter by run ID
+        in: query
+        name: run_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Filter by run ID
+          title: Run Id
+      - description: Filter by status
+        in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by status
+          title: Status
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowApprovalListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Approvals
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/approvals/{approval_id}:
+    get:
+      description: Get details of a workflow approval request.
+      operationId: get_approval_api_v1_workflows_approvals__approval_id__get
+      parameters:
+      - in: path
+        name: approval_id
+        required: true
+        schema:
+          format: uuid
+          title: Approval Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowApprovalRead'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Approval
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/approvals/{approval_id}/decide:
+    post:
+      description: Approve or reject a pending workflow approval request.
+      operationId: decide_approval_api_v1_workflows_approvals__approval_id__decide_post
+      parameters:
+      - in: path
+        name: approval_id
+        required: true
+        schema:
+          format: uuid
+          title: Approval Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowApprovalDecisionRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowApprovalRead'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Decide Approval
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/definitions:
+    get:
+      description: List workflow definitions for an organization.
+      operationId: list_definitions_api_v1_workflows_definitions_get
+      parameters:
+      - description: Filter by trigger type
+        in: query
+        name: trigger_type
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by trigger type
+          title: Trigger Type
+      - description: Filter by enabled status
+        in: query
+        name: is_enabled
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Filter by enabled status
+          title: Is Enabled
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDefinitionListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Definitions
+      tags:
+      - Workflow Automation
+    post:
+      description: Create a new workflow definition.
+      operationId: create_definition_api_v1_workflows_definitions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowDefinitionCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDefinitionRead'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Definition
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/definitions/{workflow_id}:
+    delete:
+      description: Delete a workflow definition.
+      operationId: delete_definition_api_v1_workflows_definitions__workflow_id__delete
+      parameters:
+      - in: path
+        name: workflow_id
+        required: true
+        schema:
+          format: uuid
+          title: Workflow Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Definition
+      tags:
+      - Workflow Automation
+    get:
+      description: Retrieve a workflow definition by ID.
+      operationId: get_definition_api_v1_workflows_definitions__workflow_id__get
+      parameters:
+      - in: path
+        name: workflow_id
+        required: true
+        schema:
+          format: uuid
+          title: Workflow Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDefinitionRead'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Definition
+      tags:
+      - Workflow Automation
+    put:
+      description: Update an existing workflow definition.
+      operationId: update_definition_api_v1_workflows_definitions__workflow_id__put
+      parameters:
+      - in: path
+        name: workflow_id
+        required: true
+        schema:
+          format: uuid
+          title: Workflow Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowDefinitionUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDefinitionRead'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Definition
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/definitions/{workflow_id}/trigger:
+    post:
+      description: Trigger a workflow run manually.
+      operationId: trigger_workflow_api_v1_workflows_definitions__workflow_id__trigger_post
+      parameters:
+      - in: path
+        name: workflow_id
+        required: true
+        schema:
+          format: uuid
+          title: Workflow Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowRunTriggerRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRunRead'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Trigger Workflow
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/events/trigger:
+    post:
+      description: Publish an event to trigger subscribed workflows.
+      operationId: trigger_event_api_v1_workflows_events_trigger_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowEventTriggerRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/WorkflowRunRead'
+                title: Response Trigger Event Api V1 Workflows Events Trigger Post
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Trigger Event
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/runs:
+    get:
+      description: List workflow runs for an organization.
+      operationId: list_runs_api_v1_workflows_runs_get
+      parameters:
+      - description: Filter by workflow ID
+        in: query
+        name: workflow_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Filter by workflow ID
+          title: Workflow Id
+      - description: Filter by status
+        in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by status
+          title: Status
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRunListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Runs
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/runs/{run_id}:
+    get:
+      description: Get detailed execution status of a workflow run including step runs and approvals.
+      operationId: get_run_api_v1_workflows_runs__run_id__get
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRunRead'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Run
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/runs/{run_id}/cancel:
+    post:
+      description: Cancel an active or pending workflow run.
+      operationId: cancel_run_api_v1_workflows_runs__run_id__cancel_post
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRunRead'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Cancel Run
+      tags:
+      - Workflow Automation
+  /api/v1/workflows/schedules/evaluate:
+    post:
+      description: Evaluate and trigger schedule-based workflows.
+      operationId: evaluate_schedules_api_v1_workflows_schedules_evaluate_post
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/WorkflowRunRead'
+                title: Response Evaluate Schedules Api V1 Workflows Schedules Evaluate Post
+                type: array
+          description: Successful Response
+      summary: Evaluate Schedules
+      tags:
+      - Workflow Automation
   /healthz:
     get:
       description: Liveness check - process is running.
