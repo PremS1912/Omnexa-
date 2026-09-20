@@ -9,7 +9,12 @@ class GatewayError(DomainError):
     code = 'gateway.error'
     message = 'A gateway error occurred.'
 
-    def __init__(self, **context: Any) -> None:
+    def __init__(self, message: str | None = None, **context: Any) -> None:
+        if message:
+            self.message = message
+        elif 'detail' in context and context['detail']:
+            self.message = str(context['detail'])
+        self.provider = context.get('provider', '')
         super().__init__(**context)
 
 
@@ -46,3 +51,28 @@ class GatewayNotImplemented(GatewayError):
 class GatewayRetryExhausted(GatewayError):
     code = 'gateway.retry_exhausted'
     message = 'All retry attempts exhausted.'
+
+
+class ProviderUnavailable(GatewayError):
+    code = 'gateway.provider_unavailable'
+    message = 'Provider runtime is unavailable or unreachable.'
+
+
+class ProviderBadRequest(GatewayError):
+    code = 'gateway.provider_bad_request'
+    message = 'Provider rejected the request as invalid.'
+
+
+class ProviderContextOverflow(GatewayError):
+    code = 'gateway.provider_context_overflow'
+    message = 'Input context exceeds model context window limit.'
+
+
+class ProviderUnsupported(GatewayError):
+    code = 'gateway.provider_unsupported'
+    message = 'Requested capability is not supported by provider/model.'
+
+
+class ProviderUnknown(GatewayError):
+    code = 'gateway.provider_unknown'
+    message = 'An unclassified provider error occurred.'

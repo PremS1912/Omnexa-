@@ -3,11 +3,13 @@
 from fastapi import APIRouter
 
 from omnexa.api.v1.routes import (
+    admin,
     agents,
     ai_gateway,
     auth,
     competitors,
     content,
+    converged,
     conversations,
     health,
     integrations,
@@ -17,6 +19,7 @@ from omnexa.api.v1.routes import (
     opportunities,
     organizations,
     providers,
+    routing,
     sandbox,
     seo,
     tools,
@@ -48,5 +51,10 @@ api_router.include_router(markets.router)
 api_router.include_router(trends.router)
 api_router.include_router(opportunities.router)
 api_router.include_router(content.router)
+api_router.include_router(routing.router)
+api_router.include_router(admin.router)
+api_router.include_router(converged.router)
+
+
 api_router.include_router(workflows.router)
 api_router.include_router(health.router)

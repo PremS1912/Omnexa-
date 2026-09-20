@@ -7,7 +7,18 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.requests import Request
 from starlette.responses import StreamingResponse
 
-from omnexa.domains.ai_gateway.exceptions import GatewayNotImplemented
+from omnexa.domains.ai_gateway.exceptions import (
+    GatewayError,
+    GatewayNotImplemented,
+    ProviderAuthError,
+    ProviderBadRequest,
+    ProviderContentFiltered,
+    ProviderContextOverflow,
+    ProviderRateLimited,
+    ProviderTimeout,
+    ProviderUnavailable,
+    ProviderUnsupported,
+)
 from omnexa.domains.ai_gateway.protocol import ChatCompletionRequest
 from omnexa.domains.ai_gateway.schemas import GatewayResponse
 from omnexa.domains.ai_gateway.service import GatewayService
@@ -20,8 +31,12 @@ router = APIRouter(tags=['AI Gateway'])
 
 
 def get_gateway_service() -> GatewayService:
-    """Create gateway service from config with default test adapter."""
-    from omnexa.domains.ai_gateway.adapters import CloudProviderAdapter
+    """Create gateway service from config with default test, ollama and openai_compatible adapters."""
+    from omnexa.domains.ai_gateway.adapters import (
+        CloudProviderAdapter,
+        OllamaAdapter,
+        OpenAICompatibleAdapter,
+    )
     from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
 
     service = GatewayService()
@@ -29,7 +44,14 @@ def get_gateway_service() -> GatewayService:
     service.register(test_adapter)
     cloud_adapter = CloudProviderAdapter()
     service.register(cloud_adapter)
+    ollama_adapter = OllamaAdapter()
+    service.register(ollama_adapter)
+    openai_compatible_adapter = OpenAICompatibleAdapter()
+    service.register(openai_compatible_adapter)
+    vllm_adapter = OpenAICompatibleAdapter(provider_name='vllm', base_url='http://localhost:8000/v1')
+    service.register(vllm_adapter)
     return service
+
 
 
 @router.post('/chat')
@@ -70,6 +92,36 @@ async def gateway_chat(
         return GatewayResponse.model_validate(response)
     except GatewayNotImplemented as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=exc.message) from exc
+    except ProviderUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={'code': exc.code, 'message': exc.message, 'provider': provider},
+        ) from exc
+    except ProviderTimeout as exc:
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail={'code': exc.code, 'message': exc.message, 'provider': provider},
+        ) from exc
+    except ProviderAuthError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={'code': exc.code, 'message': exc.message, 'provider': provider},
+        ) from exc
+    except ProviderRateLimited as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={'code': exc.code, 'message': exc.message, 'provider': provider},
+        ) from exc
+    except (ProviderBadRequest, ProviderContextOverflow, ProviderUnsupported, ProviderContentFiltered) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={'code': exc.code, 'message': exc.message, 'provider': provider},
+        ) from exc
+    except GatewayError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={'code': exc.code, 'message': exc.message, 'provider': provider},
+        ) from exc
 
 
 @router.post('/chat/{provider}/stream')

@@ -17,7 +17,17 @@ from omnexa.core.exceptions import DomainError
 from omnexa.core.logging import configure_logging, get_logger
 from omnexa.db import close_db
 from omnexa.domains.agents.exceptions import AgentError
-from omnexa.domains.auth.exceptions import InvalidCredentials, UserAlreadyExists
+from omnexa.domains.auth.exceptions import (
+    InsufficientPermission,
+    InvalidCredentials,
+    UserAlreadyExists,
+)
+from omnexa.domains.converged.exceptions import (
+    ConvergedIntelligenceError,
+    RecommendationAlreadyDecided,
+    RecommendationNotFound,
+    RunNotFound,
+)
 from omnexa.domains.integrations.exceptions import IntegrationError
 from omnexa.domains.integrations.providers import register_proof_providers
 from omnexa.domains.tools.exceptions import (
@@ -85,6 +95,21 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(api_router, prefix='/api/v1')
+
+    @app.exception_handler(InsufficientPermission)
+    async def insufficient_permission_handler(
+        request: Request, exc: InsufficientPermission
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=403,
+            content={
+                'type': 'https://omnexa.invalid/problems/forbidden',
+                'title': 'Forbidden',
+                'status': 403,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
 
     @app.exception_handler(InvalidCredentials)
     async def invalid_credentials_handler(
@@ -187,6 +212,64 @@ def create_app() -> FastAPI:
             status_code=exc.status_code,
             content=exc.as_problem(request=request),
             media_type='application/problem+json',
+        )
+
+    @app.exception_handler(RecommendationNotFound)
+    async def recommendation_not_found_handler(
+        request: Request, exc: RecommendationNotFound
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={
+                'type': 'https://omnexa.invalid/problems/not-found',
+                'title': 'Recommendation Not Found',
+                'status': 404,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(RunNotFound)
+    async def run_not_found_handler(request: Request, exc: RunNotFound) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={
+                'type': 'https://omnexa.invalid/problems/not-found',
+                'title': 'Run Not Found',
+                'status': 404,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(RecommendationAlreadyDecided)
+    async def recommendation_already_decided_handler(
+        request: Request, exc: RecommendationAlreadyDecided
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                'type': 'https://omnexa.invalid/problems/conflict',
+                'title': 'Recommendation Already Decided',
+                'status': 409,
+                'code': exc.code,
+                'detail': exc.message,
+            },
+        )
+
+    @app.exception_handler(ConvergedIntelligenceError)
+    async def converged_error_handler(
+        request: Request, exc: ConvergedIntelligenceError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=400,
+            content={
+                'type': 'https://omnexa.invalid/problems/converged-error',
+                'title': 'Converged Intelligence Error',
+                'status': 400,
+                'code': exc.code,
+                'detail': exc.message,
+            },
         )
 
     @app.exception_handler(DomainError)

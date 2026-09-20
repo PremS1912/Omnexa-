@@ -22,6 +22,9 @@ MIGRATIONS_DIR = str(
 
 if 'AUTH_ACCESS_TOKEN_SECRET' not in os.environ:
     os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'dev-only-not-real'
+if 'INTEGRATION_ENCRYPTION_KEY' not in os.environ:
+    os.environ['INTEGRATION_ENCRYPTION_KEY'] = '012345678901234567890123456789012345678901'
+
 if 'DATABASE_URL' not in os.environ:
     os.environ['DATABASE_URL'] = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
 if 'TEST_DATABASE_URL' not in os.environ:
@@ -102,6 +105,17 @@ def _reset_database() -> None:
             'seo_links',
             'seo_pages',
             'seo_crawls',
+            'workflow_approvals',
+            'workflow_step_runs',
+            'workflow_runs',
+            'workflow_definitions',
+            'routing_audit_records',
+            'routing_rules',
+            'model_routing_policies',
+            'platform_usage_records',
+            'system_settings',
+            'admin_audit_logs',
+            'feature_flags',
         ):
             conn.execute(text(f'DROP TABLE IF EXISTS {table} CASCADE'))
         conn.execute(text('DROP TABLE IF EXISTS alembic_version CASCADE'))

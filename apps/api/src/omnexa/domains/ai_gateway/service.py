@@ -118,11 +118,29 @@ def create_gateway_service_from_config(
     """Create a gateway service from configuration."""
     service = GatewayService()
     for config in configs:
+        adapter_config = config.config or {}
         if config.provider == 'test':
             from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
 
             adapter: BaseProviderAdapter = TestProviderAdapter()
             service.register(adapter)
+        elif config.provider == 'ollama':
+            from omnexa.domains.ai_gateway.adapters import OllamaAdapter
+
+            base_url = adapter_config.get('base_url', 'http://localhost:11434')
+            service.register(OllamaAdapter(base_url=base_url))
+        elif config.provider in ('openai_compatible', 'vllm'):
+            from omnexa.domains.ai_gateway.adapters import OpenAICompatibleAdapter
+
+            base_url = adapter_config.get('base_url', 'http://localhost:8000/v1')
+            api_key = adapter_config.get('api_key', 'none')
+            service.register(
+                OpenAICompatibleAdapter(
+                    base_url=base_url,
+                    api_key=api_key,
+                    provider_name=config.provider,
+                )
+            )
         else:
             from omnexa.domains.ai_gateway.adapters import CloudProviderAdapter
 

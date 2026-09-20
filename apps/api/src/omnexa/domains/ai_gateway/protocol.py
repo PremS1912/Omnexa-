@@ -4,41 +4,18 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator
 from typing import Any
 
-
-class GatewayError(Exception):
-    """Base gateway error."""
-
-    code = 'gateway.error'
-    provider: str = ''
-
-    def __init__(self, message: str = '', **context: Any) -> None:
-        self.context = context
-        super().__init__(message or self.__class__.__name__)
-
-
-class ProviderTimeout(GatewayError):
-    code = 'gateway.provider_timeout'
-    message = 'Provider request timed out.'
-
-
-class ProviderRateLimited(GatewayError):
-    code = 'gateway.provider_rate_limited'
-    message = 'Provider rate limited.'
-
-
-class ProviderContentFiltered(GatewayError):
-    code = 'gateway.provider_content_filtered'
-    message = 'Provider filtered content.'
-
-
-class ProviderAuthError(GatewayError):
-    code = 'gateway.provider_auth_error'
-    message = 'Provider authentication failed.'
-
-
-class ProviderBusy(GatewayError):
-    code = 'gateway.provider_busy'
-    message = 'Provider is busy.'
+from omnexa.domains.ai_gateway.exceptions import (
+    GatewayError,
+    ProviderAuthError,
+    ProviderBadRequest,
+    ProviderBusy,
+    ProviderContentFiltered,
+    ProviderContextOverflow,
+    ProviderRateLimited,
+    ProviderTimeout,
+    ProviderUnavailable,
+    ProviderUnsupported,
+)
 
 
 class GatewayErrorMapping:
@@ -46,18 +23,40 @@ class GatewayErrorMapping:
 
     @staticmethod
     def from_exception(exc: Exception, provider: str) -> GatewayError:
+        if isinstance(exc, GatewayError):
+            if not exc.provider:
+                exc.provider = provider
+            return exc
         msg = str(exc).lower()
         if 'timeout' in msg or 'timed out' in msg:
-            return ProviderTimeout(provider=provider)
+            return ProviderTimeout(provider=provider, detail=str(exc))
+        if (
+            'connection refused' in msg
+            or 'connect error' in msg
+            or 'unavailable' in msg
+            or 'not running' in msg
+            or 'not reachable' in msg
+            or 'cannot connect' in msg
+            or '503' in msg
+        ):
+            return ProviderUnavailable(provider=provider, detail=str(exc))
         if 'rate' in msg or 'limit' in msg or '429' in msg:
-            return ProviderRateLimited(provider=provider)
-        if 'filter' in msg or 'content' in msg and 'safety' in msg:
-            return ProviderContentFiltered(provider=provider)
-        if 'auth' in msg or 'unauthorized' in msg or 'forbidden' in msg:
-            return ProviderAuthError(provider=provider)
-        if 'busy' in msg or 'unavailable' in msg or '503' in msg:
-            return ProviderBusy(provider=provider)
-        return GatewayError(provider=provider)
+            return ProviderRateLimited(provider=provider, detail=str(exc))
+        if 'filter' in msg or ('content' in msg and 'safety' in msg):
+            return ProviderContentFiltered(provider=provider, detail=str(exc))
+        if 'auth' in msg or 'unauthorized' in msg or 'forbidden' in msg or '401' in msg or '403' in msg:
+            return ProviderAuthError(provider=provider, detail=str(exc))
+        if 'context' in msg and ('overflow' in msg or 'length' in msg or 'token' in msg or 'maximum context' in msg):
+            return ProviderContextOverflow(provider=provider, detail=str(exc))
+        if 'not supported' in msg or 'unsupported' in msg:
+            return ProviderUnsupported(provider=provider, detail=str(exc))
+        if 'invalid' in msg or 'bad request' in msg or '400' in msg or '422' in msg or 'not found' in msg:
+            return ProviderBadRequest(provider=provider, detail=str(exc))
+        if 'busy' in msg:
+            return ProviderBusy(provider=provider, detail=str(exc))
+        return GatewayError(message=str(exc), provider=provider)
+
+
 
 
 class CompletionChunk:
@@ -144,6 +143,8 @@ class BaseProviderAdapter(ABC):
 
 
 class TestProviderAdapter(BaseProviderAdapter):
+    __test__ = False
+
     """Deterministic test adapter that returns predictable responses."""
 
     provider_name = 'test'
