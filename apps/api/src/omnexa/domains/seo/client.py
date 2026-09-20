@@ -112,7 +112,7 @@ def resolve_and_validate_host(host: str, port: int = 443) -> list[str]:
     for family, _, _, _, sockaddr in addrinfo:
         if family not in (socket.AF_INET, socket.AF_INET6):
             continue
-        ip_str = sockaddr[0]
+        ip_str = str(sockaddr[0])
         ip_obj = ipaddress.ip_address(ip_str)
         if is_blocked_ip(ip_obj):
             raise CrawlSecurityError(
