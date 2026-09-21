@@ -426,8 +426,9 @@ wheels = [
 [[package]]
 name = "omnexa-api"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
+    { name = "alembic" },
     { name = "argon2-cffi" },
     { name = "cryptography" },
     { name = "email-validator" },
@@ -447,7 +448,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "alembic" },
     { name = "httpx" },
     { name = "mypy" },
     { name = "pytest" },
@@ -458,6 +458,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "alembic", specifier = ">=1.13,<2" },
     { name = "argon2-cffi", specifier = ">=25.1.0" },
     { name = "cryptography", specifier = "==46.0.3" },
     { name = "email-validator", specifier = ">=2,<3" },
@@ -477,7 +478,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "alembic", specifier = ">=1.13,<2" },
     { name = "httpx", specifier = "==0.26.0" },
     { name = "mypy", specifier = "==1.8.0" },
     { name = "pytest", specifier = "==8.0.0" },
