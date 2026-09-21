@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { AuthForm } from '@/components/AuthForm';
 import { HealthStatus } from '@/components/HealthStatus';
@@ -44,10 +44,10 @@ export default function HomePage() {
     setUserEmail(null);
   };
 
-  const handleUnauthorized = () => {
+  const handleUnauthorized = useCallback(() => {
     setIsAuthenticated(false);
     setUserEmail(null);
-  };
+  }, []);
 
   return (
     <main className="min-h-screen p-4 md:p-8">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { JobListResponse, JobStatus } from '@omnexa/contracts';
 
@@ -19,26 +19,29 @@ export function JobsList({ onUnauthorized }: JobsListProps = {}) {
     hasMore: boolean;
   }>({ nextCursor: null, hasMore: false });
 
-  const fetchJobs = async (cursor?: string) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await apiClient.getJobs({ cursor, limit: 20 });
-      setJobs(response.items);
-      setPagination({
-        nextCursor: response.next_cursor ?? null,
-        hasMore: response.has_more,
-      });
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        onUnauthorized?.();
-        return;
+  const fetchJobs = useCallback(
+    async (cursor?: string) => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await apiClient.getJobs({ cursor, limit: 20 });
+        setJobs(response.items);
+        setPagination({
+          nextCursor: response.next_cursor ?? null,
+          hasMore: response.has_more,
+        });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          onUnauthorized?.();
+          return;
+        }
+        setError(err instanceof Error ? err.message : 'Failed to fetch jobs');
+      } finally {
+        setLoading(false);
       }
-      setError(err instanceof Error ? err.message : 'Failed to fetch jobs');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [onUnauthorized]
+  );
 
   useEffect(() => {
     void fetchJobs();
@@ -46,7 +49,7 @@ export function JobsList({ onUnauthorized }: JobsListProps = {}) {
       void fetchJobs();
     }, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchJobs]);
 
   const getStatusColor = (status: JobStatus) => {
     switch (status) {

@@ -70,5 +70,13 @@ module.exports = {
     '@typescript-eslint/no-floating-promises': 'warn',
     '@typescript-eslint/no-misused-promises': 'warn',
   },
+  overrides: [
+    {
+      files: ['**/*.test.ts', '**/*.test.tsx'],
+      rules: {
+        '@typescript-eslint/unbound-method': 'off',
+      },
+    },
+  ],
   ignorePatterns: ['node_modules/', 'dist/', 'build/', '.next/', '*.config.*', 'tests/e2e/'],
 };
