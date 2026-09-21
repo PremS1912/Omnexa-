@@ -4,9 +4,13 @@ import { useEffect, useState } from 'react';
 
 import type { JobListResponse, JobStatus } from '@omnexa/contracts';
 
-import { apiClient } from '@/lib/api-client';
+import { ApiError, apiClient } from '@/lib/api-client';
 
-export function JobsList() {
+interface JobsListProps {
+  onUnauthorized?: () => void;
+}
+
+export function JobsList({ onUnauthorized }: JobsListProps = {}) {
   const [jobs, setJobs] = useState<JobListResponse['items']>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +30,10 @@ export function JobsList() {
         hasMore: response.has_more,
       });
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        onUnauthorized?.();
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Failed to fetch jobs');
     } finally {
       setLoading(false);

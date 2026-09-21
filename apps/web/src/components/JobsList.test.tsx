@@ -4,9 +4,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobListResponse, JobResponse } from '@omnexa/contracts';
 
 import { JobsList } from '@/components/JobsList';
-import { apiClient } from '@/lib/api-client';
+import type * as ApiClientModule from '@/lib/api-client';
+import { ApiError, apiClient } from '@/lib/api-client';
 
-vi.mock('@/lib/api-client');
+vi.mock('@/lib/api-client', async () => {
+  const actual = await vi.importActual<typeof ApiClientModule>('@/lib/api-client');
+  return {
+    ...actual,
+    apiClient: {
+      getJobs: vi.fn(),
+      getStoredAccessToken: vi.fn(),
+    },
+  };
+});
 
 const mockApiClient = vi.mocked(apiClient);
 
@@ -105,6 +115,17 @@ describe('JobsList', () => {
     expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
   });
 
+  it('calls onUnauthorized callback on 401 ApiError', async () => {
+    const onUnauthorized = vi.fn();
+    mockApiClient.getJobs.mockRejectedValue(new ApiError('Unauthorized', 401));
+
+    render(<JobsList onUnauthorized={onUnauthorized} />);
+
+    await waitFor(() => {
+      expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('shows empty state when no jobs', async () => {
     mockApiClient.getJobs.mockResolvedValue({
       items: [],
@@ -123,7 +144,6 @@ describe('JobsList', () => {
     render(<JobsList />);
 
     await waitFor(() => {
-      // Check that dates are formatted (locale-specific, so just check they're not ISO strings)
       const createdCells = screen.getAllByText(
         /1\/15\/2024|15\/1\/2024|15\.1\.2024|15-1-2024|Jan 15|2024/
       );
