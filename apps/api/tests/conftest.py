@@ -125,6 +125,8 @@ def _reset_database() -> None:
             "platform_usage_records",
             "system_settings",
             "admin_audit_logs",
+            "converged_recommendations",
+            "converged_intelligence_runs",
             "feature_flags",
         ):
             conn.execute(text(f"DROP TABLE IF EXISTS {table} CASCADE"))

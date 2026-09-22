@@ -82,6 +82,10 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 exclude = [
     "^tests/",
+    "^build/",
+    "^dist/",
+    "^\\.venv/",
+    "^node_modules/",
 ]
 
 [[tool.mypy.overrides]]
