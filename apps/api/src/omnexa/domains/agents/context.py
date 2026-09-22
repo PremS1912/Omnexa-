@@ -22,46 +22,46 @@ async def assemble_context(
     if agent_definition.system_instructions:
         context.append(
             {
-                'role': 'system',
-                'content': agent_definition.system_instructions,
-                'source': 'agent_definition',
+                "role": "system",
+                "content": agent_definition.system_instructions,
+                "source": "agent_definition",
             }
         )
 
     context.append(
         {
-            'role': 'user',
-            'content': f'GOAL: {goal}',
-            'source': 'run_goal',
+            "role": "user",
+            "content": f"GOAL: {goal}",
+            "source": "run_goal",
         }
     )
 
     for step in steps:
-        if step.get('tool_result'):
+        if step.get("tool_result"):
             context.append(
                 {
-                    'role': 'tool',
-                    'content': step['tool_result'],
-                    'source': 'tool_result',
+                    "role": "tool",
+                    "content": step["tool_result"],
+                    "source": "tool_result",
                 }
             )
-        if step.get('output'):
+        if step.get("output"):
             context.append(
                 {
-                    'role': 'assistant',
-                    'content': step['output'].get('summary', ''),
-                    'source': 'agent_step',
+                    "role": "assistant",
+                    "content": step["output"].get("summary", ""),
+                    "source": "agent_step",
                 }
             )
 
     tools = await _get_allowed_tools(tool_repo, organization_id, agent_definition)
-    tool_schemas = [{'name': t.name, 'description': t.description or ''} for t in tools]
+    tool_schemas = [{"name": t.name, "description": t.description or ""} for t in tools]
     if tool_schemas:
         context.append(
             {
-                'role': 'system',
-                'content': f'Available tools: {tool_schemas}',
-                'source': 'tool_registry',
+                "role": "system",
+                "content": f"Available tools: {tool_schemas}",
+                "source": "tool_registry",
             }
         )
 
@@ -84,9 +84,9 @@ def format_memory_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for item in items:
         formatted.append(
             {
-                'role': 'system',
-                'content': f'[Memory] {item.get("content", "")}',
-                'source': f'memory:{item.get("scope", "unknown")}',
+                "role": "system",
+                "content": f"[Memory] {item.get('content', '')}",
+                "source": f"memory:{item.get('scope', 'unknown')}",
             }
         )
     return formatted

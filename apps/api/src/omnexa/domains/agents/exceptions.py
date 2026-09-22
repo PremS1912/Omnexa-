@@ -6,73 +6,73 @@ from omnexa.core.exceptions import DomainError
 
 
 class AgentError(DomainError):
-    code = 'agent.error'
-    message = 'An agent error occurred.'
+    code = "agent.error"
+    message = "An agent error occurred."
 
     def __init__(self, **context: Any) -> None:
         super().__init__(**context)
 
 
 class AgentNotFound(AgentError):
-    code = 'agent.not_found'
-    message = 'Agent definition not found.'
+    code = "agent.not_found"
+    message = "Agent definition not found."
 
 
 class AgentRunNotFound(AgentError):
-    code = 'agent.run_not_found'
-    message = 'Agent run not found.'
+    code = "agent.run_not_found"
+    message = "Agent run not found."
 
 
 class BudgetExhausted(AgentError):
-    code = 'agent.budget_exhausted'
-    message = 'Agent budget exhausted.'
+    code = "agent.budget_exhausted"
+    message = "Agent budget exhausted."
 
 
 class AgentStepFailed(AgentError):
-    code = 'agent.step_failed'
-    message = 'Agent step failed.'
+    code = "agent.step_failed"
+    message = "Agent step failed."
 
 
 class AgentApprovalPending(AgentError):
-    code = 'agent.approval_pending'
-    message = 'Agent run is awaiting approval.'
+    code = "agent.approval_pending"
+    message = "Agent run is awaiting approval."
 
 
 class AgentCancelled(AgentError):
-    code = 'agent.cancelled'
-    message = 'Agent run cancelled.'
+    code = "agent.cancelled"
+    message = "Agent run cancelled."
 
 
 class AgentFailed(AgentError):
-    code = 'agent.failed'
-    message = 'Agent run failed.'
+    code = "agent.failed"
+    message = "Agent run failed."
 
 
 class AgentCompleted(AgentError):
-    code = 'agent.completed'
-    message = 'Agent run completed.'
+    code = "agent.completed"
+    message = "Agent run completed."
 
 
 class MemoryPortMissing(AgentError):
-    code = 'agent.memory_port_missing'
-    message = 'Memory port not configured.'
+    code = "agent.memory_port_missing"
+    message = "Memory port not configured."
 
 
 class SandboxError(DomainError):
-    code = 'sandbox.error'
-    message = 'A sandbox error occurred.'
+    code = "sandbox.error"
+    message = "A sandbox error occurred."
 
 
 class SandboxTimeout(SandboxError):
-    code = 'sandbox.timeout'
-    message = 'Sandbox execution timed out.'
+    code = "sandbox.timeout"
+    message = "Sandbox execution timed out."
 
 
 class SandboxCancelled(SandboxError):
-    code = 'sandbox.cancelled'
-    message = 'Sandbox execution cancelled.'
+    code = "sandbox.cancelled"
+    message = "Sandbox execution cancelled."
 
 
 class SandboxNotRunning(SandboxError):
-    code = 'sandbox.not_running'
-    message = 'Sandbox session is not running.'
+    code = "sandbox.not_running"
+    message = "Sandbox session is not running."

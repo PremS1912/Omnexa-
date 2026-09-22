@@ -26,17 +26,17 @@ class FakeService:
         self.calls: list[tuple[object, ...]] = []
 
     async def execute(self, *args: object, **kwargs: object) -> dict[str, object]:
-        self.calls.append(('execute', args, kwargs))
-        return {'status': 'ok'}
+        self.calls.append(("execute", args, kwargs))
+        return {"status": "ok"}
 
     async def process_webhook_event(self, *args: object) -> dict[str, object]:
-        self.calls.append(('webhook', args, {}))
-        return {'status': 'processed'}
+        self.calls.append(("webhook", args, {}))
+        return {"status": "processed"}
 
 
 def make_job(
     *,
-    job_type: str = 'integration.action',
+    job_type: str = "integration.action",
     payload: dict[str, object] | None = None,
 ) -> JobModel:
     return JobModel(
@@ -56,10 +56,10 @@ def make_job(
 def test_worker_dispatches_integration_action() -> None:
     job = make_job(
         payload={
-            'connection_id': str(uuid4()),
-            'action_key': 'github.issue.read',
-            'arguments': {'owner': 'example', 'repo': 'repo', 'number': 1},
-            'idempotency_key': 'action-1',
+            "connection_id": str(uuid4()),
+            "action_key": "github.issue.read",
+            "arguments": {"owner": "example", "repo": "repo", "number": 1},
+            "idempotency_key": "action-1",
         }
     )
     service = FakeService()
@@ -67,49 +67,49 @@ def test_worker_dispatches_integration_action() -> None:
     async def run() -> None:
         result = await JobWorker()._execute(service, job, asyncio.Event())
         assert isinstance(result, dict)
-        assert result['status'] == 'ok'
-        assert service.calls[0][0] == 'execute'
+        assert result["status"] == "ok"
+        assert service.calls[0][0] == "execute"
         assert isinstance(service.calls[0][2], dict)
-        assert service.calls[0][2]['idempotency_key'] == 'action-1'
+        assert service.calls[0][2]["idempotency_key"] == "action-1"
 
     asyncio.run(run())
 
 
 def test_worker_dispatches_webhook_job() -> None:
     job = make_job(
-        job_type='integration.webhook',
-        payload={'event_id': 'event-1'},
+        job_type="integration.webhook",
+        payload={"event_id": "event-1"},
     )
     service = FakeService()
 
     async def run() -> None:
         result = await JobWorker()._execute(service, job, asyncio.Event())
-        assert result == {'status': 'processed'}
-        assert service.calls[0] == ('webhook', (job.organization_id, 'event-1'), {})
+        assert result == {"status": "processed"}
+        assert service.calls[0] == ("webhook", (job.organization_id, "event-1"), {})
 
     asyncio.run(run())
 
 
 def test_worker_rejects_unknown_job_type() -> None:
-    job = make_job(job_type='unknown', payload={})
+    job = make_job(job_type="unknown", payload={})
 
     async def run() -> None:
-        with pytest.raises(ValueError, match='Unsupported job type'):
+        with pytest.raises(ValueError, match="Unsupported job type"):
             await JobWorker()._execute(FakeService(), job, asyncio.Event())
 
     asyncio.run(run())
 
 
 def test_safe_error_does_not_expose_exception_text() -> None:
-    error = _safe_error(RuntimeError('credential secret'))
-    assert error == {'code': 'job.execution_failed', 'message': 'Job execution failed'}
+    error = _safe_error(RuntimeError("credential secret"))
+    assert error == {"code": "job.execution_failed", "message": "Job execution failed"}
 
 
 @pytest.mark.asyncio
 async def test_executor_cancels_adapter_when_worker_cancels() -> None:
     started = asyncio.Event()
     adapter = SimpleNamespace(
-        key='test',
+        key="test",
         execute=None,
     )
 
@@ -124,9 +124,9 @@ async def test_executor_cancels_adapter_when_worker_cancels() -> None:
         @staticmethod
         def get_action(_: str, __: str) -> ActionDefinition:
             return ActionDefinition(
-                key='test.read',
-                input_schema={'type': 'object'},
-                output_schema={'type': 'object'},
+                key="test.read",
+                input_schema={"type": "object"},
+                output_schema={"type": "object"},
                 risk_class=RiskClass.READ,
                 timeout_seconds=1,
             )
@@ -138,7 +138,7 @@ async def test_executor_cancels_adapter_when_worker_cancels() -> None:
     executor = IntegrationExecutor(Registry())
     cancel_event = asyncio.Event()
     task = asyncio.create_task(
-        executor.execute('test', 'connection', 'test.read', {}, {}, cancel_event=cancel_event)
+        executor.execute("test", "connection", "test.read", {}, {}, cancel_event=cancel_event)
     )
     await started.wait()
     cancel_event.set()
@@ -155,39 +155,39 @@ def test_webhook_processing_marks_event_processed() -> None:
         organization_id=organization_id,
         definition_id=definition_id,
         connection_id=connection_id,
-        provider_event_id='event-1',
-        event_type='push',
-        normalized_event={'type': 'push'},
-        payload_hash='hash',
-        status='received',
+        provider_event_id="event-1",
+        event_type="push",
+        normalized_event={"type": "push"},
+        payload_hash="hash",
+        status="received",
         received_at=datetime.now(),
     )
     connection = IntegrationConnection(
         id=connection_id,
         organization_id=organization_id,
         definition_id=definition_id,
-        name='connection',
-        status='active',
+        name="connection",
+        status="active",
         encrypted_credentials={},
-        credential_key_version='v1',
+        credential_key_version="v1",
         scopes=[],
     )
     definition = IntegrationDefinition(
         id=definition_id,
-        key='github',
-        display_name='GitHub',
-        authentication_type='oauth2',
+        key="github",
+        display_name="GitHub",
+        authentication_type="oauth2",
         scopes=[],
         capabilities={},
         rate_limits={},
         webhook_support=True,
-        documentation_url='https://example.invalid',
+        documentation_url="https://example.invalid",
     )
 
     class Repository:
         async def get_webhook_event(self, org: UUID, event_id: str) -> IntegrationWebhookEvent:
             assert org == organization_id
-            assert event_id == 'event-1'
+            assert event_id == "event-1"
             return event
 
         async def get_connection(self, org: UUID, cid: UUID) -> IntegrationConnection:
@@ -201,7 +201,7 @@ def test_webhook_processing_marks_event_processed() -> None:
 
         async def mark_webhook_processed(self, item: IntegrationWebhookEvent) -> None:
             assert item is event
-            item.status = 'processed'
+            item.status = "processed"
 
     service = object.__new__(IntegrationService)
     service.repository = Repository()
@@ -209,9 +209,9 @@ def test_webhook_processing_marks_event_processed() -> None:
     service._audit = audit
 
     async def run() -> None:
-        result = await IntegrationService.process_webhook_event(service, organization_id, 'event-1')
-        assert result == {'status': 'processed', 'event_id': 'event-1'}
-        assert event.status == 'processed'
+        result = await IntegrationService.process_webhook_event(service, organization_id, "event-1")
+        assert result == {"status": "processed", "event_id": "event-1"}
+        assert event.status == "processed"
         audit.assert_awaited_once()
 
     asyncio.run(run())
@@ -221,14 +221,14 @@ def test_worker_dispatches_seo_crawl_job() -> None:
     crawl_id = uuid4()
     org_id = uuid4()
     job = make_job(
-        job_type='seo.crawl',
-        payload={'crawl_id': str(crawl_id)},
+        job_type="seo.crawl",
+        payload={"crawl_id": str(crawl_id)},
     )
     job.organization_id = org_id
 
     mock_crawl = SimpleNamespace(
         id=crawl_id,
-        status='completed',
+        status="completed",
         seo_score=95.0,
         total_urls_crawled=12,
         total_issues_count=3,
@@ -258,11 +258,11 @@ def test_worker_dispatches_seo_crawl_job() -> None:
             fake_session = AsyncMock()
             result = await JobWorker()._execute(fake_session, job, asyncio.Event())
             assert result == {
-                'crawl_id': str(crawl_id),
-                'status': 'completed',
-                'seo_score': 95.0,
-                'total_urls_crawled': 12,
-                'total_issues_count': 3,
+                "crawl_id": str(crawl_id),
+                "status": "completed",
+                "seo_score": 95.0,
+                "total_urls_crawled": 12,
+                "total_issues_count": 3,
             }
         finally:
             worker_mod.SEOService = orig_service  # type: ignore[misc]

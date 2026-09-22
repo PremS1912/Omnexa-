@@ -33,7 +33,7 @@ class CrawlResult:
     summary: dict[str, Any]
     total_urls_found: int
     total_urls_crawled: int
-    status: str = 'completed'
+    status: str = "completed"
     error_message: str | None = None
 
 
@@ -57,7 +57,7 @@ class SEOCrawler:
         respect_robots: bool = True,
         client: SafeCrawlerClient | None = None,
     ) -> None:
-        self.target_domain = target_domain.lower().lstrip('.')
+        self.target_domain = target_domain.lower().lstrip(".")
         self.seed_urls = seed_urls
         self.max_pages = min(max(1, max_pages), 1000)
         self.max_depth = min(max(0, max_depth), 20)
@@ -70,10 +70,10 @@ class SEOCrawler:
 
         domains = set(allowed_domains) if allowed_domains else {self.target_domain}
         domains.add(self.target_domain)
-        self.allowed_domains = {d.lower().lstrip('.') for d in domains}
+        self.allowed_domains = {d.lower().lstrip(".") for d in domains}
 
         self.client = client or SafeCrawlerClient(
-            user_agent=user_agent or 'OmnexaBot/1.0 (+https://omnexa.ai/bot; bot@omnexa.ai)',
+            user_agent=user_agent or "OmnexaBot/1.0 (+https://omnexa.ai/bot; bot@omnexa.ai)",
             allowed_domains=self.allowed_domains,
         )
 
@@ -90,10 +90,10 @@ class SEOCrawler:
         except Exception:
             return False
 
-        if parsed.scheme not in ('http', 'https'):
+        if parsed.scheme not in ("http", "https"):
             return False
 
-        host = (parsed.hostname or '').lower()
+        host = (parsed.hostname or "").lower()
         if not host:
             return False
 
@@ -102,13 +102,13 @@ class SEOCrawler:
             if host == allowed:
                 matched = True
                 break
-            if self.include_subdomains and host.endswith('.' + allowed):
+            if self.include_subdomains and host.endswith("." + allowed):
                 matched = True
                 break
         if not matched:
             return False
 
-        path = parsed.path or '/'
+        path = parsed.path or "/"
         for pattern in self.exclude_patterns:
             if pattern and re.search(pattern, path):
                 return False
@@ -117,13 +117,13 @@ class SEOCrawler:
 
     async def _init_robots_and_sitemaps(self, frontier: list[FrontierItem]) -> None:
         """Fetch robots.txt and sitemaps to seed the frontier."""
-        primary_scheme = 'https'
+        primary_scheme = "https"
         if self.seed_urls:
             parsed_seed = urlparse(self.seed_urls[0])
             if parsed_seed.scheme:
                 primary_scheme = parsed_seed.scheme
 
-        robots_url = f'{primary_scheme}://{self.target_domain}/robots.txt'
+        robots_url = f"{primary_scheme}://{self.target_domain}/robots.txt"
         if self.respect_robots:
             fetch_res = await self.client.fetch(robots_url)
             if fetch_res.status_code == 200 and fetch_res.body:
@@ -135,7 +135,7 @@ class SEOCrawler:
         if self.fetch_sitemaps:
             sitemap_queue = list(self.robots_parser.sitemaps)
             if not sitemap_queue:
-                sitemap_queue.append(f'{primary_scheme}://{self.target_domain}/sitemap.xml')
+                sitemap_queue.append(f"{primary_scheme}://{self.target_domain}/sitemap.xml")
 
             visited_sitemaps: set[str] = set()
             max_sitemaps = 10
@@ -156,7 +156,7 @@ class SEOCrawler:
                     if sm_res.status_code == 200 and sm_res.body:
                         discovered_urls, sub_sitemaps = SitemapParser.parse(sm_res.body)
                         for u in discovered_urls:
-                            clean_u = u.split('#')[0].strip()
+                            clean_u = u.split("#")[0].strip()
                             if (
                                 clean_u
                                 and self._is_url_in_scope(clean_u)
@@ -165,10 +165,10 @@ class SEOCrawler:
                             ):
                                 self.queued_urls.add(clean_u)
                                 frontier.append(
-                                    FrontierItem(url=clean_u, depth=1, discovery_source='sitemap')
+                                    FrontierItem(url=clean_u, depth=1, discovery_source="sitemap")
                                 )
                         for sub_sm in sub_sitemaps:
-                            clean_sub = sub_sm.split('#')[0].strip()
+                            clean_sub = sub_sm.split("#")[0].strip()
                             if (
                                 clean_sub
                                 and clean_sub not in visited_sitemaps
@@ -184,14 +184,14 @@ class SEOCrawler:
 
         # Seed URLs first
         for seed in self.seed_urls:
-            clean_seed = seed.split('#')[0].strip()
+            clean_seed = seed.split("#")[0].strip()
             if (
                 clean_seed
                 and self._is_url_in_scope(clean_seed)
                 and clean_seed not in self.queued_urls
             ):
                 self.queued_urls.add(clean_seed)
-                frontier.append(FrontierItem(url=clean_seed, depth=0, discovery_source='seed'))
+                frontier.append(FrontierItem(url=clean_seed, depth=0, discovery_source="seed"))
 
         # Fetch robots.txt and discover sitemaps
         try:
@@ -201,12 +201,12 @@ class SEOCrawler:
 
         semaphore = asyncio.Semaphore(self.max_concurrency)
         total_found = len(self.queued_urls)
-        status = 'completed'
+        status = "completed"
         error_message = None
 
         while frontier and len(self.visited_urls) < self.max_pages:
             if cancel_event and cancel_event.is_set():
-                status = 'cancelled'
+                status = "cancelled"
                 break
 
             batch = frontier[: self.max_concurrency]
@@ -302,7 +302,7 @@ class SEOCrawler:
                         self.queued_urls.add(target)
                         new_items.append(
                             FrontierItem(
-                                url=target, depth=item.depth + 1, discovery_source='inlink'
+                                url=target, depth=item.depth + 1, discovery_source="inlink"
                             )
                         )
 

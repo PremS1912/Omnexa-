@@ -18,7 +18,7 @@ class AgentRules:
 class RobotsTxtParser:
     """Parses robots.txt and evaluates path permissions and sitemaps."""
 
-    def __init__(self, content: str = '') -> None:
+    def __init__(self, content: str = "") -> None:
         self.rules_by_agent: dict[str, AgentRules] = {}
         self.sitemaps: list[str] = []
         if content:
@@ -27,36 +27,36 @@ class RobotsTxtParser:
     def parse(self, content: str) -> None:
         current_agents: list[str] = []
         for line in content.splitlines():
-            clean_line = line.split('#', 1)[0].strip()
-            if not clean_line or ':' not in clean_line:
+            clean_line = line.split("#", 1)[0].strip()
+            if not clean_line or ":" not in clean_line:
                 continue
 
-            directive, value = clean_line.split(':', 1)
+            directive, value = clean_line.split(":", 1)
             directive = directive.strip().lower()
             val = value.strip()
 
-            if directive == 'user-agent':
+            if directive == "user-agent":
                 agent_name = val.lower()
-                if not current_agents or directive != 'user-agent':
+                if not current_agents or directive != "user-agent":
                     current_agents = [agent_name]
                 else:
                     current_agents.append(agent_name)
                 for a in current_agents:
                     if a not in self.rules_by_agent:
                         self.rules_by_agent[a] = AgentRules()
-            elif directive == 'disallow':
+            elif directive == "disallow":
                 if not current_agents:
                     continue
                 for a in current_agents:
                     if val:
                         self.rules_by_agent[a].disallow.append(val)
-            elif directive == 'allow':
+            elif directive == "allow":
                 if not current_agents:
                     continue
                 for a in current_agents:
                     if val:
                         self.rules_by_agent[a].allow.append(val)
-            elif directive == 'crawl-delay':
+            elif directive == "crawl-delay":
                 if not current_agents:
                     continue
                 try:
@@ -65,28 +65,28 @@ class RobotsTxtParser:
                         self.rules_by_agent[a].crawl_delay = delay
                 except ValueError:
                     pass
-            elif directive == 'sitemap':
+            elif directive == "sitemap":
                 if val and val not in self.sitemaps:
                     self.sitemaps.append(val)
 
     def is_allowed(self, user_agent: str, url_or_path: str) -> bool:
         """Check if a URL or path is allowed for the specified user agent."""
         parsed = urlparse(url_or_path)
-        path = parsed.path or '/'
+        path = parsed.path or "/"
         if parsed.query:
-            path += '?' + parsed.query
+            path += "?" + parsed.query
 
         ua_lower = user_agent.lower()
         matched_rules: AgentRules | None = None
 
         # Look for exact or token match in registered agents
         for agent_key in self.rules_by_agent:
-            if agent_key != '*' and (agent_key in ua_lower or ua_lower in agent_key):
+            if agent_key != "*" and (agent_key in ua_lower or ua_lower in agent_key):
                 matched_rules = self.rules_by_agent[agent_key]
                 break
 
         if matched_rules is None:
-            matched_rules = self.rules_by_agent.get('*')
+            matched_rules = self.rules_by_agent.get("*")
 
         if matched_rules is None:
             return True
@@ -105,28 +105,28 @@ class RobotsTxtParser:
     @property
     def crawl_delay(self) -> float | None:
         """Default crawl delay if defined."""
-        return self.get_crawl_delay('*')
+        return self.get_crawl_delay("*")
 
-    def get_crawl_delay(self, user_agent: str = '*') -> float | None:
+    def get_crawl_delay(self, user_agent: str = "*") -> float | None:
         """Get declared crawl delay for user agent if any."""
         ua_lower = user_agent.lower()
         for agent_key, rules in self.rules_by_agent.items():
-            if agent_key != '*' and (agent_key in ua_lower or ua_lower in agent_key):
+            if agent_key != "*" and (agent_key in ua_lower or ua_lower in agent_key):
                 if rules.crawl_delay is not None:
                     return rules.crawl_delay
-        wildcard_rules = self.rules_by_agent.get('*')
+        wildcard_rules = self.rules_by_agent.get("*")
         return wildcard_rules.crawl_delay if wildcard_rules else None
 
     @staticmethod
     def _path_matches(pattern: str, path: str) -> bool:
         if not pattern:
             return False
-        regex = re.escape(pattern).replace(r'\*', '.*')
-        if not pattern.endswith('$'):
-            regex += '.*'
+        regex = re.escape(pattern).replace(r"\*", ".*")
+        if not pattern.endswith("$"):
+            regex += ".*"
         else:
-            regex = regex[:-2] + '$'
-        return bool(re.match('^' + regex, path))
+            regex = regex[:-2] + "$"
+        return bool(re.match("^" + regex, path))
 
 
 class SitemapParser:
@@ -145,16 +145,16 @@ class SitemapParser:
 
         tag = root.tag.lower()
         # Sitemap index contains sub-sitemaps
-        if 'sitemapindex' in tag:
+        if "sitemapindex" in tag:
             for sitemap in root.iter():
-                if sitemap.tag.lower().endswith('loc') and sitemap.text:
+                if sitemap.tag.lower().endswith("loc") and sitemap.text:
                     loc = sitemap.text.strip()
                     if loc:
                         sub_sitemaps.append(loc)
         else:
             # Standard urlset
             for elem in root.iter():
-                if elem.tag.lower().endswith('loc') and elem.text:
+                if elem.tag.lower().endswith("loc") and elem.text:
                     loc = elem.text.strip()
                     if loc:
                         urls.append(loc)

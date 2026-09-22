@@ -21,10 +21,10 @@ from omnexa.domains.agents.service import AgentsService
 from omnexa.domains.auth.deps import get_current_user
 from omnexa.domains.auth.models import User
 
-router = APIRouter(tags=['Agents'])
+router = APIRouter(tags=["Agents"])
 
 
-@router.post('', response_model=AgentDefinitionResponse, status_code=201)
+@router.post("", response_model=AgentDefinitionResponse, status_code=201)
 async def create_agent(
     request: Request,
     data: AgentDefinitionCreate,
@@ -36,7 +36,7 @@ async def create_agent(
     return definition
 
 
-@router.get('', response_model=list[AgentDefinitionResponse])
+@router.get("", response_model=list[AgentDefinitionResponse])
 async def list_agents(
     request: Request,
     user: User = Depends(get_current_user),
@@ -49,7 +49,7 @@ async def list_agents(
     return definitions
 
 
-@router.get('/runs', response_model=list[AgentRunResponse])
+@router.get("/runs", response_model=list[AgentRunResponse])
 async def list_runs(
     request: Request,
     user: User = Depends(get_current_user),
@@ -61,7 +61,7 @@ async def list_runs(
     return runs
 
 
-@router.get('/runs/{run_id}', response_model=AgentRunResponse)
+@router.get("/runs/{run_id}", response_model=AgentRunResponse)
 async def get_run(
     run_id: uuid.UUID,
     user: User = Depends(get_current_user),
@@ -69,11 +69,11 @@ async def get_run(
 ) -> AgentRun | None:
     run = await service.get_run(run_id)
     if run is None:
-        raise HTTPException(status_code=404, detail='Run not found')
+        raise HTTPException(status_code=404, detail="Run not found")
     return run
 
 
-@router.post('/runs/{run_id}/resume', response_model=AgentRunResponse)
+@router.post("/runs/{run_id}/resume", response_model=AgentRunResponse)
 async def resume_run(
     run_id: uuid.UUID,
     user: User = Depends(get_current_user),
@@ -84,17 +84,17 @@ async def resume_run(
     return run
 
 
-@router.post('/runs/{run_id}/cancel')
+@router.post("/runs/{run_id}/cancel")
 async def cancel_run(
     run_id: uuid.UUID,
     user: User = Depends(get_current_user),
     service: AgentsService = Depends(get_agents_service),
 ) -> dict[str, Any]:
     await service.cancel_run_safe(run_id)
-    return {'cancelled': True, 'run_id': str(run_id)}
+    return {"cancelled": True, "run_id": str(run_id)}
 
 
-@router.get('/runs/{run_id}/steps', response_model=list[AgentStepResponse])
+@router.get("/runs/{run_id}/steps", response_model=list[AgentStepResponse])
 async def get_steps(
     run_id: uuid.UUID,
     user: User = Depends(get_current_user),
@@ -104,7 +104,7 @@ async def get_steps(
     return steps
 
 
-@router.get('/{agent_id}', response_model=AgentDefinitionResponse)
+@router.get("/{agent_id}", response_model=AgentDefinitionResponse)
 async def get_agent(
     agent_id: uuid.UUID,
     request: Request,
@@ -114,11 +114,11 @@ async def get_agent(
     org_id = await get_organization_id(request)
     definition = await service.get_definition(org_id, agent_id)
     if definition is None:
-        raise HTTPException(status_code=404, detail='Agent not found')
+        raise HTTPException(status_code=404, detail="Agent not found")
     return definition
 
 
-@router.patch('/{agent_id}', response_model=AgentDefinitionResponse)
+@router.patch("/{agent_id}", response_model=AgentDefinitionResponse)
 async def update_agent(
     agent_id: uuid.UUID,
     request: Request,
@@ -129,11 +129,11 @@ async def update_agent(
     org_id = await get_organization_id(request)
     definition = await service.update_definition(org_id, agent_id, data)
     if definition is None:
-        raise HTTPException(status_code=404, detail='Agent not found')
+        raise HTTPException(status_code=404, detail="Agent not found")
     return definition
 
 
-@router.post('/{agent_id}/runs', response_model=AgentRunResponse, status_code=202)
+@router.post("/{agent_id}/runs", response_model=AgentRunResponse, status_code=202)
 async def create_run(
     agent_id: uuid.UUID,
     request: Request,
@@ -142,5 +142,5 @@ async def create_run(
     service: AgentsService = Depends(get_agents_service),
 ) -> AgentRun:
     org_id = await get_organization_id(request)
-    run = await service.create_run(org_id, agent_id, data.goal or '')
+    run = await service.create_run(org_id, agent_id, data.goal or "")
     return run

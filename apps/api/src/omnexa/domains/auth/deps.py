@@ -38,8 +38,8 @@ async def get_current_user(
     session: Annotated[AsyncSession, Depends(get_session)],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> User:
-    auth_header = request.headers.get('Authorization', '')
-    if not auth_header.startswith('Bearer '):
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
         raise InvalidCredentials()
 
     token = auth_header[7:]
@@ -48,12 +48,12 @@ async def get_current_user(
     except Exception:
         raise InvalidCredentials() from None
 
-    user = await auth_service.get_user_by_id(payload['sub'])
+    user = await auth_service.get_user_by_id(payload["sub"])
     if user is None or not user.is_active:
         raise InvalidCredentials()
 
     request.state.user_id = user.id
-    request.state.organization_id = payload['org']
+    request.state.organization_id = payload["org"]
 
     return user
 
@@ -62,8 +62,8 @@ async def get_current_membership(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
-    user_id = getattr(request.state, 'user_id', None)
-    org_id = getattr(request.state, 'organization_id', None)
+    user_id = getattr(request.state, "user_id", None)
+    org_id = getattr(request.state, "organization_id", None)
     if user_id is None or org_id is None:
         raise InvalidCredentials()
 
@@ -78,7 +78,7 @@ async def get_current_membership(
         raise OrganizationNotFound()
 
     return {
-        'user_id': user_id,
-        'organization_id': org_id,
-        'role': membership_record.role,
+        "user_id": user_id,
+        "organization_id": org_id,
+        "role": membership_record.role,
     }

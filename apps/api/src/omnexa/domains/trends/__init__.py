@@ -8,8 +8,8 @@ from omnexa.domains.trends.models import (
 )
 
 __all__ = [
-    'TrendClusterModel',
-    'TrendScoreModel',
-    'TrendSignalModel',
-    'TrendWatchlistModel',
+    "TrendClusterModel",
+    "TrendScoreModel",
+    "TrendSignalModel",
+    "TrendWatchlistModel",
 ]

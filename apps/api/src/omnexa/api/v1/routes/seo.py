@@ -31,10 +31,10 @@ from omnexa.domains.seo.schemas import (
 )
 from omnexa.domains.seo.service import SEOService
 
-router = APIRouter(prefix='/seo', tags=['SEO Intelligence'])
+router = APIRouter(prefix="/seo", tags=["SEO Intelligence"])
 
 
-@router.post('/crawls', response_model=SEOCrawlResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/crawls", response_model=SEOCrawlResponse, status_code=status.HTTP_201_CREATED)
 async def create_crawl(
     payload: CrawlCreateRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -52,7 +52,7 @@ async def create_crawl(
         ) from exc
 
 
-@router.get('/crawls', response_model=PaginatedResponse[SEOCrawlResponse])
+@router.get("/crawls", response_model=PaginatedResponse[SEOCrawlResponse])
 async def list_crawls(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[SEOService, Depends(get_seo_service)],
@@ -70,7 +70,7 @@ async def list_crawls(
     )
 
 
-@router.get('/crawls/{crawl_id}', response_model=SEOCrawlResponse)
+@router.get("/crawls/{crawl_id}", response_model=SEOCrawlResponse)
 async def get_crawl(
     crawl_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -80,11 +80,11 @@ async def get_crawl(
     """Retrieve summary and status for a specific crawl."""
     crawl = await service.get_crawl(organization_id, crawl_id)
     if not crawl:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Crawl not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Crawl not found")
     return SEOCrawlResponse.model_validate(crawl)
 
 
-@router.post('/crawls/{crawl_id}/cancel', response_model=SEOCrawlResponse)
+@router.post("/crawls/{crawl_id}/cancel", response_model=SEOCrawlResponse)
 async def cancel_crawl(
     crawl_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -94,11 +94,11 @@ async def cancel_crawl(
     """Cancel an ongoing crawl execution."""
     crawl = await service.cancel_crawl(organization_id, crawl_id)
     if not crawl:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Crawl not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Crawl not found")
     return SEOCrawlResponse.model_validate(crawl)
 
 
-@router.delete('/crawls/{crawl_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/crawls/{crawl_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_crawl(
     crawl_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -108,10 +108,10 @@ async def delete_crawl(
     """Delete a crawl and all associated pages, links, and issues."""
     deleted = await service.delete_crawl(organization_id, crawl_id)
     if not deleted:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Crawl not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Crawl not found")
 
 
-@router.get('/crawls/{crawl_id}/pages', response_model=PaginatedResponse[SEOPageResponse])
+@router.get("/crawls/{crawl_id}/pages", response_model=PaginatedResponse[SEOPageResponse])
 async def list_crawl_pages(
     crawl_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -141,7 +141,7 @@ async def list_crawl_pages(
     )
 
 
-@router.get('/crawls/{crawl_id}/pages/{page_id}', response_model=SEOPageResponse)
+@router.get("/crawls/{crawl_id}/pages/{page_id}", response_model=SEOPageResponse)
 async def get_crawl_page(
     crawl_id: UUID,
     page_id: UUID,
@@ -152,11 +152,11 @@ async def get_crawl_page(
     """Retrieve detailed PageRecord analysis for a single URL."""
     page = await service.get_page(organization_id, crawl_id, page_id)
     if not page:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Page record not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page record not found")
     return SEOPageResponse.model_validate(page)
 
 
-@router.get('/crawls/{crawl_id}/links', response_model=PaginatedResponse[SEOLinkResponse])
+@router.get("/crawls/{crawl_id}/links", response_model=PaginatedResponse[SEOLinkResponse])
 async def list_crawl_links(
     crawl_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -182,7 +182,7 @@ async def list_crawl_links(
     )
 
 
-@router.get('/crawls/{crawl_id}/issues', response_model=PaginatedResponse[SEOIssueResponse])
+@router.get("/crawls/{crawl_id}/issues", response_model=PaginatedResponse[SEOIssueResponse])
 async def list_crawl_issues(
     crawl_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -212,7 +212,7 @@ async def list_crawl_issues(
     )
 
 
-@router.get('/crawls/{crawl_id}/graph', response_model=LinkGraphResponse)
+@router.get("/crawls/{crawl_id}/graph", response_model=LinkGraphResponse)
 async def get_crawl_graph(
     crawl_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -222,17 +222,17 @@ async def get_crawl_graph(
     """Retrieve internal link graph topology, orphan pages, and depth distribution."""
     metrics = await service.get_graph_metrics(organization_id, crawl_id)
     if not metrics:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Crawl not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Crawl not found")
     return metrics
 
 
-@router.get('/compare', response_model=CrawlComparisonResponse)
+@router.get("/compare", response_model=CrawlComparisonResponse)
 async def compare_crawls(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[SEOService, Depends(get_seo_service)],
     user: Annotated[User, Depends(get_current_user)],
-    crawl_a: UUID = Query(..., alias='crawl_a_id', description='Baseline crawl ID'),
-    crawl_b: UUID = Query(..., alias='crawl_b_id', description='Newer crawl ID'),
+    crawl_a: UUID = Query(..., alias="crawl_a_id", description="Baseline crawl ID"),
+    crawl_b: UUID = Query(..., alias="crawl_b_id", description="Newer crawl ID"),
 ) -> CrawlComparisonResponse:
     """Compare two crawl executions to track SEO regressions, fixes, and score changes."""
     try:
@@ -247,7 +247,7 @@ async def compare_crawls(
 # --- Site Connections & Data Sources (Phase 19) ---
 
 
-@router.post('/sites', response_model=SEOSiteResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/sites", response_model=SEOSiteResponse, status_code=status.HTTP_201_CREATED)
 async def create_site(
     payload: SEOSiteCreateRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -262,7 +262,7 @@ async def create_site(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
-@router.get('/sites', response_model=PaginatedResponse[SEOSiteResponse])
+@router.get("/sites", response_model=PaginatedResponse[SEOSiteResponse])
 async def list_sites(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[SEOService, Depends(get_seo_service)],
@@ -280,7 +280,7 @@ async def list_sites(
     )
 
 
-@router.get('/sites/{site_id}', response_model=SEOSiteResponse)
+@router.get("/sites/{site_id}", response_model=SEOSiteResponse)
 async def get_site(
     site_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -290,11 +290,11 @@ async def get_site(
     """Get details for a registered SEO site connection."""
     site = await service.get_site(organization_id, site_id)
     if not site:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Site not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Site not found")
     return SEOSiteResponse.model_validate(site)
 
 
-@router.patch('/sites/{site_id}', response_model=SEOSiteResponse)
+@router.patch("/sites/{site_id}", response_model=SEOSiteResponse)
 async def update_site(
     site_id: UUID,
     payload: SEOSiteUpdateRequest,
@@ -305,11 +305,11 @@ async def update_site(
     """Update configurations or linked connections for an SEO site."""
     updated = await service.update_site(organization_id, site_id, payload)
     if not updated:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Site not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Site not found")
     return SEOSiteResponse.model_validate(updated)
 
 
-@router.delete('/sites/{site_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/sites/{site_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_site(
     site_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -319,10 +319,10 @@ async def delete_site(
     """Delete an SEO site connection."""
     deleted = await service.delete_site(organization_id, site_id)
     if not deleted:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Site not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Site not found")
 
 
-@router.post('/sites/{site_id}/sync', response_model=SEOSiteSyncResponse)
+@router.post("/sites/{site_id}/sync", response_model=SEOSiteSyncResponse)
 async def sync_site(
     site_id: UUID,
     payload: SEOSiteSyncRequest,
@@ -337,14 +337,14 @@ async def sync_site(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
-@router.get('/sites/{site_id}/performance', response_model=SEOSitePerformanceResponse)
+@router.get("/sites/{site_id}/performance", response_model=SEOSitePerformanceResponse)
 async def get_site_performance(
     site_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[SEOService, Depends(get_seo_service)],
     user: Annotated[User, Depends(get_current_user)],
-    start_date: str | None = Query(None, description='Start date YYYY-MM-DD'),
-    end_date: str | None = Query(None, description='End date YYYY-MM-DD'),
+    start_date: str | None = Query(None, description="Start date YYYY-MM-DD"),
+    end_date: str | None = Query(None, description="End date YYYY-MM-DD"),
 ) -> SEOSitePerformanceResponse:
     """Get aggregated performance metrics and daily timeseries for a site."""
     try:
@@ -353,7 +353,7 @@ async def get_site_performance(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
-@router.get('/sites/{site_id}/queries', response_model=list[SEOQueryPerformance])
+@router.get("/sites/{site_id}/queries", response_model=list[SEOQueryPerformance])
 async def get_site_queries(
     site_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -372,7 +372,7 @@ async def get_site_queries(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
-@router.get('/sites/{site_id}/landing-pages', response_model=list[SEOLandingPagePerformance])
+@router.get("/sites/{site_id}/landing-pages", response_model=list[SEOLandingPagePerformance])
 async def get_site_landing_pages(
     site_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -391,13 +391,13 @@ async def get_site_landing_pages(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
-@router.get('/sites/{site_id}/page-intelligence', response_model=SEOPageIntelligenceResponse)
+@router.get("/sites/{site_id}/page-intelligence", response_model=SEOPageIntelligenceResponse)
 async def get_page_intelligence(
     site_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[SEOService, Depends(get_seo_service)],
     user: Annotated[User, Depends(get_current_user)],
-    crawl_id: UUID | None = Query(None, description='Optional specific crawl to join with'),
+    crawl_id: UUID | None = Query(None, description="Optional specific crawl to join with"),
 ) -> SEOPageIntelligenceResponse:
     """Get joined intelligence cross-referencing crawler issues with live performance signals."""
     try:
@@ -406,11 +406,11 @@ async def get_page_intelligence(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
-@router.post('/sites/{site_id}/inspect-url', response_model=SEOUrlInspectionResponse)
+@router.post("/sites/{site_id}/inspect-url", response_model=SEOUrlInspectionResponse)
 async def inspect_url(
     site_id: UUID,
     url: Annotated[
-        str, Query(min_length=1, description='Full page URL to inspect in Search Console')
+        str, Query(min_length=1, description="Full page URL to inspect in Search Console")
     ],
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[SEOService, Depends(get_seo_service)],
@@ -426,7 +426,7 @@ async def inspect_url(
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
 
-@router.get('/observations', response_model=PaginatedResponse[SEOMetricObservationResponse])
+@router.get("/observations", response_model=PaginatedResponse[SEOMetricObservationResponse])
 async def list_observations(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[SEOService, Depends(get_seo_service)],

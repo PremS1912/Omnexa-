@@ -11,11 +11,11 @@ from omnexa.domains.seo.models import (
 )
 
 __all__ = [
-    'SEOCrawlModel',
-    'SEOPageModel',
-    'SEOLinkModel',
-    'SEOIssueModel',
-    'SEOSiteConnectionModel',
-    'SEOMetricObservationModel',
-    'SEOUrlInspectionModel',
+    "SEOCrawlModel",
+    "SEOPageModel",
+    "SEOLinkModel",
+    "SEOIssueModel",
+    "SEOSiteConnectionModel",
+    "SEOMetricObservationModel",
+    "SEOUrlInspectionModel",
 ]

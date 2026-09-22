@@ -60,22 +60,22 @@ class SEOService:
     ) -> SEOCrawlModel:
         """Create an SEO crawl record and enqueue a background job (or run immediately if run_now is True)."""
         target_domain = request.target_domain.strip().lower()
-        if target_domain.startswith(('http://', 'https://')):
+        if target_domain.startswith(("http://", "https://")):
             parsed = urlparse(target_domain)
             domain_name = (parsed.hostname or target_domain).lower()
         else:
-            domain_name = target_domain.split('/')[0]
+            domain_name = target_domain.split("/")[0]
 
-        seed_urls = request.seed_urls or [f'https://{domain_name}']
+        seed_urls = request.seed_urls or [f"https://{domain_name}"]
         config: dict[str, Any] = {
-            'max_pages': request.max_pages,
-            'max_depth': request.max_depth,
-            'crawl_delay_ms': request.crawl_delay_ms,
-            'max_concurrency': request.max_concurrency,
-            'include_subdomains': request.include_subdomains,
-            'exclude_patterns': request.exclude_patterns or [],
-            'fetch_sitemaps': request.fetch_sitemaps,
-            'respect_robots': request.respect_robots,
+            "max_pages": request.max_pages,
+            "max_depth": request.max_depth,
+            "crawl_delay_ms": request.crawl_delay_ms,
+            "max_concurrency": request.max_concurrency,
+            "include_subdomains": request.include_subdomains,
+            "exclude_patterns": request.exclude_patterns or [],
+            "fetch_sitemaps": request.fetch_sitemaps,
+            "respect_robots": request.respect_robots,
         }
 
         crawl = await self.repository.create_crawl(
@@ -89,12 +89,12 @@ class SEOService:
         await jobs_service.create_job(
             organization_id=organization_id,
             job_create=JobCreate(
-                type='seo.crawl',
+                type="seo.crawl",
                 payload={
-                    'crawl_id': str(crawl.id),
-                    'target_domain': domain_name,
-                    'seed_urls': seed_urls,
-                    'config': config,
+                    "crawl_id": str(crawl.id),
+                    "target_domain": domain_name,
+                    "seed_urls": seed_urls,
+                    "config": config,
                 },
             ),
         )
@@ -119,22 +119,22 @@ class SEOService:
         """Execute the crawler for an existing crawl record and persist all findings."""
         crawl = await self.repository.get_crawl(organization_id, crawl_id)
         if not crawl:
-            raise ValueError(f'Crawl {crawl_id} not found')
+            raise ValueError(f"Crawl {crawl_id} not found")
 
-        await self.repository.update_crawl_status(organization_id, crawl_id, 'running')
+        await self.repository.update_crawl_status(organization_id, crawl_id, "running")
 
         config = crawl.config or {}
         crawler = SEOCrawler(
             target_domain=crawl.target_domain,
             seed_urls=list(crawl.seed_urls),
-            max_pages=config.get('max_pages', 100),
-            max_depth=config.get('max_depth', 5),
-            crawl_delay_ms=config.get('crawl_delay_ms', 100),
-            max_concurrency=config.get('max_concurrency', 4),
-            include_subdomains=config.get('include_subdomains', True),
-            exclude_patterns=config.get('exclude_patterns', []),
-            fetch_sitemaps=config.get('fetch_sitemaps', True),
-            respect_robots=config.get('respect_robots', True),
+            max_pages=config.get("max_pages", 100),
+            max_depth=config.get("max_depth", 5),
+            crawl_delay_ms=config.get("crawl_delay_ms", 100),
+            max_concurrency=config.get("max_concurrency", 4),
+            include_subdomains=config.get("include_subdomains", True),
+            exclude_patterns=config.get("exclude_patterns", []),
+            fetch_sitemaps=config.get("fetch_sitemaps", True),
+            respect_robots=config.get("respect_robots", True),
             client=custom_client,
         )
 
@@ -148,12 +148,12 @@ class SEOService:
             return updated_crawl or crawl
         except Exception as exc:
             await self.repository.update_crawl_status(
-                organization_id, crawl_id, 'failed', error_message=str(exc)
+                organization_id, crawl_id, "failed", error_message=str(exc)
             )
             raise
 
     async def cancel_crawl(self, organization_id: UUID, crawl_id: UUID) -> SEOCrawlModel | None:
-        return await self.repository.update_crawl_status(organization_id, crawl_id, 'cancelled')
+        return await self.repository.update_crawl_status(organization_id, crawl_id, "cancelled")
 
     async def delete_crawl(self, organization_id: UUID, crawl_id: UUID) -> bool:
         return await self.repository.delete_crawl(organization_id, crawl_id)
@@ -256,7 +256,7 @@ class SEOService:
         orphan_pages = [
             p.url
             for p in pages_db
-            if p.inlinks_count == 0 and p.discovery_source in ('sitemap', 'inlink', 'orphan')
+            if p.inlinks_count == 0 and p.discovery_source in ("sitemap", "inlink", "orphan")
         ]
 
         pages_map = {p.url: p for p in pages_db}
@@ -265,29 +265,29 @@ class SEOService:
         for link_item in links_db[0]:
             if link_item.is_internal:
                 target_p = pages_map.get(link_item.target_url) or pages_map.get(
-                    link_item.target_url.rstrip('/')
+                    link_item.target_url.rstrip("/")
                 )
                 if target_p:
                     if target_p.status_code >= 400 or target_p.crawl_error:
                         broken_links.append(
                             {
-                                'source_url': link_item.source_url,
-                                'target_url': link_item.target_url,
-                                'anchor_text': link_item.anchor_text or '',
-                                'status_code': target_p.status_code,
-                                'error': target_p.crawl_error,
+                                "source_url": link_item.source_url,
+                                "target_url": link_item.target_url,
+                                "anchor_text": link_item.anchor_text or "",
+                                "status_code": target_p.status_code,
+                                "error": target_p.crawl_error,
                             }
                         )
                     elif target_p.status_code in (301, 302, 303, 307, 308) or (
                         target_p.final_url
-                        and target_p.final_url.rstrip('/') != link_item.target_url.rstrip('/')
+                        and target_p.final_url.rstrip("/") != link_item.target_url.rstrip("/")
                     ):
                         redirect_links.append(
                             {
-                                'source_url': link_item.source_url,
-                                'target_url': link_item.target_url,
-                                'final_url': target_p.final_url,
-                                'status_code': target_p.status_code,
+                                "source_url": link_item.source_url,
+                                "target_url": link_item.target_url,
+                                "final_url": target_p.final_url,
+                                "status_code": target_p.status_code,
                             }
                         )
 
@@ -296,7 +296,7 @@ class SEOService:
             depth_dist[p.depth] = depth_dist.get(p.depth, 0) + 1
 
         top_inlinked = [
-            {'url': p.url, 'inlinks_count': p.inlinks_count, 'title': p.title}
+            {"url": p.url, "inlinks_count": p.inlinks_count, "title": p.title}
             for p in sorted(pages_db, key=lambda x: x.inlinks_count, reverse=True)[:20]
         ]
 
@@ -320,7 +320,7 @@ class SEOService:
         crawl_a = await self.repository.get_crawl(organization_id, crawl_a_id)
         crawl_b = await self.repository.get_crawl(organization_id, crawl_b_id)
         if not crawl_a or not crawl_b:
-            raise ValueError('One or both crawl IDs do not exist for this organization')
+            raise ValueError("One or both crawl IDs do not exist for this organization")
 
         issues_a = await self.repository.get_all_issues_for_crawl(organization_id, crawl_a_id)
         issues_b = await self.repository.get_all_issues_for_crawl(organization_id, crawl_b_id)
@@ -418,27 +418,27 @@ class SEOService:
     ) -> SEOSiteSyncResponse:
         site = await self.repository.get_site(organization_id, site_id)
         if not site:
-            raise ValueError(f'Site {site_id} not found')
+            raise ValueError(f"Site {site_id} not found")
 
         jobs_service = JobsService(self.session)
         job_ids: list[UUID] = []
 
-        if request.source in ('all', 'gsc') and site.gsc_connection_id:
+        if request.source in ("all", "gsc") and site.gsc_connection_id:
             gsc_job = await jobs_service.create_job(
                 organization_id=organization_id,
                 job_create=JobCreate(
-                    type='seo.gsc_sync',
-                    payload={'site_id': str(site.id), 'days': request.days},
+                    type="seo.gsc_sync",
+                    payload={"site_id": str(site.id), "days": request.days},
                 ),
             )
             job_ids.append(gsc_job.id)
 
-        if request.source in ('all', 'ga') and site.ga_connection_id:
+        if request.source in ("all", "ga") and site.ga_connection_id:
             ga_job = await jobs_service.create_job(
                 organization_id=organization_id,
                 job_create=JobCreate(
-                    type='seo.ga_sync',
-                    payload={'site_id': str(site.id), 'days': request.days},
+                    type="seo.ga_sync",
+                    payload={"site_id": str(site.id), "days": request.days},
                 ),
             )
             job_ids.append(ga_job.id)
@@ -446,15 +446,15 @@ class SEOService:
         if not job_ids:
             return SEOSiteSyncResponse(
                 job_ids=[],
-                status='no_op',
-                message='No active connections configured for requested sources',
+                status="no_op",
+                message="No active connections configured for requested sources",
             )
 
-        await self.repository.update_site(site, sync_status='syncing', sync_error=None)
+        await self.repository.update_site(site, sync_status="syncing", sync_error=None)
         return SEOSiteSyncResponse(
             job_ids=job_ids,
-            status='queued',
-            message=f'Enqueued {len(job_ids)} synchronization job(s)',
+            status="queued",
+            message=f"Enqueued {len(job_ids)} synchronization job(s)",
         )
 
     async def sync_gsc(
@@ -467,14 +467,14 @@ class SEOService:
     ) -> int:
         site = await self.repository.get_site(organization_id, site_id)
         if not site or not site.gsc_connection_id:
-            raise ValueError(f'Site {site_id} is not connected to Google Search Console')
+            raise ValueError(f"Site {site_id} is not connected to Google Search Console")
 
         integration_svc = IntegrationService(self.session)
         target_url = site.gsc_site_url or site.site_url
         end_dt = datetime.now(UTC)
         start_dt = end_dt - timedelta(days=days)
-        start_str = start_dt.strftime('%Y-%m-%d')
-        end_str = end_dt.strftime('%Y-%m-%d')
+        start_str = start_dt.strftime("%Y-%m-%d")
+        end_str = end_dt.strftime("%Y-%m-%d")
 
         observations: list[SEOMetricObservationModel] = []
         try:
@@ -482,30 +482,30 @@ class SEOService:
             res1 = await integration_svc.execute(
                 organization_id=organization_id,
                 connection_id=site.gsc_connection_id,
-                action_key='gsc.search_analytics.query',
+                action_key="gsc.search_analytics.query",
                 arguments={
-                    'site_url': target_url,
-                    'start_date': start_str,
-                    'end_date': end_str,
-                    'dimensions': ['date'],
+                    "site_url": target_url,
+                    "start_date": start_str,
+                    "end_date": end_str,
+                    "dimensions": ["date"],
                 },
                 cancel_event=cancel_event,
             )
-            for row in res1.get('rows', []):
-                d_val = row.get('keys', [''])[0]
-                prov = {'connection_id': str(site.gsc_connection_id), 'source_site': target_url}
-                for m in ('clicks', 'impressions', 'ctr', 'position'):
+            for row in res1.get("rows", []):
+                d_val = row.get("keys", [""])[0]
+                prov = {"connection_id": str(site.gsc_connection_id), "source_site": target_url}
+                for m in ("clicks", "impressions", "ctr", "position"):
                     if m in row:
                         observations.append(
                             SEOMetricObservationModel(
                                 organization_id=organization_id,
                                 site_id=site.id,
-                                entity_type='domain',
+                                entity_type="domain",
                                 entity_id=site.site_url,
                                 metric=m,
                                 value=float(row[m]),
                                 time_bucket=d_val,
-                                source='google_search_console',
+                                source="google_search_console",
                                 confidence=1.0,
                                 provenance=prov,
                             )
@@ -515,35 +515,35 @@ class SEOService:
             res2 = await integration_svc.execute(
                 organization_id=organization_id,
                 connection_id=site.gsc_connection_id,
-                action_key='gsc.search_analytics.query',
+                action_key="gsc.search_analytics.query",
                 arguments={
-                    'site_url': target_url,
-                    'start_date': start_str,
-                    'end_date': end_str,
-                    'dimensions': ['date', 'query'],
-                    'row_limit': 5000,
+                    "site_url": target_url,
+                    "start_date": start_str,
+                    "end_date": end_str,
+                    "dimensions": ["date", "query"],
+                    "row_limit": 5000,
                 },
                 cancel_event=cancel_event,
             )
-            for row in res2.get('rows', []):
-                keys = row.get('keys', [])
+            for row in res2.get("rows", []):
+                keys = row.get("keys", [])
                 if len(keys) >= 2:
                     d_val, q_val = keys[0], keys[1]
-                    prov = {'connection_id': str(site.gsc_connection_id)}
-                    for m in ('clicks', 'impressions', 'ctr', 'position'):
+                    prov = {"connection_id": str(site.gsc_connection_id)}
+                    for m in ("clicks", "impressions", "ctr", "position"):
                         if m in row:
                             observations.append(
                                 SEOMetricObservationModel(
                                     organization_id=organization_id,
                                     site_id=site.id,
-                                    entity_type='query',
+                                    entity_type="query",
                                     entity_id=q_val,
                                     metric=m,
                                     value=float(row[m]),
                                     time_bucket=d_val,
-                                    source='google_search_console',
+                                    source="google_search_console",
                                     confidence=1.0,
-                                    dimensions={'query': q_val},
+                                    dimensions={"query": q_val},
                                     provenance=prov,
                                 )
                             )
@@ -552,35 +552,35 @@ class SEOService:
             res3 = await integration_svc.execute(
                 organization_id=organization_id,
                 connection_id=site.gsc_connection_id,
-                action_key='gsc.search_analytics.query',
+                action_key="gsc.search_analytics.query",
                 arguments={
-                    'site_url': target_url,
-                    'start_date': start_str,
-                    'end_date': end_str,
-                    'dimensions': ['date', 'page'],
-                    'row_limit': 5000,
+                    "site_url": target_url,
+                    "start_date": start_str,
+                    "end_date": end_str,
+                    "dimensions": ["date", "page"],
+                    "row_limit": 5000,
                 },
                 cancel_event=cancel_event,
             )
-            for row in res3.get('rows', []):
-                keys = row.get('keys', [])
+            for row in res3.get("rows", []):
+                keys = row.get("keys", [])
                 if len(keys) >= 2:
                     d_val, p_val = keys[0], keys[1]
-                    prov = {'connection_id': str(site.gsc_connection_id)}
-                    for m in ('clicks', 'impressions', 'ctr', 'position'):
+                    prov = {"connection_id": str(site.gsc_connection_id)}
+                    for m in ("clicks", "impressions", "ctr", "position"):
                         if m in row:
                             observations.append(
                                 SEOMetricObservationModel(
                                     organization_id=organization_id,
                                     site_id=site.id,
-                                    entity_type='url',
+                                    entity_type="url",
                                     entity_id=p_val,
                                     metric=m,
                                     value=float(row[m]),
                                     time_bucket=d_val,
-                                    source='google_search_console',
+                                    source="google_search_console",
                                     confidence=1.0,
-                                    dimensions={'page': p_val},
+                                    dimensions={"page": p_val},
                                     provenance=prov,
                                 )
                             )
@@ -588,13 +588,13 @@ class SEOService:
             await self.repository.save_metric_observations(observations)
             await self.repository.update_site(
                 site,
-                sync_status='completed',
+                sync_status="completed",
                 sync_error=None,
                 last_synced_at=datetime.now(UTC).replace(tzinfo=None),
             )
             return len(observations)
         except Exception as exc:
-            await self.repository.update_site(site, sync_status='failed', sync_error=str(exc))
+            await self.repository.update_site(site, sync_status="failed", sync_error=str(exc))
             raise
 
     async def sync_ga(
@@ -607,59 +607,59 @@ class SEOService:
     ) -> int:
         site = await self.repository.get_site(organization_id, site_id)
         if not site or not site.ga_connection_id or not site.ga_property_id:
-            raise ValueError(f'Site {site_id} is not connected to Google Analytics')
+            raise ValueError(f"Site {site_id} is not connected to Google Analytics")
 
         integration_svc = IntegrationService(self.session)
         end_dt = datetime.now(UTC)
         start_dt = end_dt - timedelta(days=days)
-        start_str = start_dt.strftime('%Y-%m-%d')
-        end_str = end_dt.strftime('%Y-%m-%d')
+        start_str = start_dt.strftime("%Y-%m-%d")
+        end_str = end_dt.strftime("%Y-%m-%d")
 
         observations: list[SEOMetricObservationModel] = []
         try:
             report_res = await integration_svc.execute(
                 organization_id=organization_id,
                 connection_id=site.ga_connection_id,
-                action_key='ga4.reports.run',
+                action_key="ga4.reports.run",
                 arguments={
-                    'property_id': site.ga_property_id,
-                    'start_date': start_str,
-                    'end_date': end_str,
-                    'metrics': [
-                        'sessions',
-                        'activeUsers',
-                        'screenPageViews',
-                        'bounceRate',
-                        'conversions',
+                    "property_id": site.ga_property_id,
+                    "start_date": start_str,
+                    "end_date": end_str,
+                    "metrics": [
+                        "sessions",
+                        "activeUsers",
+                        "screenPageViews",
+                        "bounceRate",
+                        "conversions",
                     ],
-                    'dimensions': ['date', 'pagePath'],
-                    'limit': 10000,
+                    "dimensions": ["date", "pagePath"],
+                    "limit": 10000,
                 },
                 cancel_event=cancel_event,
             )
 
-            headers = [h.get('name') for h in report_res.get('metric_headers', [])]
-            for row in report_res.get('rows', []):
-                dim_vals = [d.get('value', '') for d in row.get('dimensionValues', [])]
+            headers = [h.get("name") for h in report_res.get("metric_headers", [])]
+            for row in report_res.get("rows", []):
+                dim_vals = [d.get("value", "") for d in row.get("dimensionValues", [])]
                 if len(dim_vals) >= 2:
                     raw_date, path = dim_vals[0], dim_vals[1]
                     date_str = (
-                        f'{raw_date[:4]}-{raw_date[4:6]}-{raw_date[6:]}'
+                        f"{raw_date[:4]}-{raw_date[4:6]}-{raw_date[6:]}"
                         if (len(raw_date) == 8 and raw_date.isdigit())
                         else raw_date
                     )
                     prov = {
-                        'connection_id': str(site.ga_connection_id),
-                        'property_id': site.ga_property_id,
+                        "connection_id": str(site.ga_connection_id),
+                        "property_id": site.ga_property_id,
                     }
-                    metric_vals = [m.get('value', '0') for m in row.get('metricValues', [])]
+                    metric_vals = [m.get("value", "0") for m in row.get("metricValues", [])]
                     for idx, val_str in enumerate(metric_vals):
                         if idx < len(headers):
                             m_name = headers[idx]
                             norm_name = {
-                                'screenPageViews': 'page_views',
-                                'activeUsers': 'active_users',
-                                'bounceRate': 'bounce_rate',
+                                "screenPageViews": "page_views",
+                                "activeUsers": "active_users",
+                                "bounceRate": "bounce_rate",
                             }.get(m_name, m_name)
                             try:
                                 num_val = float(val_str)
@@ -670,14 +670,14 @@ class SEOService:
                                 SEOMetricObservationModel(
                                     organization_id=organization_id,
                                     site_id=site.id,
-                                    entity_type='landing_page',
+                                    entity_type="landing_page",
                                     entity_id=path,
                                     metric=norm_name,
                                     value=num_val,
                                     time_bucket=date_str,
-                                    source='google_analytics',
+                                    source="google_analytics",
                                     confidence=1.0,
-                                    dimensions={'page_path': path},
+                                    dimensions={"page_path": path},
                                     provenance=prov,
                                 )
                             )
@@ -685,13 +685,13 @@ class SEOService:
             await self.repository.save_metric_observations(observations)
             await self.repository.update_site(
                 site,
-                sync_status='completed',
+                sync_status="completed",
                 sync_error=None,
                 last_synced_at=datetime.now(UTC).replace(tzinfo=None),
             )
             return len(observations)
         except Exception as exc:
-            await self.repository.update_site(site, sync_status='failed', sync_error=str(exc))
+            await self.repository.update_site(site, sync_status="failed", sync_error=str(exc))
             raise
 
     async def get_site_performance(
@@ -703,10 +703,10 @@ class SEOService:
     ) -> SEOSitePerformanceResponse:
         site = await self.repository.get_site(organization_id, site_id)
         if not site:
-            raise ValueError(f'Site {site_id} not found')
+            raise ValueError(f"Site {site_id} not found")
 
-        end_str = end_date or datetime.now(UTC).strftime('%Y-%m-%d')
-        start_str = start_date or (datetime.now(UTC) - timedelta(days=28)).strftime('%Y-%m-%d')
+        end_str = end_date or datetime.now(UTC).strftime("%Y-%m-%d")
+        start_str = start_date or (datetime.now(UTC) - timedelta(days=28)).strftime("%Y-%m-%d")
 
         points_raw = await self.repository.get_site_aggregated_timeseries(
             organization_id, site_id, start_str, end_str
@@ -722,12 +722,12 @@ class SEOService:
         avg_pos = sum(pos_points) / len(pos_points) if pos_points else 0.0
 
         summary = {
-            'total_clicks': tot_clicks,
-            'total_impressions': tot_impressions,
-            'average_ctr': round(avg_ctr, 4),
-            'average_position': round(avg_pos, 1),
-            'total_sessions': tot_sessions,
-            'total_conversions': tot_conversions,
+            "total_clicks": tot_clicks,
+            "total_impressions": tot_impressions,
+            "average_ctr": round(avg_ctr, 4),
+            "average_position": round(avg_pos, 1),
+            "total_sessions": tot_sessions,
+            "total_conversions": tot_conversions,
         }
 
         return SEOSitePerformanceResponse(
@@ -749,10 +749,10 @@ class SEOService:
     ) -> list[SEOQueryPerformance]:
         site = await self.repository.get_site(organization_id, site_id)
         if not site:
-            raise ValueError(f'Site {site_id} not found')
+            raise ValueError(f"Site {site_id} not found")
 
-        end_str = end_date or datetime.now(UTC).strftime('%Y-%m-%d')
-        start_str = start_date or (datetime.now(UTC) - timedelta(days=28)).strftime('%Y-%m-%d')
+        end_str = end_date or datetime.now(UTC).strftime("%Y-%m-%d")
+        start_str = start_date or (datetime.now(UTC) - timedelta(days=28)).strftime("%Y-%m-%d")
 
         raw = await self.repository.get_top_queries(
             organization_id, site_id, start_str, end_str, limit=limit
@@ -769,10 +769,10 @@ class SEOService:
     ) -> list[SEOLandingPagePerformance]:
         site = await self.repository.get_site(organization_id, site_id)
         if not site:
-            raise ValueError(f'Site {site_id} not found')
+            raise ValueError(f"Site {site_id} not found")
 
-        end_str = end_date or datetime.now(UTC).strftime('%Y-%m-%d')
-        start_str = start_date or (datetime.now(UTC) - timedelta(days=28)).strftime('%Y-%m-%d')
+        end_str = end_date or datetime.now(UTC).strftime("%Y-%m-%d")
+        start_str = start_date or (datetime.now(UTC) - timedelta(days=28)).strftime("%Y-%m-%d")
 
         raw = await self.repository.get_top_landing_pages(
             organization_id, site_id, start_str, end_str, limit=limit
@@ -787,7 +787,7 @@ class SEOService:
     ) -> SEOPageIntelligenceResponse:
         site = await self.repository.get_site(organization_id, site_id)
         if not site:
-            raise ValueError(f'Site {site_id} not found')
+            raise ValueError(f"Site {site_id} not found")
 
         c_id = crawl_id or site.default_crawl_id
         pages_by_url: dict[str, SEOPageModel] = {}
@@ -799,12 +799,12 @@ class SEOService:
             for iss in all_issues:
                 issues_by_url.setdefault(iss.url, []).append(iss)
 
-        end_str = datetime.now(UTC).strftime('%Y-%m-%d')
-        start_str = (datetime.now(UTC) - timedelta(days=28)).strftime('%Y-%m-%d')
+        end_str = datetime.now(UTC).strftime("%Y-%m-%d")
+        start_str = (datetime.now(UTC) - timedelta(days=28)).strftime("%Y-%m-%d")
         lp_raw = await self.repository.get_top_landing_pages(
             organization_id, site_id, start_str, end_str, limit=500
         )
-        lp_map = {r['url']: r for r in lp_raw}
+        lp_map = {r["url"]: r for r in lp_raw}
         all_urls = set(pages_by_url.keys()) | set(lp_map.keys())
 
         high_impact_pages: list[SEOPageIntelligenceItem] = []
@@ -816,27 +816,27 @@ class SEOService:
             page_issues = issues_by_url.get(u, [])
             perf = lp_map.get(u, {})
 
-            crit_count = sum(1 for iss in page_issues if iss.severity == 'critical')
-            high_count = sum(1 for iss in page_issues if iss.severity == 'high')
-            clicks = float(perf.get('clicks', 0.0))
-            impressions = float(perf.get('impressions', 0.0))
-            position = float(perf.get('position', 0.0))
-            sessions = float(perf.get('sessions', 0.0))
-            conversions = float(perf.get('conversions', 0.0))
+            crit_count = sum(1 for iss in page_issues if iss.severity == "critical")
+            high_count = sum(1 for iss in page_issues if iss.severity == "high")
+            clicks = float(perf.get("clicks", 0.0))
+            impressions = float(perf.get("impressions", 0.0))
+            position = float(perf.get("position", 0.0))
+            sessions = float(perf.get("sessions", 0.0))
+            conversions = float(perf.get("conversions", 0.0))
 
-            flag = 'healthy'
+            flag = "healthy"
             if (crit_count > 0 or (page and page.status_code >= 400)) and (
                 sessions > 10 or clicks > 5
             ):
-                flag = 'traffic_at_risk'
+                flag = "traffic_at_risk"
             elif (crit_count > 0 or high_count > 0) and (impressions > 100 or clicks > 10):
-                flag = 'high_impact_issue'
+                flag = "high_impact_issue"
             elif (
                 impressions > 200
                 and (clicks / impressions if impressions > 0 else 0) < 0.02
                 and position <= 20
             ):
-                flag = 'low_ctr_high_impression'
+                flag = "low_ctr_high_impression"
 
             item = SEOPageIntelligenceItem(
                 url=u,
@@ -855,11 +855,11 @@ class SEOService:
                 opportunity_flag=flag,
             )
 
-            if flag == 'traffic_at_risk':
+            if flag == "traffic_at_risk":
                 at_risk_pages.append(item)
-            elif flag == 'high_impact_issue':
+            elif flag == "high_impact_issue":
                 high_impact_pages.append(item)
-            elif flag == 'low_ctr_high_impression':
+            elif flag == "low_ctr_high_impression":
                 opportunity_pages.append(item)
 
         return SEOPageIntelligenceResponse(
@@ -878,35 +878,35 @@ class SEOService:
     ) -> SEOUrlInspectionModel:
         site = await self.repository.get_site(organization_id, site_id)
         if not site or not site.gsc_connection_id:
-            raise ValueError(f'Site {site_id} is not connected to Google Search Console')
+            raise ValueError(f"Site {site_id} is not connected to Google Search Console")
 
         integration_svc = IntegrationService(self.session)
         target_site_url = site.gsc_site_url or site.site_url
         res = await integration_svc.execute(
             organization_id=organization_id,
             connection_id=site.gsc_connection_id,
-            action_key='gsc.url_inspection.inspect',
+            action_key="gsc.url_inspection.inspect",
             arguments={
-                'site_url': target_site_url,
-                'inspection_url': url,
+                "site_url": target_site_url,
+                "inspection_url": url,
             },
         )
-        insp_res = res.get('inspection_result', {})
-        idx_status = insp_res.get('indexStatusResult', {})
-        mobile = insp_res.get('mobileUsabilityResult', {})
+        insp_res = res.get("inspection_result", {})
+        idx_status = insp_res.get("indexStatusResult", {})
+        mobile = insp_res.get("mobileUsabilityResult", {})
 
         inspection_record = SEOUrlInspectionModel(
             organization_id=organization_id,
             site_id=site.id,
             url=url,
-            verdict=idx_status.get('verdict', 'NEUTRAL'),
-            coverage_state=idx_status.get('coverageState'),
-            indexing_state=idx_status.get('indexingState'),
-            robot_txt_state=idx_status.get('robotsTxtState'),
-            page_fetch_state=idx_status.get('pageFetchState'),
-            google_canonical=idx_status.get('googleCanonical'),
-            user_canonical=idx_status.get('userCanonical'),
-            mobile_usability_verdict=mobile.get('verdict'),
+            verdict=idx_status.get("verdict", "NEUTRAL"),
+            coverage_state=idx_status.get("coverageState"),
+            indexing_state=idx_status.get("indexingState"),
+            robot_txt_state=idx_status.get("robotsTxtState"),
+            page_fetch_state=idx_status.get("pageFetchState"),
+            google_canonical=idx_status.get("googleCanonical"),
+            user_canonical=idx_status.get("userCanonical"),
+            mobile_usability_verdict=mobile.get("verdict"),
             raw_inspection=insp_res,
             inspected_at=datetime.now(UTC).replace(tzinfo=None),
         )

@@ -50,7 +50,7 @@ def get_path_value(obj: Any, path: str, default: Any = None) -> Any:
     """Extract nested value from a dictionary using dot notation (e.g. 'brief.word_count')."""
     if not path:
         return obj
-    parts = path.split('.')
+    parts = path.split(".")
     current = obj
     for part in parts:
         if isinstance(current, dict) and part in current:
@@ -70,7 +70,7 @@ def resolve_templates(item: Any, context: dict[str, Any]) -> Any:
     """Recursively resolves {{path.to.variable}} placeholders in strings, dicts, and lists."""
     if isinstance(item, str):
         # Exact replacement if string is purely '{{path}}'
-        exact_match = re.fullmatch(r'\{\{\s*([\w\.\-]+)\s*\}\}', item)
+        exact_match = re.fullmatch(r"\{\{\s*([\w\.\-]+)\s*\}\}", item)
         if exact_match:
             path = exact_match.group(1)
             val = get_path_value(context, path)
@@ -82,7 +82,7 @@ def resolve_templates(item: Any, context: dict[str, Any]) -> Any:
             val = get_path_value(context, path)
             return str(val) if val is not None else match.group(0)
 
-        return re.sub(r'\{\{\s*([\w\.\-]+)\s*\}\}', repl, item)
+        return re.sub(r"\{\{\s*([\w\.\-]+)\s*\}\}", repl, item)
 
     elif isinstance(item, dict):
         return {k: resolve_templates(v, context) for k, v in item.items()}
@@ -124,20 +124,20 @@ class WorkflowEngine:
         """Executes or resumes a workflow run through all defined steps until complete or paused on approval."""
         run = await self.repository.get_run(organization_id, run_id, with_steps=True)
         if not run:
-            raise WorkflowExecutionError(f'Workflow run {run_id} not found')
+            raise WorkflowExecutionError(f"Workflow run {run_id} not found")
 
         definition = await self.repository.get_definition(organization_id, run.workflow_id)
         if not definition:
             raise WorkflowExecutionError(
-                f'Workflow definition {run.workflow_id} for run {run_id} not found'
+                f"Workflow definition {run.workflow_id} for run {run_id} not found"
             )
 
-        if run.status in ('completed', 'failed', 'cancelled'):
+        if run.status in ("completed", "failed", "cancelled"):
             return run
 
         if not run.started_at:
             run.started_at = _utcnow()
-        run.status = 'running'
+        run.status = "running"
         await self.repository.update_run(run)
 
         steps: list[dict[str, Any]] = definition.steps or []
@@ -148,10 +148,10 @@ class WorkflowEngine:
 
         for idx in range(start_index, total_steps):
             step_cfg = steps[idx]
-            step_id = str(step_cfg.get('id', f'step_{idx}'))
-            step_name = str(step_cfg.get('name', f'Step {idx + 1}'))
-            step_type = str(step_cfg.get('type', 'action')).lower()
-            on_failure = str(step_cfg.get('on_failure', 'stop')).lower()
+            step_id = str(step_cfg.get("id", f"step_{idx}"))
+            step_name = str(step_cfg.get("name", f"Step {idx + 1}"))
+            step_type = str(step_cfg.get("type", "action")).lower()
+            on_failure = str(step_cfg.get("on_failure", "stop")).lower()
 
             run.current_step_id = step_id
             run.current_step_index = idx
@@ -170,34 +170,34 @@ class WorkflowEngine:
 
             # If the step requested a pause (e.g. approval required)
             if paused:
-                run.status = 'waiting_approval'
+                run.status = "waiting_approval"
                 run.context = context
                 await self.repository.update_run(run)
                 return run
 
             # Step succeeded or handled
-            if step_result.get('status') == 'failed':
-                if on_failure == 'stop':
-                    run.status = 'failed'
-                    run.error = step_result.get('error')
+            if step_result.get("status") == "failed":
+                if on_failure == "stop":
+                    run.status = "failed"
+                    run.error = step_result.get("error")
                     run.finished_at = _utcnow()
                     run.context = context
                     await self.repository.update_run(run)
                     return run
                 # If continue on failure, record error and proceed
-                context[f'{step_id}_error'] = step_result.get('error')
+                context[f"{step_id}_error"] = step_result.get("error")
 
             # Merge step outputs into context
-            if 'output' in step_result:
-                context[step_id] = step_result['output']
-                context['latest_output'] = step_result['output']
+            if "output" in step_result:
+                context[step_id] = step_result["output"]
+                context["latest_output"] = step_result["output"]
 
             # Check if condition step requested a jump / branch
-            next_step_id = step_result.get('next_step_id')
+            next_step_id = step_result.get("next_step_id")
             if next_step_id:
                 # Find index of target step
                 target_idx = next(
-                    (i for i, s in enumerate(steps) if s.get('id') == next_step_id), None
+                    (i for i, s in enumerate(steps) if s.get("id") == next_step_id), None
                 )
                 if target_idx is not None:
                     run.current_step_index = target_idx
@@ -207,7 +207,7 @@ class WorkflowEngine:
                     return await self.execute_run(organization_id, run_id)
 
         # All steps completed successfully
-        run.status = 'completed'
+        run.status = "completed"
         run.finished_at = _utcnow()
         run.context = context
         await self.repository.update_run(run)
@@ -225,7 +225,7 @@ class WorkflowEngine:
         context: dict[str, Any],
     ) -> tuple[dict[str, Any], bool]:
         """Executes a single workflow step with logging, metrics, and persistence."""
-        config = step_cfg.get('config', {})
+        config = step_cfg.get("config", {})
         resolved_config = resolve_templates(config, context)
 
         # Create step run record
@@ -235,7 +235,7 @@ class WorkflowEngine:
             step_id=step_id,
             step_name=step_name,
             step_type=step_type,
-            status='running',
+            status="running",
             input_payload=resolved_config,
             output_payload={},
             started_at=_utcnow(),
@@ -244,33 +244,33 @@ class WorkflowEngine:
 
         start_time = time.perf_counter()
         try:
-            if step_type == 'condition':
+            if step_type == "condition":
                 res, branch = self._evaluate_condition(resolved_config, context)
-                step_run.status = 'completed'
-                step_run.output_payload = {'condition_met': res, 'branch': branch}
+                step_run.status = "completed"
+                step_run.output_payload = {"condition_met": res, "branch": branch}
                 step_run.finished_at = _utcnow()
                 step_run.duration_ms = int((time.perf_counter() - start_time) * 1000)
                 await self.repository.update_step_run(step_run)
                 return {
-                    'status': 'completed',
-                    'output': step_run.output_payload,
-                    'next_step_id': branch,
+                    "status": "completed",
+                    "output": step_run.output_payload,
+                    "next_step_id": branch,
                 }, False
 
-            elif step_type == 'action':
+            elif step_type == "action":
                 action_result = await self._execute_action(
                     organization_id=organization_id,
                     config=resolved_config,
                     context=context,
                 )
-                step_run.status = 'completed'
+                step_run.status = "completed"
                 step_run.output_payload = action_result
                 step_run.finished_at = _utcnow()
                 step_run.duration_ms = int((time.perf_counter() - start_time) * 1000)
                 await self.repository.update_step_run(step_run)
-                return {'status': 'completed', 'output': action_result}, False
+                return {"status": "completed", "output": action_result}, False
 
-            elif step_type == 'approval':
+            elif step_type == "approval":
                 # Check if approval already exists and was decided
                 existing_approval = await self.repository.get_approval_by_step_run(
                     organization_id, step_run.id
@@ -278,8 +278,8 @@ class WorkflowEngine:
                 if not existing_approval:
                     prompt_msg = str(
                         resolved_config.get(
-                            'prompt_message',
-                            f'Approval required for step {step_name} in workflow execution',
+                            "prompt_message",
+                            f"Approval required for step {step_name} in workflow execution",
                         )
                     )
                     approval = WorkflowApprovalModel(
@@ -287,27 +287,27 @@ class WorkflowEngine:
                         run_id=run.id,
                         step_run_id=step_run.id,
                         step_id=step_id,
-                        status='pending',
+                        status="pending",
                         prompt_message=prompt_msg,
                         context_summary={
-                            'step_name': step_name,
-                            'step_id': step_id,
-                            'context_snapshot': {
-                                k: v for k, v in context.items() if k != 'latest_output'
+                            "step_name": step_name,
+                            "step_id": step_id,
+                            "context_snapshot": {
+                                k: v for k, v in context.items() if k != "latest_output"
                             },
                         },
                     )
                     await self.repository.create_approval(approval)
-                    step_run.status = 'waiting_approval'
+                    step_run.status = "waiting_approval"
                     await self.repository.update_step_run(step_run)
-                    return {'status': 'waiting_approval'}, True
+                    return {"status": "waiting_approval"}, True
 
-                if existing_approval.status == 'approved':
-                    step_run.status = 'completed'
+                if existing_approval.status == "approved":
+                    step_run.status = "completed"
                     step_run.output_payload = {
-                        'decision': 'approved',
-                        'notes': existing_approval.notes,
-                        'decided_by': (
+                        "decision": "approved",
+                        "notes": existing_approval.notes,
+                        "decided_by": (
                             str(existing_approval.decided_by)
                             if existing_approval.decided_by
                             else None
@@ -316,39 +316,39 @@ class WorkflowEngine:
                     step_run.finished_at = _utcnow()
                     step_run.duration_ms = int((time.perf_counter() - start_time) * 1000)
                     await self.repository.update_step_run(step_run)
-                    return {'status': 'completed', 'output': step_run.output_payload}, False
+                    return {"status": "completed", "output": step_run.output_payload}, False
                 else:
                     # Rejected
-                    step_run.status = 'rejected'
+                    step_run.status = "rejected"
                     step_run.output_payload = {
-                        'decision': 'rejected',
-                        'notes': existing_approval.notes,
+                        "decision": "rejected",
+                        "notes": existing_approval.notes,
                     }
                     step_run.finished_at = _utcnow()
                     await self.repository.update_step_run(step_run)
                     return {
-                        'status': 'failed',
-                        'error': {
-                            'code': 'workflow.approval_rejected',
-                            'message': f'Approval rejected for step {step_name}: {existing_approval.notes}',
+                        "status": "failed",
+                        "error": {
+                            "code": "workflow.approval_rejected",
+                            "message": f"Approval rejected for step {step_name}: {existing_approval.notes}",
                         },
                     }, False
 
             else:
-                raise WorkflowInvalidStepError(f'Unknown step type: {step_type}')
+                raise WorkflowInvalidStepError(f"Unknown step type: {step_type}")
 
         except Exception as exc:
-            logger.exception('Error executing workflow step', extra={'step_id': step_id})
-            step_run.status = 'failed'
+            logger.exception("Error executing workflow step", extra={"step_id": step_id})
+            step_run.status = "failed"
             error_data = {
-                'code': getattr(exc, 'code', 'workflow.step_execution_failed'),
-                'message': str(exc),
+                "code": getattr(exc, "code", "workflow.step_execution_failed"),
+                "message": str(exc),
             }
             step_run.error = error_data
             step_run.finished_at = _utcnow()
             step_run.duration_ms = int((time.perf_counter() - start_time) * 1000)
             await self.repository.update_step_run(step_run)
-            return {'status': 'failed', 'error': error_data}, False
+            return {"status": "failed", "error": error_data}, False
 
     # =========================================================================
     # Condition Evaluation
@@ -358,48 +358,48 @@ class WorkflowEngine:
         self, config: dict[str, Any], context: dict[str, Any]
     ) -> tuple[bool, str | None]:
         """Evaluates condition expressions and determines branching."""
-        field = config.get('field') or config.get('left_path')
-        operator = str(config.get('operator', 'equals')).lower()
-        target_value = config.get('value') if 'value' in config else config.get('right_value')
+        field = config.get("field") or config.get("left_path")
+        operator = str(config.get("operator", "equals")).lower()
+        target_value = config.get("value") if "value" in config else config.get("right_value")
 
-        actual_value = get_path_value(context, field) if field else config.get('left_value')
+        actual_value = get_path_value(context, field) if field else config.get("left_value")
 
         met = False
-        if operator in ('eq', 'equals', '=='):
+        if operator in ("eq", "equals", "=="):
             met = actual_value == target_value
-        elif operator in ('neq', 'not_equals', '!='):
+        elif operator in ("neq", "not_equals", "!="):
             met = actual_value != target_value
-        elif operator in ('gt', 'greater_than', '>'):
+        elif operator in ("gt", "greater_than", ">"):
             met = float(actual_value or 0) > float(target_value or 0)
-        elif operator in ('gte', 'greater_than_or_equal', '>='):
+        elif operator in ("gte", "greater_than_or_equal", ">="):
             met = float(actual_value or 0) >= float(target_value or 0)
-        elif operator in ('lt', 'less_than', '<'):
+        elif operator in ("lt", "less_than", "<"):
             met = float(actual_value or 0) < float(target_value or 0)
-        elif operator in ('lte', 'less_than_or_equal', '<='):
+        elif operator in ("lte", "less_than_or_equal", "<="):
             met = float(actual_value or 0) <= float(target_value or 0)
-        elif operator in ('contains', 'includes'):
+        elif operator in ("contains", "includes"):
             if isinstance(actual_value, (list, set, tuple, str)):
                 met = target_value in actual_value
             elif isinstance(actual_value, dict):
                 met = target_value in actual_value
             else:
                 met = False
-        elif operator in ('in',):
+        elif operator in ("in",):
             if isinstance(target_value, (list, set, tuple, str)):
                 met = actual_value in target_value
             else:
                 met = False
-        elif operator in ('is_null', 'null', 'none'):
+        elif operator in ("is_null", "null", "none"):
             met = actual_value is None
-        elif operator in ('is_not_null', 'not_null', 'exists'):
+        elif operator in ("is_not_null", "not_null", "exists"):
             met = actual_value is not None
-        elif operator in ('truthy', 'is_true'):
+        elif operator in ("truthy", "is_true"):
             met = bool(actual_value)
         else:
             # Default equality
             met = bool(actual_value == target_value)
 
-        branch = config.get('on_true_step_id') if met else config.get('on_false_step_id')
+        branch = config.get("on_true_step_id") if met else config.get("on_false_step_id")
         return met, branch
 
     # =========================================================================
@@ -413,23 +413,23 @@ class WorkflowEngine:
         context: dict[str, Any],
     ) -> dict[str, Any]:
         """Executes an action step (tool, agent, integration, intelligence)."""
-        kind = str(config.get('action_kind', config.get('type', 'custom'))).lower()
+        kind = str(config.get("action_kind", config.get("type", "custom"))).lower()
 
-        if kind == 'tool':
-            tool_name = config.get('tool_name') or config.get('target')
+        if kind == "tool":
+            tool_name = config.get("tool_name") or config.get("target")
             if not tool_name:
-                raise WorkflowInvalidStepError('Tool action missing tool_name')
-            args = config.get('parameters', config.get('arguments', {}))
+                raise WorkflowInvalidStepError("Tool action missing tool_name")
+            args = config.get("parameters", config.get("arguments", {}))
             if not self.tools_service:
                 repo = ToolRepository(self.session)
                 self.tools_service = ToolsService(session=self.session, actor_user=None, repo=repo)
             req = ExecuteToolRequest(tool_name=tool_name, arguments=args)
             res = await self.tools_service.execute_tool(organization_id, req)
-            return {'status': res.status, 'result': res.content, 'summary': res.summary}
+            return {"status": res.status, "result": res.content, "summary": res.summary}
 
-        elif kind == 'agent':
-            agent_id_raw = config.get('agent_id') or config.get('target')
-            prompt = str(config.get('prompt') or config.get('instructions', ''))
+        elif kind == "agent":
+            agent_id_raw = config.get("agent_id") or config.get("target")
+            prompt = str(config.get("prompt") or config.get("instructions", ""))
             if not self.agents_service:
                 agent_repo = AgentRepository(self.session)
                 tool_repo = ToolRepository(self.session)
@@ -443,16 +443,16 @@ class WorkflowEngine:
                     organization_id, agent_id, goal=prompt
                 )
                 return {
-                    'agent_run_id': str(agent_run.id),
-                    'status': agent_run.status,
-                    'result': agent_run.goal,
+                    "agent_run_id": str(agent_run.id),
+                    "status": agent_run.status,
+                    "result": agent_run.goal,
                 }
-            return {'status': 'completed', 'result': f'Agent executed with prompt: {prompt}'}
+            return {"status": "completed", "result": f"Agent executed with prompt: {prompt}"}
 
-        elif kind == 'integration':
-            conn_id_raw = config.get('connection_id')
-            action_key = config.get('action_key') or config.get('target')
-            arguments = config.get('arguments', config.get('parameters', {}))
+        elif kind == "integration":
+            conn_id_raw = config.get("connection_id")
+            action_key = config.get("action_key") or config.get("target")
+            arguments = config.get("arguments", config.get("parameters", {}))
             if not self.integrations_service:
                 self.integrations_service = IntegrationService(self.session)
             if conn_id_raw and action_key:
@@ -463,80 +463,80 @@ class WorkflowEngine:
                     action_key=action_key,
                     arguments=arguments,
                 )
-                return {'integration_result': integ_res}
+                return {"integration_result": integ_res}
             return {
-                'status': 'simulated',
-                'action_key': action_key,
-                'arguments': arguments,
+                "status": "simulated",
+                "action_key": action_key,
+                "arguments": arguments,
             }
 
-        elif kind in ('intelligence', 'content'):
-            task = config.get('task') or config.get('target', 'brief')
+        elif kind in ("intelligence", "content"):
+            task = config.get("task") or config.get("target", "brief")
             if not self.content_service:
                 self.content_service = ContentService(self.session)
-            if task in ('generate_brief', 'compile_brief'):
-                opp_id_raw = config.get('opportunity_id')
+            if task in ("generate_brief", "compile_brief"):
+                opp_id_raw = config.get("opportunity_id")
                 opp_id = UUID(str(opp_id_raw)) if opp_id_raw else None
                 if opp_id:
                     brief = await self.content_service.compile_brief_from_opportunity(
                         organization_id=organization_id,
                         opportunity_id=opp_id,
-                        target_audience=config.get('target_audience'),
-                        tone=config.get('tone', 'professional'),
+                        target_audience=config.get("target_audience"),
+                        tone=config.get("tone", "professional"),
                     )
-                    return {'brief_id': str(brief.id), 'title': brief.title, 'topic': brief.topic}
+                    return {"brief_id": str(brief.id), "title": brief.title, "topic": brief.topic}
                 else:
                     payload = ContentBriefCreate(
-                        title=str(config.get('title', 'Generated Brief')),
-                        topic=str(config.get('topic', 'General Topic')),
-                        target_audience=str(config.get('target_audience') or 'general'),
-                        target_intent=str(config.get('target_intent', 'informational')),
-                        target_word_count=int(config.get('target_word_count', 1500)),
+                        title=str(config.get("title", "Generated Brief")),
+                        topic=str(config.get("topic", "General Topic")),
+                        target_audience=str(config.get("target_audience") or "general"),
+                        target_intent=str(config.get("target_intent", "informational")),
+                        target_word_count=int(config.get("target_word_count", 1500)),
                     )
                     brief = await self.content_service.create_brief(organization_id, payload)
-                    return {'brief_id': str(brief.id), 'title': brief.title, 'topic': brief.topic}
+                    return {"brief_id": str(brief.id), "title": brief.title, "topic": brief.topic}
 
-            elif task == 'generate_draft':
-                brief_id_raw = config.get('brief_id')
+            elif task == "generate_draft":
+                brief_id_raw = config.get("brief_id")
                 if not brief_id_raw:
-                    raise WorkflowInvalidStepError('generate_draft task missing brief_id')
+                    raise WorkflowInvalidStepError("generate_draft task missing brief_id")
                 gen_req = GenerateDraftRequest(
                     brief_id=UUID(str(brief_id_raw)),
-                    custom_instructions=config.get('custom_instructions'),
-                    model_role=config.get('model_role', 'reasoning'),
-                    temperature=float(config.get('temperature', 0.7)),
-                    max_tokens=int(config.get('max_tokens', 4000)),
+                    custom_instructions=config.get("custom_instructions"),
+                    model_role=config.get("model_role", "reasoning"),
+                    temperature=float(config.get("temperature", 0.7)),
+                    max_tokens=int(config.get("max_tokens", 4000)),
                 )
                 draft = await self.content_service.generate_grounded_draft(organization_id, gen_req)
                 return {
-                    'draft_id': str(draft.id),
-                    'version': draft.version,
-                    'word_count': draft.word_count,
-                    'grounding_score': draft.grounding_score,
+                    "draft_id": str(draft.id),
+                    "version": draft.version,
+                    "word_count": draft.word_count,
+                    "grounding_score": draft.grounding_score,
                 }
 
-            elif task == 'optimize':
-                draft_id_raw = config.get('draft_id')
+            elif task == "optimize":
+                draft_id_raw = config.get("draft_id")
                 opt_req = ContentOptimizationRequest(
                     draft_id=UUID(str(draft_id_raw)) if draft_id_raw else None,
-                    body_markdown=config.get('body_markdown'),
-                    primary_keywords=config.get('primary_keywords', []),
-                    target_intent=config.get('target_intent', 'informational'),
+                    body_markdown=config.get("body_markdown"),
+                    primary_keywords=config.get("primary_keywords", []),
+                    target_intent=config.get("target_intent", "informational"),
                 )
                 opt = await self.content_service.optimize_draft(organization_id, opt_req)
                 return {
-                    'overall_score': opt.overall_score,
-                    'readability_score': opt.readability_score,
-                    'keyword_score': opt.keyword_score,
+                    "overall_score": opt.overall_score,
+                    "readability_score": opt.readability_score,
+                    "keyword_score": opt.keyword_score,
                 }
 
-            return {'intelligence_task': task, 'status': 'completed', 'config': config}
+            return {"intelligence_task": task, "status": "completed", "config": config}
 
         else:
             # Generic action/notification/webhook simulation
             return {
-                'status': 'completed',
-                'action_kind': kind,
-                'executed_at': _utcnow().isoformat(),
-                'payload': config,
+                "status": "completed",
+                "action_kind": kind,
+                "executed_at": _utcnow().isoformat(),
+                "payload": config,
             }

@@ -43,7 +43,7 @@ class SEORepository:
             target_domain=target_domain,
             seed_urls=seed_urls,
             config=config,
-            status='queued',
+            status="queued",
             started_at=_utcnow(),
         )
         self.session.add(crawl)
@@ -92,7 +92,7 @@ class SEORepository:
             return None
         crawl.status = status
         crawl.error_message = error_message
-        if status in ('completed', 'failed', 'cancelled'):
+        if status in ("completed", "failed", "cancelled"):
             crawl.completed_at = _utcnow()
         crawl.updated_at = _utcnow()
         await self.session.flush()
@@ -132,10 +132,10 @@ class SEORepository:
         page_id_map: dict[str, UUID] = {}
         for p in result.pages:
             page_data = {
-                'open_graph': p.open_graph,
-                'twitter_cards': p.twitter_cards,
-                'structured_data_blocks': p.structured_data_blocks,
-                'text_preview': p.text_preview,
+                "open_graph": p.open_graph,
+                "twitter_cards": p.twitter_cards,
+                "structured_data_blocks": p.structured_data_blocks,
+                "text_preview": p.text_preview,
             }
             page_model = SEOPageModel(
                 crawl_id=crawl_id,
@@ -158,7 +158,7 @@ class SEORepository:
                 inlinks_count=p.inlinks_count,
                 outlinks_count=len(p.links_out_internal) + len(p.links_out_external),
                 h1_count=p.h1_count,
-                headings=[{'level': h.level, 'text': h.text} for h in p.headings],
+                headings=[{"level": h.level, "text": h.text} for h in p.headings],
                 meta_robots=p.meta_robots,
                 x_robots_tag=p.x_robots_tag,
                 images_count=len(p.images),
@@ -228,7 +228,7 @@ class SEORepository:
         if status_code is not None:
             filters.append(SEOPageModel.status_code == status_code)
         if search:
-            filters.append(SEOPageModel.url.ilike(f'%{search}%'))
+            filters.append(SEOPageModel.url.ilike(f"%{search}%"))
 
         count_stmt = select(func.count(SEOPageModel.id)).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar() or 0
@@ -299,7 +299,7 @@ class SEORepository:
         if category:
             filters.append(SEOIssueModel.category == category)
         if url:
-            filters.append(SEOIssueModel.url.ilike(f'%{url}%'))
+            filters.append(SEOIssueModel.url.ilike(f"%{url}%"))
 
         count_stmt = select(func.count(SEOIssueModel.id)).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar() or 0
@@ -505,8 +505,8 @@ class SEORepository:
             select(
                 SEOMetricObservationModel.time_bucket,
                 SEOMetricObservationModel.metric,
-                func.sum(SEOMetricObservationModel.value).label('total_val'),
-                func.avg(SEOMetricObservationModel.value).label('avg_val'),
+                func.sum(SEOMetricObservationModel.value).label("total_val"),
+                func.avg(SEOMetricObservationModel.value).label("avg_val"),
             )
             .where(
                 SEOMetricObservationModel.organization_id == organization_id,
@@ -525,17 +525,17 @@ class SEORepository:
         for bucket, metric_name, total_val, avg_val in rows:
             if bucket not in by_date:
                 by_date[bucket] = {
-                    'clicks': 0.0,
-                    'impressions': 0.0,
-                    'ctr': 0.0,
-                    'position': 0.0,
-                    'sessions': 0.0,
-                    'active_users': 0.0,
-                    'page_views': 0.0,
-                    'bounce_rate': 0.0,
-                    'conversions': 0.0,
+                    "clicks": 0.0,
+                    "impressions": 0.0,
+                    "ctr": 0.0,
+                    "position": 0.0,
+                    "sessions": 0.0,
+                    "active_users": 0.0,
+                    "page_views": 0.0,
+                    "bounce_rate": 0.0,
+                    "conversions": 0.0,
                 }
-            if metric_name in {'position', 'ctr', 'bounce_rate'}:
+            if metric_name in {"position", "ctr", "bounce_rate"}:
                 by_date[bucket][metric_name] = float(avg_val or 0.0)
             else:
                 by_date[bucket][metric_name] = float(total_val or 0.0)
@@ -543,7 +543,7 @@ class SEORepository:
         result: list[dict[str, Any]] = []
         for bucket in sorted(by_date.keys()):
             data = by_date[bucket]
-            result.append({'time_bucket': bucket, **data})
+            result.append({"time_bucket": bucket, **data})
         return result
 
     async def get_top_queries(
@@ -556,15 +556,15 @@ class SEORepository:
     ) -> list[dict[str, Any]]:
         stmt = (
             select(
-                SEOMetricObservationModel.entity_id.label('query'),
+                SEOMetricObservationModel.entity_id.label("query"),
                 SEOMetricObservationModel.metric,
-                func.sum(SEOMetricObservationModel.value).label('total_val'),
-                func.avg(SEOMetricObservationModel.value).label('avg_val'),
+                func.sum(SEOMetricObservationModel.value).label("total_val"),
+                func.avg(SEOMetricObservationModel.value).label("avg_val"),
             )
             .where(
                 SEOMetricObservationModel.organization_id == organization_id,
                 SEOMetricObservationModel.site_id == site_id,
-                SEOMetricObservationModel.entity_type == 'query',
+                SEOMetricObservationModel.entity_type == "query",
                 SEOMetricObservationModel.time_bucket >= start_date,
                 SEOMetricObservationModel.time_bucket <= end_date,
             )
@@ -577,19 +577,19 @@ class SEORepository:
         by_query: dict[str, dict[str, float]] = {}
         for q, metric_name, total_val, avg_val in rows:
             if q not in by_query:
-                by_query[q] = {'clicks': 0.0, 'impressions': 0.0, 'ctr': 0.0, 'position': 0.0}
-            if metric_name in {'position', 'ctr'}:
+                by_query[q] = {"clicks": 0.0, "impressions": 0.0, "ctr": 0.0, "position": 0.0}
+            if metric_name in {"position", "ctr"}:
                 by_query[q][metric_name] = float(avg_val or 0.0)
             else:
                 by_query[q][metric_name] = float(total_val or 0.0)
 
         for stats in by_query.values():
-            if stats['impressions'] > 0 and stats['ctr'] == 0.0:
-                stats['ctr'] = round(stats['clicks'] / stats['impressions'], 4)
+            if stats["impressions"] > 0 and stats["ctr"] == 0.0:
+                stats["ctr"] = round(stats["clicks"] / stats["impressions"], 4)
 
         sorted_queries = sorted(
-            [{'query': q, **stats} for q, stats in by_query.items()],
-            key=lambda x: (x['clicks'], x['impressions']),
+            [{"query": q, **stats} for q, stats in by_query.items()],
+            key=lambda x: (x["clicks"], x["impressions"]),
             reverse=True,
         )
         return sorted_queries[:limit]
@@ -604,15 +604,15 @@ class SEORepository:
     ) -> list[dict[str, Any]]:
         stmt = (
             select(
-                SEOMetricObservationModel.entity_id.label('url'),
+                SEOMetricObservationModel.entity_id.label("url"),
                 SEOMetricObservationModel.metric,
-                func.sum(SEOMetricObservationModel.value).label('total_val'),
-                func.avg(SEOMetricObservationModel.value).label('avg_val'),
+                func.sum(SEOMetricObservationModel.value).label("total_val"),
+                func.avg(SEOMetricObservationModel.value).label("avg_val"),
             )
             .where(
                 SEOMetricObservationModel.organization_id == organization_id,
                 SEOMetricObservationModel.site_id == site_id,
-                SEOMetricObservationModel.entity_type.in_(['url', 'landing_page']),
+                SEOMetricObservationModel.entity_type.in_(["url", "landing_page"]),
                 SEOMetricObservationModel.time_bucket >= start_date,
                 SEOMetricObservationModel.time_bucket <= end_date,
             )
@@ -626,26 +626,26 @@ class SEORepository:
         for u, metric_name, total_val, avg_val in rows:
             if u not in by_url:
                 by_url[u] = {
-                    'clicks': 0.0,
-                    'impressions': 0.0,
-                    'ctr': 0.0,
-                    'position': 0.0,
-                    'sessions': 0.0,
-                    'bounce_rate': 0.0,
-                    'conversions': 0.0,
+                    "clicks": 0.0,
+                    "impressions": 0.0,
+                    "ctr": 0.0,
+                    "position": 0.0,
+                    "sessions": 0.0,
+                    "bounce_rate": 0.0,
+                    "conversions": 0.0,
                 }
-            if metric_name in {'position', 'ctr', 'bounce_rate'}:
+            if metric_name in {"position", "ctr", "bounce_rate"}:
                 by_url[u][metric_name] = float(avg_val or 0.0)
             else:
                 by_url[u][metric_name] = float(total_val or 0.0)
 
         for stats in by_url.values():
-            if stats['impressions'] > 0 and stats['ctr'] == 0.0:
-                stats['ctr'] = round(stats['clicks'] / stats['impressions'], 4)
+            if stats["impressions"] > 0 and stats["ctr"] == 0.0:
+                stats["ctr"] = round(stats["clicks"] / stats["impressions"], 4)
 
         sorted_urls = sorted(
-            [{'url': u, **stats} for u, stats in by_url.items()],
-            key=lambda x: (x['sessions'], x['clicks'], x['impressions']),
+            [{"url": u, **stats} for u, stats in by_url.items()],
+            key=lambda x: (x["sessions"], x["clicks"], x["impressions"]),
             reverse=True,
         )
         return sorted_urls[:limit]

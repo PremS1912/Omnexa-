@@ -9,11 +9,11 @@ from pydantic import BaseModel, ConfigDict
 
 
 class JobStatus(str, Enum):
-    QUEUED = 'queued'
-    RUNNING = 'running'
-    COMPLETED = 'completed'
-    FAILED = 'failed'
-    CANCELLED = 'cancelled'
+    QUEUED = "queued"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
 
 
 class JobBase(BaseModel):

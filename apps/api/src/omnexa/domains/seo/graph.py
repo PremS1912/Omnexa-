@@ -46,61 +46,61 @@ class LinkGraphAnalyzer:
 
                 # Track inlinks
                 if target in inlinks_map:
-                    inlinks_map[target].append({'source': page.url, 'anchor': link.anchor_text})
-                elif target.rstrip('/') in inlinks_map:
-                    inlinks_map[target.rstrip('/')].append(
+                    inlinks_map[target].append({"source": page.url, "anchor": link.anchor_text})
+                elif target.rstrip("/") in inlinks_map:
+                    inlinks_map[target.rstrip("/")].append(
                         {
-                            'source': page.url,
-                            'anchor': link.anchor_text,
+                            "source": page.url,
+                            "anchor": link.anchor_text,
                         }
                     )
 
                 # Check if target is a known page with 4xx/5xx or crawl error
                 target_page = self.page_by_url.get(target) or self.page_by_url.get(
-                    target.rstrip('/')
+                    target.rstrip("/")
                 )
                 if target_page:
                     if target_page.status_code >= 400 or target_page.crawl_error:
                         broken_links.append(
                             {
-                                'source_url': page.url,
-                                'target_url': target,
-                                'anchor_text': link.anchor_text,
-                                'status_code': target_page.status_code,
-                                'error': target_page.crawl_error,
+                                "source_url": page.url,
+                                "target_url": target,
+                                "anchor_text": link.anchor_text,
+                                "status_code": target_page.status_code,
+                                "error": target_page.crawl_error,
                             }
                         )
                     elif target_page.status_code in (301, 302, 303, 307, 308) or (
                         target_page.final_url
-                        and target_page.final_url.rstrip('/') != target.rstrip('/')
+                        and target_page.final_url.rstrip("/") != target.rstrip("/")
                     ):
                         redirect_links.append(
                             {
-                                'source_url': page.url,
-                                'target_url': target,
-                                'final_url': target_page.final_url,
-                                'status_code': target_page.status_code,
+                                "source_url": page.url,
+                                "target_url": target,
+                                "final_url": target_page.final_url,
+                                "status_code": target_page.status_code,
                             }
                         )
 
         # Update inlinks_count on PageRecord objects
         for page in self.pages:
             in_list = inlinks_map.get(page.url, [])
-            if not in_list and page.url.rstrip('/') in inlinks_map:
-                in_list = inlinks_map.get(page.url.rstrip('/'), [])
+            if not in_list and page.url.rstrip("/") in inlinks_map:
+                in_list = inlinks_map.get(page.url.rstrip("/"), [])
             page.inlinks_count = len(in_list)
 
         # Identify orphan pages: depth > 0 or sitemap/discovered pages with 0 internal inlinks
         orphan_pages: list[str] = []
         for page in self.pages:
             # Seed pages at depth 0 are usually entry points, but if discovered via sitemap or depth > 0 with 0 inlinks, they are orphans
-            if page.inlinks_count == 0 and page.discovery_source in ('sitemap', 'inlink', 'orphan'):
+            if page.inlinks_count == 0 and page.discovery_source in ("sitemap", "inlink", "orphan"):
                 orphan_pages.append(page.url)
 
         # Top inlinked pages
         sorted_by_inlinks = sorted(self.pages, key=lambda p: p.inlinks_count, reverse=True)
         top_inlinked = [
-            {'url': p.url, 'inlinks_count': p.inlinks_count, 'title': p.title}
+            {"url": p.url, "inlinks_count": p.inlinks_count, "title": p.title}
             for p in sorted_by_inlinks[:20]
         ]
 

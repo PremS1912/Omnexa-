@@ -37,11 +37,11 @@ from omnexa.domains.routing.schemas import (
 logger = logging.getLogger(__name__)
 
 ROLE_DEFAULTS: dict[str, dict[str, Any]] = {
-    'fast': {'primary': 'test-model', 'fallbacks': []},
-    'reasoning': {'primary': 'test-model', 'fallbacks': []},
-    'coding': {'primary': 'test-model', 'fallbacks': []},
-    'vision': {'primary': 'test-model', 'fallbacks': []},
-    'embedding': {'primary': 'test-model', 'fallbacks': []},
+    "fast": {"primary": "test-model", "fallbacks": []},
+    "reasoning": {"primary": "test-model", "fallbacks": []},
+    "coding": {"primary": "test-model", "fallbacks": []},
+    "vision": {"primary": "test-model", "fallbacks": []},
+    "embedding": {"primary": "test-model", "fallbacks": []},
 }
 
 
@@ -126,7 +126,7 @@ class RoutingService:
             raise RoutingPolicyNotFound()
 
         update_dict = payload.model_dump(exclude_unset=True)
-        if update_dict.get('is_default'):
+        if update_dict.get("is_default"):
             await self.repository.clear_default_policy(organization_id)
 
         for key, value in update_dict.items():
@@ -216,15 +216,15 @@ class RoutingService:
         candidate_rules: list[RoutingRuleModel] = []
         if policy is not None and policy.is_active:
             for r in policy.rules:
-                if r.is_active and (r.role == req.role or r.role == '*'):
+                if r.is_active and (r.role == req.role or r.role == "*"):
                     candidate_rules.append(r)
 
         candidate_rules.sort(key=lambda x: x.priority)
 
         selected_model: str | None = None
-        selected_provider: str = 'test'
+        selected_provider: str = "test"
         fallback_used = False
-        rationale = ''
+        rationale = ""
 
         for rule in candidate_rules:
             if privacy_required and not rule.requires_privacy_local:
@@ -250,7 +250,7 @@ class RoutingService:
                     continue
 
             selected_model = rule.primary_model_id
-            policy_name = policy.name if policy else 'default'
+            policy_name = policy.name if policy else "default"
             rationale = (
                 f'Selected primary model {selected_model} via policy "{policy_name}" '
                 f'(rule priority {rule.priority}, role "{rule.role}").'
@@ -264,24 +264,24 @@ class RoutingService:
                 )
 
             default_role_config = ROLE_DEFAULTS.get(
-                req.role, {'primary': 'test-model', 'fallbacks': []}
+                req.role, {"primary": "test-model", "fallbacks": []}
             )
-            selected_model = default_role_config['primary']
+            selected_model = default_role_config["primary"]
             rationale = f'No custom policy rule matched role "{req.role}"; selected default system model {selected_model}.'
 
-        if '/' in selected_model:
-            selected_provider = selected_model.split('/')[0]
+        if "/" in selected_model:
+            selected_provider = selected_model.split("/")[0]
         else:
-            selected_provider = 'test'
+            selected_provider = "test"
 
         decision_factors = {
-            'requested_role': req.role,
-            'policy_id': str(policy.id) if policy else None,
-            'privacy_required': privacy_required,
-            'context_tokens': req.context_tokens,
-            'latency_budget_ms': req.latency_budget_ms,
-            'cost_ceiling': req.cost_ceiling,
-            'required_capabilities': req.required_capabilities,
+            "requested_role": req.role,
+            "policy_id": str(policy.id) if policy else None,
+            "privacy_required": privacy_required,
+            "context_tokens": req.context_tokens,
+            "latency_budget_ms": req.latency_budget_ms,
+            "cost_ceiling": req.cost_ceiling,
+            "required_capabilities": req.required_capabilities,
         }
 
         audit_rec = RoutingAuditRecordModel(
@@ -294,7 +294,7 @@ class RoutingService:
             fallback_used=fallback_used,
             rationale=rationale,
             decision_factors=decision_factors,
-            status='success',
+            status="success",
         )
         await self.repository.create_audit_record(audit_rec)
 

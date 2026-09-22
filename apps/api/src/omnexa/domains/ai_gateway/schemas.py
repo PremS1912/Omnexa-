@@ -35,9 +35,9 @@ class GatewayRequest(BaseModel):
 class GatewayResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    content: str = ''
-    model: str = ''
-    finish_reason: str = ''
+    content: str = ""
+    model: str = ""
+    finish_reason: str = ""
     usage: dict[str, int] | None = None
     tool_calls: list[dict[str, Any]] | None = None
 

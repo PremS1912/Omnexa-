@@ -22,19 +22,19 @@ def _utcnow() -> datetime:
 class TrendSignalModel(Base):
     """Normalized observation from an ingestion source (append-only time series)."""
 
-    __tablename__ = 'trend_signals'
+    __tablename__ = "trend_signals"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     cluster_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('trend_clusters.id', ondelete='SET NULL'),
+        ForeignKey("trend_clusters.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -55,22 +55,22 @@ class TrendSignalModel(Base):
     )
 
     cluster: Mapped[TrendClusterModel | None] = relationship(
-        'TrendClusterModel', back_populates='signals'
+        "TrendClusterModel", back_populates="signals"
     )
 
 
 class TrendClusterModel(Base):
     """Stable topic entity grouping normalized trend signals and aliases."""
 
-    __tablename__ = 'trend_clusters'
+    __tablename__ = "trend_clusters"
     __table_args__ = (
-        UniqueConstraint('organization_id', 'cluster_key', name='uq_trend_clusters_org_key'),
+        UniqueConstraint("organization_id", "cluster_key", name="uq_trend_clusters_org_key"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -80,7 +80,7 @@ class TrendClusterModel(Base):
     aliases: Mapped[list[str]] = mapped_column(JSONB(), nullable=False, default=list)
     category: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default='active', index=True
+        String(32), nullable=False, default="active", index=True
     )  # 'active', 'archived', 'emerging'
     signal_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     latest_momentum_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
@@ -100,46 +100,46 @@ class TrendClusterModel(Base):
     )
 
     signals: Mapped[list[TrendSignalModel]] = relationship(
-        'TrendSignalModel', back_populates='cluster'
+        "TrendSignalModel", back_populates="cluster"
     )
     scores: Mapped[list[TrendScoreModel]] = relationship(
-        'TrendScoreModel', back_populates='cluster', cascade='all, delete-orphan'
+        "TrendScoreModel", back_populates="cluster", cascade="all, delete-orphan"
     )
 
 
 class TrendScoreModel(Base):
     """Multi-dimension scored snapshot for a cluster in a time bucket and market scope."""
 
-    __tablename__ = 'trend_scores'
+    __tablename__ = "trend_scores"
     __table_args__ = (
         UniqueConstraint(
-            'organization_id',
-            'cluster_id',
-            'time_bucket',
-            'region',
-            'language',
-            'score_version',
-            name='uq_trend_scores_org_cluster_bucket_scope',
+            "organization_id",
+            "cluster_id",
+            "time_bucket",
+            "region",
+            "language",
+            "score_version",
+            name="uq_trend_scores_org_cluster_bucket_scope",
         ),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     cluster_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('trend_clusters.id', ondelete='CASCADE'),
+        ForeignKey("trend_clusters.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     time_bucket: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     region: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     language: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
-    score_version: Mapped[str] = mapped_column(String(32), nullable=False, default='v1.0.0')
+    score_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1.0.0")
 
     momentum_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     market_relevance_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
@@ -157,27 +157,27 @@ class TrendScoreModel(Base):
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
 
-    cluster: Mapped[TrendClusterModel] = relationship('TrendClusterModel', back_populates='scores')
+    cluster: Mapped[TrendClusterModel] = relationship("TrendClusterModel", back_populates="scores")
 
 
 class TrendWatchlistModel(Base):
     """Topics or keywords an organization tracks on their radar."""
 
-    __tablename__ = 'trend_watchlists'
+    __tablename__ = "trend_watchlists"
     __table_args__ = (
-        UniqueConstraint('organization_id', 'topic_name', name='uq_trend_watchlists_org_topic'),
+        UniqueConstraint("organization_id", "topic_name", name="uq_trend_watchlists_org_topic"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     cluster_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('trend_clusters.id', ondelete='SET NULL'),
+        ForeignKey("trend_clusters.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )

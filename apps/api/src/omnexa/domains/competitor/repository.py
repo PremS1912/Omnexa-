@@ -41,7 +41,7 @@ class CompetitorRepository:
             name=name.strip(),
             description=description,
             target_markets=target_markets or [],
-            status='active',
+            status="active",
             metrics_summary={},
             metadata_json=metadata_json or {},
         )
@@ -101,7 +101,7 @@ class CompetitorRepository:
         )
         res = await self.session.execute(stmt)
         await self.session.flush()
-        rowcount = getattr(res, 'rowcount', 0)
+        rowcount = getattr(res, "rowcount", 0)
         return int(rowcount or 0) > 0
 
     # =========================================================================
@@ -113,8 +113,8 @@ class CompetitorRepository:
         organization_id: UUID,
         name: str,
         market_key: str,
-        region: str = 'global',
-        language: str = 'en',
+        region: str = "global",
+        language: str = "en",
         industry: str | None = None,
         target_keywords: list[str] | None = None,
         competitor_ids: list[str] | None = None,
@@ -173,7 +173,7 @@ class CompetitorRepository:
         )
         res = await self.session.execute(stmt)
         await self.session.flush()
-        rowcount = getattr(res, 'rowcount', 0)
+        rowcount = getattr(res, "rowcount", 0)
         return int(rowcount or 0) > 0
 
     # =========================================================================
@@ -206,9 +206,9 @@ class CompetitorRepository:
         )
 
         if keyword:
-            stmt = stmt.where(CompetitorKeywordRankingModel.keyword.ilike(f'%{keyword}%'))
+            stmt = stmt.where(CompetitorKeywordRankingModel.keyword.ilike(f"%{keyword}%"))
             count_stmt = count_stmt.where(
-                CompetitorKeywordRankingModel.keyword.ilike(f'%{keyword}%')
+                CompetitorKeywordRankingModel.keyword.ilike(f"%{keyword}%")
             )
 
         total_res = await self.session.execute(count_stmt)

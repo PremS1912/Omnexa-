@@ -22,10 +22,10 @@ from omnexa.domains.competitor.schemas import (
 )
 from omnexa.domains.competitor.service import CompetitorService
 
-router = APIRouter(prefix='/competitors', tags=['Competitor Intelligence'])
+router = APIRouter(prefix="/competitors", tags=["Competitor Intelligence"])
 
 
-@router.post('', response_model=CompetitorResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=CompetitorResponse, status_code=status.HTTP_201_CREATED)
 async def create_competitor(
     payload: CompetitorCreateRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -38,18 +38,18 @@ async def create_competitor(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to create competitor: {exc}',
+            detail=f"Failed to create competitor: {exc}",
         ) from exc
 
 
-@router.get('', response_model=CompetitorListResponse)
+@router.get("", response_model=CompetitorListResponse)
 async def list_competitors(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[CompetitorService, Depends(get_competitor_service)],
     user: Annotated[User, Depends(get_current_user)],
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=50, ge=1, le=100),
-    status_filter: str | None = Query(default=None, alias='status'),
+    status_filter: str | None = Query(default=None, alias="status"),
 ) -> CompetitorListResponse:
     """List tracked competitors for the organization."""
     return await service.list_competitors(
@@ -57,7 +57,7 @@ async def list_competitors(
     )
 
 
-@router.get('/keyword-gaps', response_model=KeywordGapAnalysisResponse)
+@router.get("/keyword-gaps", response_model=KeywordGapAnalysisResponse)
 async def get_keyword_gaps(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[CompetitorService, Depends(get_competitor_service)],
@@ -75,7 +75,7 @@ async def get_keyword_gaps(
     )
 
 
-@router.get('/benchmark', response_model=CompetitorBenchmarkResponse)
+@router.get("/benchmark", response_model=CompetitorBenchmarkResponse)
 async def get_competitor_benchmark(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[CompetitorService, Depends(get_competitor_service)],
@@ -86,7 +86,7 @@ async def get_competitor_benchmark(
     return await service.get_competitor_benchmark(organization_id, site_id=site_id)
 
 
-@router.get('/{competitor_id}', response_model=CompetitorResponse)
+@router.get("/{competitor_id}", response_model=CompetitorResponse)
 async def get_competitor(
     competitor_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -98,12 +98,12 @@ async def get_competitor(
     if not competitor:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Competitor not found',
+            detail="Competitor not found",
         )
     return competitor
 
 
-@router.patch('/{competitor_id}', response_model=CompetitorResponse)
+@router.patch("/{competitor_id}", response_model=CompetitorResponse)
 async def update_competitor(
     competitor_id: UUID,
     payload: CompetitorUpdateRequest,
@@ -116,12 +116,12 @@ async def update_competitor(
     if not updated:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Competitor not found',
+            detail="Competitor not found",
         )
     return updated
 
 
-@router.delete('/{competitor_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{competitor_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_competitor(
     competitor_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -133,12 +133,12 @@ async def delete_competitor(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Competitor not found',
+            detail="Competitor not found",
         )
 
 
 @router.post(
-    '/{competitor_id}/rankings',
+    "/{competitor_id}/rankings",
     response_model=list[CompetitorKeywordRankingResponse],
     status_code=status.HTTP_201_CREATED,
 )
@@ -160,11 +160,11 @@ async def record_competitor_rankings(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to record rankings: {exc}',
+            detail=f"Failed to record rankings: {exc}",
         ) from exc
 
 
-@router.get('/{competitor_id}/rankings', response_model=CompetitorKeywordRankingListResponse)
+@router.get("/{competitor_id}/rankings", response_model=CompetitorKeywordRankingListResponse)
 async def list_competitor_rankings(
     competitor_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -181,7 +181,7 @@ async def list_competitor_rankings(
     return CompetitorKeywordRankingListResponse(items=items, total=total)
 
 
-@router.get('/{competitor_id}/content-gaps', response_model=ContentGapAnalysisResponse)
+@router.get("/{competitor_id}/content-gaps", response_model=ContentGapAnalysisResponse)
 async def get_content_gaps(
     competitor_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],

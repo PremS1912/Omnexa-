@@ -13,7 +13,7 @@ from omnexa.domains.models.exceptions import ProviderAlreadyExists
 from omnexa.domains.models.schemas import ProviderCreate, ProviderResponse
 from omnexa.domains.models.service import ProviderService
 
-router = APIRouter(tags=['Providers'])
+router = APIRouter(tags=["Providers"])
 
 
 class ProviderRequest(BaseModel):
@@ -23,7 +23,7 @@ class ProviderRequest(BaseModel):
     metadata: dict[str, Any] | None = None
 
 
-@router.post('', status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def create_provider(
     request: Request,
     body: ProviderRequest,
@@ -42,11 +42,11 @@ async def create_provider(
     except ProviderAlreadyExists as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail='Provider already exists',
+            detail="Provider already exists",
         ) from exc
 
 
-@router.get('', response_model=list[ProviderResponse])
+@router.get("", response_model=list[ProviderResponse])
 async def list_providers(
     request: Request,
     user: User = Depends(get_current_user),
@@ -55,7 +55,7 @@ async def list_providers(
     return await service.list()
 
 
-@router.get('/{provider_id}')
+@router.get("/{provider_id}")
 async def get_provider(
     request: Request,
     provider_id: str,
@@ -66,11 +66,11 @@ async def get_provider(
 
     provider = await service.get_by_id(UUID(provider_id))
     if provider is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Provider not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provider not found")
     return provider
 
 
-@router.patch('/{provider_id}')
+@router.patch("/{provider_id}")
 async def update_provider(
     request: Request,
     provider_id: str,
@@ -82,5 +82,5 @@ async def update_provider(
 
     result = await service.update(UUID(provider_id), None)
     if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Provider not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provider not found")
     return result

@@ -29,7 +29,7 @@ class UnitOfWork:
         """Rollback the current transaction."""
         await self._session.rollback()
 
-    async def __aenter__(self) -> 'UnitOfWork':
+    async def __aenter__(self) -> "UnitOfWork":
         return self
 
     async def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:

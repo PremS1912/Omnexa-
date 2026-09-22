@@ -14,7 +14,7 @@ from omnexa.domains.models.exceptions import ModelAlreadyExists
 from omnexa.domains.models.schemas import ModelCreate, ModelResponse, ModelUpdate
 from omnexa.domains.models.service import ModelService
 
-router = APIRouter(tags=['Models'])
+router = APIRouter(tags=["Models"])
 
 
 class ModelRequest(BaseModel):
@@ -33,7 +33,7 @@ class ModelRequest(BaseModel):
     output_modalities: list[str] | None = None
 
 
-@router.post('', status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def create_model(
     request: Request,
     body: ModelRequest,
@@ -61,11 +61,11 @@ async def create_model(
     except ModelAlreadyExists as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail='Model already exists',
+            detail="Model already exists",
         ) from exc
 
 
-@router.get('', response_model=list[ModelResponse])
+@router.get("", response_model=list[ModelResponse])
 async def list_models(
     request: Request,
     user: User = Depends(get_current_user),
@@ -74,7 +74,7 @@ async def list_models(
     return await service.list()
 
 
-@router.get('/{model_id}')
+@router.get("/{model_id}")
 async def get_model(
     request: Request,
     model_id: str,
@@ -83,11 +83,11 @@ async def get_model(
 ) -> ModelResponse:
     model = await service.get_by_id(uuid_mod.UUID(model_id))
     if model is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Model not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model not found")
     return model
 
 
-@router.get('/canonical/{canonical_id:path}')
+@router.get("/canonical/{canonical_id:path}")
 async def resolve_model(
     request: Request,
     canonical_id: str,
@@ -96,13 +96,13 @@ async def resolve_model(
 ) -> ModelResponse:
     model = await service.get_by_canonical_id(canonical_id)
     if model is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Model not registered')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model not registered")
     if not model.is_active:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail='Model is disabled')
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Model is disabled")
     return model
 
 
-@router.patch('/{model_id}')
+@router.patch("/{model_id}")
 async def update_model(
     request: Request,
     model_id: str,
@@ -112,9 +112,9 @@ async def update_model(
 ) -> ModelResponse:
     model = await service.get_by_id(uuid_mod.UUID(model_id))
     if model is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Model not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model not found")
     update = ModelUpdate.model_validate(body)
     result = await service.update(uuid_mod.UUID(model_id), update)
     if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Model not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model not found")
     return result

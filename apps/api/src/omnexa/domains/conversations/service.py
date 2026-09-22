@@ -104,7 +104,7 @@ class MessageService:
         self.repository = MessageRepository(session)
 
     async def create(self, organization_id: UUID, message_create: MessageCreate) -> MessageResponse:
-        valid_roles = {'user', 'assistant', 'system', 'tool'}
+        valid_roles = {"user", "assistant", "system", "tool"}
         if message_create.role not in valid_roles:
             raise InvalidMessageRole()
 

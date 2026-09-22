@@ -16,9 +16,9 @@ class CompetitorCreateRequest(BaseModel):
         ...,
         min_length=1,
         max_length=255,
-        description='Domain without protocol or path (e.g. competitor.com)',
+        description="Domain without protocol or path (e.g. competitor.com)",
     )
-    name: str = Field(..., min_length=1, max_length=255, description='Competitor display name')
+    name: str = Field(..., min_length=1, max_length=255, description="Competitor display name")
     description: str | None = Field(None, max_length=2048)
     target_markets: list[str] = Field(default_factory=list)
     metadata_json: dict[str, Any] = Field(default_factory=dict)
@@ -30,7 +30,7 @@ class CompetitorUpdateRequest(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=255)
     description: str | None = None
     target_markets: list[str] | None = None
-    status: str | None = Field(None, pattern='^(active|paused|archived)$')
+    status: str | None = Field(None, pattern="^(active|paused|archived)$")
     metadata_json: dict[str, Any] | None = None
 
 
@@ -67,8 +67,8 @@ class MarketCreateRequest(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=255)
     market_key: str = Field(..., min_length=1, max_length=128)
-    region: str = Field(default='global', max_length=64)
-    language: str = Field(default='en', max_length=16)
+    region: str = Field(default="global", max_length=64)
+    language: str = Field(default="en", max_length=16)
     industry: str | None = Field(None, max_length=128)
     target_keywords: list[str] = Field(default_factory=list)
     competitor_ids: list[str] = Field(default_factory=list)
@@ -124,7 +124,7 @@ class CompetitorKeywordRankingItem(BaseModel):
     difficulty: float = Field(default=0.0, ge=0.0, le=100.0)
     url: str | None = Field(None, max_length=2048)
     time_bucket: str = Field(..., max_length=64)
-    source: str = Field(default='serp', max_length=64)
+    source: str = Field(default="serp", max_length=64)
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
 
 
@@ -172,10 +172,10 @@ class KeywordGapItem(BaseModel):
     )  # competitor_id or domain -> position
     best_competitor_position: float | None = None
     gap_type: str = Field(
-        ..., description='missing_keywords, weak_keywords, strong_keywords, shared_keywords'
+        ..., description="missing_keywords, weak_keywords, strong_keywords, shared_keywords"
     )
     opportunity_score: float = Field(
-        ..., description='Deterministic score based on volume, difficulty, and rank gap'
+        ..., description="Deterministic score based on volume, difficulty, and rank gap"
     )
 
 
@@ -204,7 +204,7 @@ class ContentGapItem(BaseModel):
     competitor_domains: list[str]
     competitor_sample_urls: list[str]
     estimated_search_potential: int = 0
-    gap_severity: str = Field(default='medium', description='low, medium, high, critical')
+    gap_severity: str = Field(default="medium", description="low, medium, high, critical")
     recommended_action: str
 
 

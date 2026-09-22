@@ -19,16 +19,16 @@ class WorkflowDefinitionCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     description: str | None = Field(default=None)
     trigger_type: str = Field(
-        default='manual',
-        description='Trigger type: manual, schedule, or event',
+        default="manual",
+        description="Trigger type: manual, schedule, or event",
     )
     trigger_config: dict[str, Any] = Field(
         default_factory=dict,
-        description='Configuration for the trigger (e.g. cron schedule or event name)',
+        description="Configuration for the trigger (e.g. cron schedule or event name)",
     )
     steps: list[dict[str, Any]] = Field(
         default_factory=list,
-        description='Ordered list of step configurations (condition, action, approval)',
+        description="Ordered list of step configurations (condition, action, approval)",
     )
     is_enabled: bool = Field(default=True)
     metadata_json: dict[str, Any] = Field(default_factory=dict)
@@ -124,8 +124,8 @@ class WorkflowApprovalRead(BaseModel):
 class WorkflowApprovalDecisionRequest(BaseModel):
     """Payload to approve or reject a pending workflow approval."""
 
-    decision: str = Field(..., description='Decision: approved or rejected')
-    notes: str | None = Field(default=None, description='Optional decision notes/feedback')
+    decision: str = Field(..., description="Decision: approved or rejected")
+    notes: str | None = Field(default=None, description="Optional decision notes/feedback")
 
 
 class WorkflowApprovalListResponse(BaseModel):
@@ -146,10 +146,10 @@ class WorkflowRunTriggerRequest(BaseModel):
     """Payload to trigger a workflow execution."""
 
     input_context: dict[str, Any] = Field(default_factory=dict)
-    trigger_source: str = Field(default='manual')
+    trigger_source: str = Field(default="manual")
     sync: bool = Field(
         default=False,
-        description='If True, runs synchronously; if False, queues background job',
+        description="If True, runs synchronously; if False, queues background job",
     )
 
 

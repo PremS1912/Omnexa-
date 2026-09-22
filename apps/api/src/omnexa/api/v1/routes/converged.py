@@ -18,17 +18,17 @@ from omnexa.domains.converged.schemas import (
 )
 from omnexa.domains.converged.service import ConvergedIntelligenceService
 
-router = APIRouter(prefix='/intelligence/converged', tags=['converged-intelligence'])
+router = APIRouter(prefix="/intelligence/converged", tags=["converged-intelligence"])
 
 
 @router.post(
-    '/runs',
+    "/runs",
     response_model=ConvergedIntelligenceRunResponse,
-    summary='Trigger Converged Intelligence Analysis Run',
+    summary="Trigger Converged Intelligence Analysis Run",
 )
 async def trigger_converged_run(
     request: ConvergedIntelligenceRunRequest,
-    organization_id: UUID = Query(..., description='Active organization context'),
+    organization_id: UUID = Query(..., description="Active organization context"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ConvergedIntelligenceRunResponse:
@@ -42,12 +42,12 @@ async def trigger_converged_run(
 
 
 @router.get(
-    '/runs',
+    "/runs",
     response_model=ConvergedRunsListResponse,
-    summary='List Converged Intelligence Runs',
+    summary="List Converged Intelligence Runs",
 )
 async def list_converged_runs(
-    organization_id: UUID = Query(..., description='Active organization context'),
+    organization_id: UUID = Query(..., description="Active organization context"),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -59,13 +59,13 @@ async def list_converged_runs(
 
 
 @router.get(
-    '/runs/{run_id}',
+    "/runs/{run_id}",
     response_model=ConvergedIntelligenceRunResponse,
-    summary='Get Converged Run Detail',
+    summary="Get Converged Run Detail",
 )
 async def get_converged_run(
     run_id: UUID,
-    organization_id: UUID = Query(..., description='Active organization context'),
+    organization_id: UUID = Query(..., description="Active organization context"),
     db: AsyncSession = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ) -> ConvergedIntelligenceRunResponse:
@@ -75,14 +75,14 @@ async def get_converged_run(
 
 
 @router.get(
-    '/recommendations',
+    "/recommendations",
     response_model=ConvergedRecommendationListResponse,
-    summary='List Strategic Recommendations',
+    summary="List Strategic Recommendations",
 )
 async def list_strategic_recommendations(
-    organization_id: UUID = Query(..., description='Active organization context'),
-    status: str | None = Query(None, description='Filter by status'),
-    strategic_pillar: str | None = Query(None, description='Filter by pillar'),
+    organization_id: UUID = Query(..., description="Active organization context"),
+    status: str | None = Query(None, description="Filter by status"),
+    strategic_pillar: str | None = Query(None, description="Filter by pillar"),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -100,13 +100,13 @@ async def list_strategic_recommendations(
 
 
 @router.get(
-    '/recommendations/{recommendation_id}',
+    "/recommendations/{recommendation_id}",
     response_model=ConvergedRecommendationResponse,
-    summary='Get Strategic Recommendation Detail',
+    summary="Get Strategic Recommendation Detail",
 )
 async def get_strategic_recommendation(
     recommendation_id: UUID,
-    organization_id: UUID = Query(..., description='Active organization context'),
+    organization_id: UUID = Query(..., description="Active organization context"),
     db: AsyncSession = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ) -> ConvergedRecommendationResponse:
@@ -116,14 +116,14 @@ async def get_strategic_recommendation(
 
 
 @router.post(
-    '/recommendations/{recommendation_id}/decide',
+    "/recommendations/{recommendation_id}/decide",
     response_model=ConvergedRecommendationResponse,
-    summary='Approve or Reject Strategic Recommendation',
+    summary="Approve or Reject Strategic Recommendation",
 )
 async def decide_strategic_recommendation(
     recommendation_id: UUID,
     request: ConvergedRecommendationDecisionRequest,
-    organization_id: UUID = Query(..., description='Active organization context'),
+    organization_id: UUID = Query(..., description="Active organization context"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ConvergedRecommendationResponse:

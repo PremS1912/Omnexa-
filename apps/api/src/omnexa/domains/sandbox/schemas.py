@@ -38,8 +38,8 @@ class SandboxExecuteRequest(BaseModel):
 class SandboxExecuteResponse(BaseModel):
     session_id: UUID
     status: str
-    stdout: str = ''
-    stderr: str = ''
+    stdout: str = ""
+    stderr: str = ""
     exit_code: int | None = None
     truncated: bool = False
     duration_ms: int | None = None

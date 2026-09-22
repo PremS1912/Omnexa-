@@ -15,7 +15,7 @@ def _utcnow() -> datetime:
 
 
 class User(Base):
-    __tablename__ = 'users'
+    __tablename__ = "users"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     email = mapped_column(String(255), nullable=False, unique=True, index=True)
@@ -26,16 +26,16 @@ class User(Base):
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    memberships: Mapped[list['OrganizationMembership']] = relationship(
-        back_populates='user', cascade='all, delete-orphan'
+    memberships: Mapped[list["OrganizationMembership"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
     )
-    refresh_tokens: Mapped[list['RefreshToken']] = relationship(
-        back_populates='user', cascade='all, delete-orphan'
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
     )
 
 
 class Organization(Base):
-    __tablename__ = 'organizations'
+    __tablename__ = "organizations"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     name = mapped_column(String(255), nullable=False)
@@ -43,50 +43,50 @@ class Organization(Base):
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    memberships: Mapped[list['OrganizationMembership']] = relationship(
-        back_populates='organization', cascade='all, delete-orphan'
+    memberships: Mapped[list["OrganizationMembership"]] = relationship(
+        back_populates="organization", cascade="all, delete-orphan"
     )
-    refresh_tokens: Mapped[list['RefreshToken']] = relationship(
-        back_populates='organization', cascade='all, delete-orphan'
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
+        back_populates="organization", cascade="all, delete-orphan"
     )
 
 
 class OrganizationMembership(Base):
-    __tablename__ = 'organization_memberships'
+    __tablename__ = "organization_memberships"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     user_id = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('users.id', ondelete='CASCADE'),
+        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     organization_id = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    role = mapped_column(String(50), nullable=False, default='member')
+    role = mapped_column(String(50), nullable=False, default="member")
     joined_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    user: Mapped['User'] = relationship(back_populates='memberships')
-    organization: Mapped['Organization'] = relationship(back_populates='memberships')
+    user: Mapped["User"] = relationship(back_populates="memberships")
+    organization: Mapped["Organization"] = relationship(back_populates="memberships")
 
 
 class RefreshToken(Base):
-    __tablename__ = 'refresh_tokens'
+    __tablename__ = "refresh_tokens"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     user_id = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('users.id', ondelete='CASCADE'),
+        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     organization_id = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -97,5 +97,5 @@ class RefreshToken(Base):
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     revoked_at = mapped_column(DateTime(timezone=True), nullable=True)
 
-    user: Mapped['User'] = relationship(back_populates='refresh_tokens')
-    organization: Mapped['Organization'] = relationship(back_populates='refresh_tokens')
+    user: Mapped["User"] = relationship(back_populates="refresh_tokens")
+    organization: Mapped["Organization"] = relationship(back_populates="refresh_tokens")

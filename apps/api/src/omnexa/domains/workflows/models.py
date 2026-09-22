@@ -22,22 +22,22 @@ def _utcnow() -> datetime:
 class WorkflowDefinitionModel(Base):
     """Workflow blueprint definition."""
 
-    __tablename__ = 'workflow_definitions'
+    __tablename__ = "workflow_definitions"
     __table_args__ = (
-        UniqueConstraint('organization_id', 'name', name='uq_workflow_definitions_org_name'),
+        UniqueConstraint("organization_id", "name", name="uq_workflow_definitions_org_name"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     trigger_type: Mapped[str] = mapped_column(
-        String(32), nullable=False, default='manual', index=True
+        String(32), nullable=False, default="manual", index=True
     )  # manual, schedule, event
     trigger_config: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     steps: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
@@ -52,37 +52,37 @@ class WorkflowDefinitionModel(Base):
     )
 
     runs: Mapped[list[WorkflowRunModel]] = relationship(
-        'WorkflowRunModel',
-        back_populates='workflow',
-        cascade='all, delete-orphan',
-        order_by='WorkflowRunModel.created_at.desc()',
+        "WorkflowRunModel",
+        back_populates="workflow",
+        cascade="all, delete-orphan",
+        order_by="WorkflowRunModel.created_at.desc()",
     )
 
 
 class WorkflowRunModel(Base):
     """Execution run instance of a workflow."""
 
-    __tablename__ = 'workflow_runs'
+    __tablename__ = "workflow_runs"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     workflow_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('workflow_definitions.id', ondelete='CASCADE'),
+        ForeignKey("workflow_definitions.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default='pending', index=True
+        String(32), nullable=False, default="pending", index=True
     )  # pending, running, waiting_approval, completed, failed, cancelled, timed_out
     trigger_source: Mapped[str] = mapped_column(
-        String(32), nullable=False, default='manual'
+        String(32), nullable=False, default="manual"
     )  # manual, schedule, event
     trigger_context: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     current_step_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -99,38 +99,38 @@ class WorkflowRunModel(Base):
     )
 
     workflow: Mapped[WorkflowDefinitionModel] = relationship(
-        'WorkflowDefinitionModel', back_populates='runs'
+        "WorkflowDefinitionModel", back_populates="runs"
     )
     step_runs: Mapped[list[WorkflowStepRunModel]] = relationship(
-        'WorkflowStepRunModel',
-        back_populates='run',
-        cascade='all, delete-orphan',
-        order_by='WorkflowStepRunModel.created_at.asc()',
+        "WorkflowStepRunModel",
+        back_populates="run",
+        cascade="all, delete-orphan",
+        order_by="WorkflowStepRunModel.created_at.asc()",
     )
     approvals: Mapped[list[WorkflowApprovalModel]] = relationship(
-        'WorkflowApprovalModel',
-        back_populates='run',
-        cascade='all, delete-orphan',
-        order_by='WorkflowApprovalModel.created_at.desc()',
+        "WorkflowApprovalModel",
+        back_populates="run",
+        cascade="all, delete-orphan",
+        order_by="WorkflowApprovalModel.created_at.desc()",
     )
 
 
 class WorkflowStepRunModel(Base):
     """Individual step execution record inside a workflow run."""
 
-    __tablename__ = 'workflow_step_runs'
+    __tablename__ = "workflow_step_runs"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     run_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('workflow_runs.id', ondelete='CASCADE'),
+        ForeignKey("workflow_runs.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -140,7 +140,7 @@ class WorkflowStepRunModel(Base):
         String(32), nullable=False
     )  # tool, agent, integration, intelligence, condition, approval, notification
     status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default='pending', index=True
+        String(32), nullable=False, default="pending", index=True
     )  # pending, running, waiting_approval, completed, failed, skipped, cancelled
     input_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     output_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
@@ -153,47 +153,47 @@ class WorkflowStepRunModel(Base):
         DateTime(timezone=False), nullable=False, default=_utcnow
     )
 
-    run: Mapped[WorkflowRunModel] = relationship('WorkflowRunModel', back_populates='step_runs')
+    run: Mapped[WorkflowRunModel] = relationship("WorkflowRunModel", back_populates="step_runs")
     approvals: Mapped[list[WorkflowApprovalModel]] = relationship(
-        'WorkflowApprovalModel',
-        back_populates='step_run',
-        cascade='all, delete-orphan',
+        "WorkflowApprovalModel",
+        back_populates="step_run",
+        cascade="all, delete-orphan",
     )
 
 
 class WorkflowApprovalModel(Base):
     """Human-in-the-loop approval request for a gated workflow step."""
 
-    __tablename__ = 'workflow_approvals'
+    __tablename__ = "workflow_approvals"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     run_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('workflow_runs.id', ondelete='CASCADE'),
+        ForeignKey("workflow_runs.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     step_run_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('workflow_step_runs.id', ondelete='CASCADE'),
+        ForeignKey("workflow_step_runs.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     step_id: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default='pending', index=True
+        String(32), nullable=False, default="pending", index=True
     )  # pending, approved, rejected
     prompt_message: Mapped[str] = mapped_column(Text, nullable=False)
     context_summary: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     decided_by: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey('users.id', ondelete='SET NULL'), nullable=True
+        PGUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     decision: Mapped[str | None] = mapped_column(String(32), nullable=True)  # approved, rejected
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -202,7 +202,7 @@ class WorkflowApprovalModel(Base):
         DateTime(timezone=False), nullable=False, default=_utcnow
     )
 
-    run: Mapped[WorkflowRunModel] = relationship('WorkflowRunModel', back_populates='approvals')
+    run: Mapped[WorkflowRunModel] = relationship("WorkflowRunModel", back_populates="approvals")
     step_run: Mapped[WorkflowStepRunModel] = relationship(
-        'WorkflowStepRunModel', back_populates='approvals'
+        "WorkflowStepRunModel", back_populates="approvals"
     )

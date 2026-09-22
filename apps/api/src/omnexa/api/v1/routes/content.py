@@ -30,7 +30,7 @@ from omnexa.domains.content.schemas import (
 )
 from omnexa.domains.content.service import ContentService
 
-router = APIRouter(prefix='/content', tags=['Content Intelligence'])
+router = APIRouter(prefix="/content", tags=["Content Intelligence"])
 
 
 # =============================================================================
@@ -38,7 +38,7 @@ router = APIRouter(prefix='/content', tags=['Content Intelligence'])
 # =============================================================================
 
 
-@router.post('/briefs', response_model=ContentBriefResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/briefs", response_model=ContentBriefResponse, status_code=status.HTTP_201_CREATED)
 async def create_brief(
     payload: ContentBriefCreate,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -51,12 +51,12 @@ async def create_brief(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to create brief: {exc}',
+            detail=f"Failed to create brief: {exc}",
         ) from exc
 
 
 @router.post(
-    '/briefs/from-opportunity',
+    "/briefs/from-opportunity",
     response_model=ContentBriefResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -83,18 +83,18 @@ async def compile_brief_from_opportunity(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to compile brief from opportunity: {exc}',
+            detail=f"Failed to compile brief from opportunity: {exc}",
         ) from exc
 
 
-@router.get('/briefs', response_model=ContentBriefListResponse)
+@router.get("/briefs", response_model=ContentBriefListResponse)
 async def list_briefs(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[ContentService, Depends(get_content_service)],
     user: Annotated[User, Depends(get_current_user)],
-    status: Annotated[str | None, Query(description='Filter by status')] = None,
-    topic: Annotated[str | None, Query(description='Filter by topic')] = None,
-    opportunity_id: Annotated[UUID | None, Query(description='Filter by opportunity')] = None,
+    status: Annotated[str | None, Query(description="Filter by status")] = None,
+    topic: Annotated[str | None, Query(description="Filter by topic")] = None,
+    opportunity_id: Annotated[UUID | None, Query(description="Filter by opportunity")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> ContentBriefListResponse:
@@ -109,7 +109,7 @@ async def list_briefs(
     )
 
 
-@router.get('/briefs/{brief_id}', response_model=ContentBriefResponse)
+@router.get("/briefs/{brief_id}", response_model=ContentBriefResponse)
 async def get_brief(
     brief_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -121,12 +121,12 @@ async def get_brief(
     if brief is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Content brief not found',
+            detail="Content brief not found",
         )
     return brief
 
 
-@router.patch('/briefs/{brief_id}', response_model=ContentBriefResponse)
+@router.patch("/briefs/{brief_id}", response_model=ContentBriefResponse)
 async def update_brief(
     brief_id: UUID,
     payload: ContentBriefUpdate,
@@ -139,12 +139,12 @@ async def update_brief(
     if updated is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Content brief not found',
+            detail="Content brief not found",
         )
     return updated
 
 
-@router.delete('/briefs/{brief_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/briefs/{brief_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_brief(
     brief_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -156,7 +156,7 @@ async def delete_brief(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Content brief not found',
+            detail="Content brief not found",
         )
 
 
@@ -165,7 +165,7 @@ async def delete_brief(
 # =============================================================================
 
 
-@router.post('/drafts', response_model=ContentDraftResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/drafts", response_model=ContentDraftResponse, status_code=status.HTTP_201_CREATED)
 async def create_draft(
     payload: ContentDraftCreate,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -183,12 +183,12 @@ async def create_draft(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to create draft: {exc}',
+            detail=f"Failed to create draft: {exc}",
         ) from exc
 
 
 @router.post(
-    '/drafts/generate', response_model=ContentDraftResponse, status_code=status.HTTP_201_CREATED
+    "/drafts/generate", response_model=ContentDraftResponse, status_code=status.HTTP_201_CREATED
 )
 async def generate_grounded_draft(
     payload: GenerateDraftRequest,
@@ -207,17 +207,17 @@ async def generate_grounded_draft(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to generate draft: {exc}',
+            detail=f"Failed to generate draft: {exc}",
         ) from exc
 
 
-@router.get('/drafts', response_model=ContentDraftListResponse)
+@router.get("/drafts", response_model=ContentDraftListResponse)
 async def list_drafts(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[ContentService, Depends(get_content_service)],
     user: Annotated[User, Depends(get_current_user)],
-    brief_id: Annotated[UUID | None, Query(description='Filter by brief ID')] = None,
-    status: Annotated[str | None, Query(description='Filter by status')] = None,
+    brief_id: Annotated[UUID | None, Query(description="Filter by brief ID")] = None,
+    status: Annotated[str | None, Query(description="Filter by status")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> ContentDraftListResponse:
@@ -231,7 +231,7 @@ async def list_drafts(
     )
 
 
-@router.get('/drafts/{draft_id}', response_model=ContentDraftResponse)
+@router.get("/drafts/{draft_id}", response_model=ContentDraftResponse)
 async def get_draft(
     draft_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -243,12 +243,12 @@ async def get_draft(
     if draft is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Content draft not found',
+            detail="Content draft not found",
         )
     return draft
 
 
-@router.patch('/drafts/{draft_id}', response_model=ContentDraftResponse)
+@router.patch("/drafts/{draft_id}", response_model=ContentDraftResponse)
 async def update_draft(
     draft_id: UUID,
     payload: ContentDraftUpdate,
@@ -261,12 +261,12 @@ async def update_draft(
     if updated is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Content draft not found',
+            detail="Content draft not found",
         )
     return updated
 
 
-@router.delete('/drafts/{draft_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/drafts/{draft_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_draft(
     draft_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -278,7 +278,7 @@ async def delete_draft(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Content draft not found',
+            detail="Content draft not found",
         )
 
 
@@ -287,7 +287,7 @@ async def delete_draft(
 # =============================================================================
 
 
-@router.post('/drafts/{draft_id}/approve', response_model=ContentApprovalResponse)
+@router.post("/drafts/{draft_id}/approve", response_model=ContentApprovalResponse)
 async def decide_draft(
     draft_id: UUID,
     payload: ContentApprovalCreate,
@@ -311,7 +311,7 @@ async def decide_draft(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to record approval decision: {exc}',
+            detail=f"Failed to record approval decision: {exc}",
         ) from exc
 
 
@@ -321,7 +321,7 @@ async def decide_draft(
 
 
 @router.post(
-    '/drafts/{draft_id}/citations',
+    "/drafts/{draft_id}/citations",
     response_model=ContentCitationResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -342,7 +342,7 @@ async def add_citation(
         ) from exc
 
 
-@router.get('/drafts/{draft_id}/citations', response_model=list[ContentCitationResponse])
+@router.get("/drafts/{draft_id}/citations", response_model=list[ContentCitationResponse])
 async def list_citations(
     draft_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -358,7 +358,7 @@ async def list_citations(
 # =============================================================================
 
 
-@router.post('/grounding/evaluate', response_model=GroundingEvaluationResponse)
+@router.post("/grounding/evaluate", response_model=GroundingEvaluationResponse)
 async def evaluate_grounding(
     payload: GroundingEvaluationRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -375,7 +375,7 @@ async def evaluate_grounding(
         ) from exc
 
 
-@router.post('/optimization/evaluate', response_model=ContentOptimizationResponse)
+@router.post("/optimization/evaluate", response_model=ContentOptimizationResponse)
 async def evaluate_optimization(
     payload: ContentOptimizationRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],

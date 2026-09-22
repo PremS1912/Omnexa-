@@ -28,35 +28,47 @@ class GatewayErrorMapping:
                 exc.provider = provider
             return exc
         msg = str(exc).lower()
-        if 'timeout' in msg or 'timed out' in msg:
+        if "timeout" in msg or "timed out" in msg:
             return ProviderTimeout(provider=provider, detail=str(exc))
         if (
-            'connection refused' in msg
-            or 'connect error' in msg
-            or 'unavailable' in msg
-            or 'not running' in msg
-            or 'not reachable' in msg
-            or 'cannot connect' in msg
-            or '503' in msg
+            "connection refused" in msg
+            or "connect error" in msg
+            or "unavailable" in msg
+            or "not running" in msg
+            or "not reachable" in msg
+            or "cannot connect" in msg
+            or "503" in msg
         ):
             return ProviderUnavailable(provider=provider, detail=str(exc))
-        if 'rate' in msg or 'limit' in msg or '429' in msg:
+        if "rate" in msg or "limit" in msg or "429" in msg:
             return ProviderRateLimited(provider=provider, detail=str(exc))
-        if 'filter' in msg or ('content' in msg and 'safety' in msg):
+        if "filter" in msg or ("content" in msg and "safety" in msg):
             return ProviderContentFiltered(provider=provider, detail=str(exc))
-        if 'auth' in msg or 'unauthorized' in msg or 'forbidden' in msg or '401' in msg or '403' in msg:
+        if (
+            "auth" in msg
+            or "unauthorized" in msg
+            or "forbidden" in msg
+            or "401" in msg
+            or "403" in msg
+        ):
             return ProviderAuthError(provider=provider, detail=str(exc))
-        if 'context' in msg and ('overflow' in msg or 'length' in msg or 'token' in msg or 'maximum context' in msg):
+        if "context" in msg and (
+            "overflow" in msg or "length" in msg or "token" in msg or "maximum context" in msg
+        ):
             return ProviderContextOverflow(provider=provider, detail=str(exc))
-        if 'not supported' in msg or 'unsupported' in msg:
+        if "not supported" in msg or "unsupported" in msg:
             return ProviderUnsupported(provider=provider, detail=str(exc))
-        if 'invalid' in msg or 'bad request' in msg or '400' in msg or '422' in msg or 'not found' in msg:
+        if (
+            "invalid" in msg
+            or "bad request" in msg
+            or "400" in msg
+            or "422" in msg
+            or "not found" in msg
+        ):
             return ProviderBadRequest(provider=provider, detail=str(exc))
-        if 'busy' in msg:
+        if "busy" in msg:
             return ProviderBusy(provider=provider, detail=str(exc))
         return GatewayError(message=str(exc), provider=provider)
-
-
 
 
 class CompletionChunk:
@@ -64,7 +76,7 @@ class CompletionChunk:
 
     def __init__(
         self,
-        content: str = '',
+        content: str = "",
         role: str | None = None,
         usage: dict[str, int] | None = None,
         tool_calls: list[dict[str, Any]] | None = None,
@@ -109,9 +121,9 @@ class ChatCompletionResponse:
 
     def __init__(
         self,
-        content: str = '',
-        model: str = '',
-        finish_reason: str = '',
+        content: str = "",
+        model: str = "",
+        finish_reason: str = "",
         usage: dict[str, int] | None = None,
         tool_calls: list[dict[str, Any]] | None = None,
     ) -> None:
@@ -125,7 +137,7 @@ class ChatCompletionResponse:
 class BaseProviderAdapter(ABC):
     """Base class for provider adapters."""
 
-    provider_name: str = ''
+    provider_name: str = ""
 
     @abstractmethod
     async def chat(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
@@ -137,7 +149,7 @@ class BaseProviderAdapter(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    async def embed(self, texts: list[str], model: str = '') -> list[list[float]]:
+    async def embed(self, texts: list[str], model: str = "") -> list[list[float]]:
         """Generate embeddings for texts."""
         ...
 
@@ -147,22 +159,22 @@ class TestProviderAdapter(BaseProviderAdapter):
 
     """Deterministic test adapter that returns predictable responses."""
 
-    provider_name = 'test'
+    provider_name = "test"
 
-    def __init__(self, response_text: str = 'Test response') -> None:
+    def __init__(self, response_text: str = "Test response") -> None:
         self.response_text = response_text
 
     async def chat(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         return ChatCompletionResponse(
             content=self.response_text,
             model=request.model,
-            finish_reason='stop',
-            usage={'prompt_tokens': len(request.messages), 'completion_tokens': 1},
+            finish_reason="stop",
+            usage={"prompt_tokens": len(request.messages), "completion_tokens": 1},
         )
 
     async def stream(self, request: ChatCompletionRequest) -> AsyncGenerator[CompletionChunk, None]:
-        yield CompletionChunk(content=self.response_text, role='assistant')
+        yield CompletionChunk(content=self.response_text, role="assistant")
         yield CompletionChunk(done=True)
 
-    async def embed(self, texts: list[str], model: str = '') -> list[list[float]]:
+    async def embed(self, texts: list[str], model: str = "") -> list[list[float]]:
         return [[0.0] * 8 for _ in texts]

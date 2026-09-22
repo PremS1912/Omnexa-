@@ -39,7 +39,7 @@ from omnexa.domains.admin.service import AdminService
 from omnexa.domains.auth.deps import get_current_user
 from omnexa.domains.auth.models import User
 
-router = APIRouter(prefix='/admin', tags=['Admin & Platform'])
+router = APIRouter(prefix="/admin", tags=["Admin & Platform"])
 
 
 # ---------------------------------------------------------------------------
@@ -48,10 +48,10 @@ router = APIRouter(prefix='/admin', tags=['Admin & Platform'])
 
 
 @router.post(
-    '/feature-flags',
+    "/feature-flags",
     response_model=FeatureFlagRead,
     status_code=status.HTTP_201_CREATED,
-    summary='Create feature flag',
+    summary="Create feature flag",
 )
 async def create_feature_flag(
     request: Request,
@@ -70,14 +70,14 @@ async def create_feature_flag(
     except FeatureFlagAlreadyExists:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail='Feature flag already exists',
+            detail="Feature flag already exists",
         ) from None
 
 
 @router.get(
-    '/feature-flags',
+    "/feature-flags",
     response_model=FeatureFlagListResponse,
-    summary='List feature flags',
+    summary="List feature flags",
 )
 async def list_feature_flags(
     service: Annotated[AdminService, Depends(get_admin_service)],
@@ -91,9 +91,9 @@ async def list_feature_flags(
 
 
 @router.get(
-    '/feature-flags/{flag_id}',
+    "/feature-flags/{flag_id}",
     response_model=FeatureFlagRead,
-    summary='Get feature flag by ID',
+    summary="Get feature flag by ID",
 )
 async def get_feature_flag(
     flag_id: UUID,
@@ -106,14 +106,14 @@ async def get_feature_flag(
     except FeatureFlagNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Feature flag not found',
+            detail="Feature flag not found",
         ) from None
 
 
 @router.patch(
-    '/feature-flags/{flag_id}',
+    "/feature-flags/{flag_id}",
     response_model=FeatureFlagRead,
-    summary='Update feature flag',
+    summary="Update feature flag",
 )
 async def update_feature_flag(
     request: Request,
@@ -134,14 +134,14 @@ async def update_feature_flag(
     except FeatureFlagNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Feature flag not found',
+            detail="Feature flag not found",
         ) from None
 
 
 @router.delete(
-    '/feature-flags/{flag_id}',
+    "/feature-flags/{flag_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary='Delete feature flag',
+    summary="Delete feature flag",
 )
 async def delete_feature_flag(
     request: Request,
@@ -160,7 +160,7 @@ async def delete_feature_flag(
     except FeatureFlagNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Feature flag not found',
+            detail="Feature flag not found",
         ) from None
 
 
@@ -170,9 +170,9 @@ async def delete_feature_flag(
 
 
 @router.post(
-    '/settings',
+    "/settings",
     response_model=SystemSettingRead,
-    summary='Set system configuration',
+    summary="Set system configuration",
 )
 async def set_system_setting(
     request: Request,
@@ -190,9 +190,9 @@ async def set_system_setting(
 
 
 @router.get(
-    '/settings',
+    "/settings",
     response_model=SystemSettingListResponse,
-    summary='List system settings',
+    summary="List system settings",
 )
 async def list_system_settings(
     service: Annotated[AdminService, Depends(get_admin_service)],
@@ -206,9 +206,9 @@ async def list_system_settings(
 
 
 @router.get(
-    '/settings/{key}',
+    "/settings/{key}",
     response_model=SystemSettingRead,
-    summary='Get system setting by key',
+    summary="Get system setting by key",
 )
 async def get_system_setting(
     key: str,
@@ -222,7 +222,7 @@ async def get_system_setting(
     except SystemSettingNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='System setting not found',
+            detail="System setting not found",
         ) from None
 
 
@@ -232,9 +232,9 @@ async def get_system_setting(
 
 
 @router.get(
-    '/audit-logs',
+    "/audit-logs",
     response_model=AdminAuditLogListResponse,
-    summary='List admin audit logs',
+    summary="List admin audit logs",
 )
 async def list_admin_audit_logs(
     service: Annotated[AdminService, Depends(get_admin_service)],
@@ -255,10 +255,10 @@ async def list_admin_audit_logs(
 
 
 @router.post(
-    '/usage',
+    "/usage",
     response_model=PlatformUsageRecordRead,
     status_code=status.HTTP_201_CREATED,
-    summary='Record platform usage event',
+    summary="Record platform usage event",
 )
 async def record_platform_usage(
     payload: PlatformUsageRecordCreate,
@@ -277,9 +277,9 @@ async def record_platform_usage(
 
 
 @router.get(
-    '/usage/summary',
+    "/usage/summary",
     response_model=PlatformUsageSummaryResponse,
-    summary='Get platform usage summary',
+    summary="Get platform usage summary",
 )
 async def get_platform_usage_summary(
     service: Annotated[AdminService, Depends(get_admin_service)],
@@ -298,9 +298,9 @@ async def get_platform_usage_summary(
 
 
 @router.get(
-    '/users',
+    "/users",
     response_model=AdminUserListResponse,
-    summary='List users (admin)',
+    summary="List users (admin)",
 )
 async def list_admin_users(
     service: Annotated[AdminService, Depends(get_admin_service)],
@@ -314,9 +314,9 @@ async def list_admin_users(
 
 
 @router.patch(
-    '/users/{user_id}',
+    "/users/{user_id}",
     response_model=AdminUserSummary,
-    summary='Update user (admin)',
+    summary="Update user (admin)",
 )
 async def update_admin_user(
     request: Request,
@@ -338,9 +338,9 @@ async def update_admin_user(
 
 
 @router.get(
-    '/organizations',
+    "/organizations",
     response_model=AdminOrganizationListResponse,
-    summary='List organizations (admin)',
+    summary="List organizations (admin)",
 )
 async def list_admin_organizations(
     service: Annotated[AdminService, Depends(get_admin_service)],
@@ -353,9 +353,9 @@ async def list_admin_organizations(
 
 
 @router.patch(
-    '/organizations/{org_id}',
+    "/organizations/{org_id}",
     response_model=AdminOrganizationSummary,
-    summary='Update organization (admin)',
+    summary="Update organization (admin)",
 )
 async def update_admin_organization(
     request: Request,
@@ -380,9 +380,9 @@ async def update_admin_organization(
 
 
 @router.get(
-    '/health-overview',
+    "/health-overview",
     response_model=SystemHealthOverview,
-    summary='Get platform system health overview',
+    summary="Get platform system health overview",
 )
 async def get_system_health_overview(
     service: Annotated[AdminService, Depends(get_admin_service)],
@@ -390,4 +390,3 @@ async def get_system_health_overview(
     membership: Annotated[dict[str, Any], Depends(require_admin_role)],
 ) -> SystemHealthOverview:
     return await service.get_system_health()
-

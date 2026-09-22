@@ -88,7 +88,7 @@ class TokenRepository:
         if token is None:
             return False
         token.is_revoked = True
-        token.revoked_at = __import__('datetime').datetime.now(__import__('datetime').timezone.utc)
+        token.revoked_at = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
         return True
 
     async def revoke_family(self, family_id: UUID) -> int:
@@ -98,7 +98,7 @@ class TokenRepository:
         tokens = list(result.scalars().all())
         for token in tokens:
             token.is_revoked = True
-            token.revoked_at = __import__('datetime').datetime.now(
-                __import__('datetime').timezone.utc
+            token.revoked_at = __import__("datetime").datetime.now(
+                __import__("datetime").timezone.utc
             )
         return len(tokens)

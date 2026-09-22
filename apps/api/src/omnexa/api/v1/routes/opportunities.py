@@ -25,7 +25,7 @@ from omnexa.domains.opportunities.schemas import (
 )
 from omnexa.domains.opportunities.service import OpportunityService
 
-router = APIRouter(prefix='/opportunities', tags=['Daily Opportunity Engine'])
+router = APIRouter(prefix="/opportunities", tags=["Daily Opportunity Engine"])
 
 
 # =============================================================================
@@ -33,14 +33,14 @@ router = APIRouter(prefix='/opportunities', tags=['Daily Opportunity Engine'])
 # =============================================================================
 
 
-@router.get('/daily-brief', response_model=DailyBriefResponse)
+@router.get("/daily-brief", response_model=DailyBriefResponse)
 async def get_daily_brief(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[OpportunityService, Depends(get_opportunity_service)],
     user: Annotated[User, Depends(get_current_user)],
-    brief_date: Annotated[str | None, Query(description='YYYY-MM-DD date')] = None,
-    limit: Annotated[int, Query(ge=1, le=20, description='Max items in brief')] = 5,
-    force_refresh: Annotated[bool, Query(description='Force re-ranking')] = False,
+    brief_date: Annotated[str | None, Query(description="YYYY-MM-DD date")] = None,
+    limit: Annotated[int, Query(ge=1, le=20, description="Max items in brief")] = 5,
+    force_refresh: Annotated[bool, Query(description="Force re-ranking")] = False,
 ) -> DailyBriefResponse:
     """Get or compile the deterministic Daily Brief."""
     try:
@@ -53,11 +53,11 @@ async def get_daily_brief(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to compile daily brief: {exc}',
+            detail=f"Failed to compile daily brief: {exc}",
         ) from exc
 
 
-@router.get('/briefs/history')
+@router.get("/briefs/history")
 async def list_daily_briefs(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[OpportunityService, Depends(get_opportunity_service)],
@@ -71,15 +71,15 @@ async def list_daily_briefs(
             organization_id=organization_id, page=page, limit=limit
         )
         return {
-            'items': items,
-            'total': total,
-            'page': page,
-            'limit': limit,
+            "items": items,
+            "total": total,
+            "page": page,
+            "limit": limit,
         }
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to list daily briefs: {exc}',
+            detail=f"Failed to list daily briefs: {exc}",
         ) from exc
 
 
@@ -88,7 +88,7 @@ async def list_daily_briefs(
 # =============================================================================
 
 
-@router.post('/generate', response_model=OpportunityGenerateResponse)
+@router.post("/generate", response_model=OpportunityGenerateResponse)
 async def generate_opportunities(
     payload: OpportunityGenerateRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -101,11 +101,11 @@ async def generate_opportunities(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to generate opportunities: {exc}',
+            detail=f"Failed to generate opportunities: {exc}",
         ) from exc
 
 
-@router.post('/decay', response_model=OpportunityDecayResponse)
+@router.post("/decay", response_model=OpportunityDecayResponse)
 async def decay_opportunities(
     payload: OpportunityDecayRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -122,7 +122,7 @@ async def decay_opportunities(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to decay opportunities: {exc}',
+            detail=f"Failed to decay opportunities: {exc}",
         ) from exc
 
 
@@ -131,14 +131,14 @@ async def decay_opportunities(
 # =============================================================================
 
 
-@router.get('', response_model=OpportunityListResponse)
+@router.get("", response_model=OpportunityListResponse)
 async def list_opportunities(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[OpportunityService, Depends(get_opportunity_service)],
     user: Annotated[User, Depends(get_current_user)],
-    status: Annotated[str | None, Query(description='Filter by status')] = None,
-    kind: Annotated[str | None, Query(description='Filter by kind')] = None,
-    min_score: Annotated[float | None, Query(description='Min composite score')] = None,
+    status: Annotated[str | None, Query(description="Filter by status")] = None,
+    kind: Annotated[str | None, Query(description="Filter by kind")] = None,
+    min_score: Annotated[float | None, Query(description="Min composite score")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> OpportunityListResponse:
@@ -153,7 +153,7 @@ async def list_opportunities(
     )
 
 
-@router.post('', response_model=OpportunityResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=OpportunityResponse, status_code=status.HTTP_201_CREATED)
 async def create_opportunity(
     payload: OpportunityCreate,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -166,11 +166,11 @@ async def create_opportunity(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to create opportunity: {exc}',
+            detail=f"Failed to create opportunity: {exc}",
         ) from exc
 
 
-@router.get('/{opportunity_id}', response_model=OpportunityResponse)
+@router.get("/{opportunity_id}", response_model=OpportunityResponse)
 async def get_opportunity(
     opportunity_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -182,12 +182,12 @@ async def get_opportunity(
     if not opp:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f'Opportunity {opportunity_id} not found',
+            detail=f"Opportunity {opportunity_id} not found",
         )
     return opp
 
 
-@router.patch('/{opportunity_id}', response_model=OpportunityResponse)
+@router.patch("/{opportunity_id}", response_model=OpportunityResponse)
 async def update_opportunity(
     opportunity_id: UUID,
     payload: OpportunityUpdate,
@@ -201,11 +201,11 @@ async def update_opportunity(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to update opportunity: {exc}',
+            detail=f"Failed to update opportunity: {exc}",
         ) from exc
 
 
-@router.delete('/{opportunity_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{opportunity_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_opportunity(
     opportunity_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -217,7 +217,7 @@ async def delete_opportunity(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f'Opportunity {opportunity_id} not found',
+            detail=f"Opportunity {opportunity_id} not found",
         )
 
 
@@ -226,7 +226,7 @@ async def delete_opportunity(
 # =============================================================================
 
 
-@router.post('/{opportunity_id}/decisions', response_model=OpportunityDecisionResponse)
+@router.post("/{opportunity_id}/decisions", response_model=OpportunityDecisionResponse)
 async def record_decision(
     opportunity_id: UUID,
     payload: OpportunityDecisionCreate,
@@ -245,11 +245,11 @@ async def record_decision(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to record decision: {exc}',
+            detail=f"Failed to record decision: {exc}",
         ) from exc
 
 
-@router.post('/{opportunity_id}/outcomes', response_model=OpportunityOutcomeResponse)
+@router.post("/{opportunity_id}/outcomes", response_model=OpportunityOutcomeResponse)
 async def record_outcome(
     opportunity_id: UUID,
     payload: OpportunityOutcomeCreate,
@@ -267,5 +267,5 @@ async def record_outcome(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to record outcome: {exc}',
+            detail=f"Failed to record outcome: {exc}",
         ) from exc

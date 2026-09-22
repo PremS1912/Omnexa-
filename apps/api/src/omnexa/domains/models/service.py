@@ -68,9 +68,9 @@ class ProviderService:
         if provider_update:
             update_data = provider_update.model_dump(exclude_unset=True)
             for key, value in update_data.items():
-                if key == 'metadata' and value is not None:
+                if key == "metadata" and value is not None:
                     provider.metadata_json = json_mod.dumps(value)
-                elif key == 'metadata' and value is None:
+                elif key == "metadata" and value is None:
                     provider.metadata_json = None
                 else:
                     setattr(provider, key, value)
@@ -127,7 +127,7 @@ class ModelService:
         provider = await self.provider_repository.get_by_id(model.provider_id)
         provider_name = provider.name if provider else None
         response = ModelResponse.model_validate(model)
-        return response.model_copy(update={'provider_name': provider_name})
+        return response.model_copy(update={"provider_name": provider_name})
 
     async def list(self, *, limit: int = 50) -> list[ModelResponse]:
         models = await self.repository.list(limit=limit)
@@ -154,7 +154,7 @@ class ModelService:
         update_data = model_update.model_dump(exclude_unset=True)
         for key, value in update_data.items():
             if (
-                key in ('capabilities', 'input_modalities', 'output_modalities')
+                key in ("capabilities", "input_modalities", "output_modalities")
                 and value is not None
             ):
                 update_data[key] = json_mod.dumps(value)

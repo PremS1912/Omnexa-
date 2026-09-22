@@ -20,10 +20,10 @@ from omnexa.domains.tools.schemas import (
 )
 from omnexa.domains.tools.service import ToolsService
 
-router = APIRouter(tags=['Tools'])
+router = APIRouter(tags=["Tools"])
 
 
-@router.post('', response_model=ToolResponse, status_code=201)
+@router.post("", response_model=ToolResponse, status_code=201)
 async def create_tool(
     request: Request,
     tool_create: ToolCreate,
@@ -34,7 +34,7 @@ async def create_tool(
     return await service.create_tool(org_id, tool_create)
 
 
-@router.get('', response_model=list[ToolResponse])
+@router.get("", response_model=list[ToolResponse])
 async def list_tools(
     request: Request,
     user: User = Depends(get_current_user),
@@ -47,7 +47,7 @@ async def list_tools(
     return tools
 
 
-@router.get('/{tool_id}', response_model=ToolResponse)
+@router.get("/{tool_id}", response_model=ToolResponse)
 async def get_tool(
     tool_id: uuid.UUID,
     request: Request,
@@ -57,11 +57,11 @@ async def get_tool(
     org_id = await get_organization_id(request)
     tool = await service.get_tool(org_id, tool_id)
     if tool is None:
-        raise HTTPException(status_code=404, detail='Tool not found')
+        raise HTTPException(status_code=404, detail="Tool not found")
     return tool
 
 
-@router.patch('/{tool_id}', response_model=ToolResponse)
+@router.patch("/{tool_id}", response_model=ToolResponse)
 async def update_tool(
     tool_id: uuid.UUID,
     request: Request,
@@ -72,11 +72,11 @@ async def update_tool(
     org_id = await get_organization_id(request)
     tool = await service.update_tool(org_id, tool_id, tool_update)
     if tool is None:
-        raise HTTPException(status_code=404, detail='Tool not found')
+        raise HTTPException(status_code=404, detail="Tool not found")
     return tool
 
 
-@router.post('/execute', response_model=ExecuteToolResponse)
+@router.post("/execute", response_model=ExecuteToolResponse)
 async def execute_tool(
     request: Request,
     execute_req: ExecuteToolRequest,
@@ -90,7 +90,7 @@ async def execute_tool(
         raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
-@router.post('/execute/by-name', response_model=ExecuteToolResponse)
+@router.post("/execute/by-name", response_model=ExecuteToolResponse)
 async def execute_tool_by_name(
     request: Request,
     execute_req: ExecuteByNameRequest,

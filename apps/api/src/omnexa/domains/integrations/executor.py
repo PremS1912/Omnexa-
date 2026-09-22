@@ -26,27 +26,27 @@ from omnexa.domains.integrations.exceptions import (
 )
 
 DEFAULT_REDIRECT_ALLOWLISTS: dict[str, frozenset[str]] = {
-    'github': frozenset({'github.com', 'githubusercontent.com'}),
-    'slack': frozenset({'slack.com'}),
-    'salesforce': frozenset({'salesforce.com', 'force.com', '*.salesforce.com', '*.force.com'}),
-    'certinia': frozenset({'salesforce.com', 'force.com', '*.salesforce.com', '*.force.com'}),
-    'google_search_console': frozenset(
+    "github": frozenset({"github.com", "githubusercontent.com"}),
+    "slack": frozenset({"slack.com"}),
+    "salesforce": frozenset({"salesforce.com", "force.com", "*.salesforce.com", "*.force.com"}),
+    "certinia": frozenset({"salesforce.com", "force.com", "*.salesforce.com", "*.force.com"}),
+    "google_search_console": frozenset(
         {
-            'accounts.google.com',
-            'oauth2.googleapis.com',
-            'searchconsole.googleapis.com',
-            'www.googleapis.com',
-            'googleapis.com',
+            "accounts.google.com",
+            "oauth2.googleapis.com",
+            "searchconsole.googleapis.com",
+            "www.googleapis.com",
+            "googleapis.com",
         }
     ),
-    'google_analytics': frozenset(
+    "google_analytics": frozenset(
         {
-            'accounts.google.com',
-            'oauth2.googleapis.com',
-            'analyticsdata.googleapis.com',
-            'analyticsadmin.googleapis.com',
-            'www.googleapis.com',
-            'googleapis.com',
+            "accounts.google.com",
+            "oauth2.googleapis.com",
+            "analyticsdata.googleapis.com",
+            "analyticsadmin.googleapis.com",
+            "www.googleapis.com",
+            "googleapis.com",
         }
     ),
 }
@@ -54,24 +54,24 @@ DEFAULT_REDIRECT_ALLOWLISTS: dict[str, frozenset[str]] = {
 
 def _normalize_host(host: str) -> str:
     try:
-        return host.lower().rstrip('.').encode('idna').decode('ascii')
+        return host.lower().rstrip(".").encode("idna").decode("ascii")
     except UnicodeError as exc:
         raise ProviderError(
-            code='integration.unsafe_url', message='Provider host is invalid'
+            code="integration.unsafe_url", message="Provider host is invalid"
         ) from exc
 
 
 def _host_matches_allowed(host: str, allowed_hosts: set[str] | frozenset[str]) -> bool:
     normalized_host = _normalize_host(host)
     for pattern in allowed_hosts:
-        clean_pattern = pattern.lstrip('*.')
+        clean_pattern = pattern.lstrip("*.")
         try:
             normalized_pattern = _normalize_host(clean_pattern)
         except ProviderError:
             continue
-        if pattern.startswith(('*.', '.')):
+        if pattern.startswith(("*.", ".")):
             if normalized_host == normalized_pattern or normalized_host.endswith(
-                '.' + normalized_pattern
+                "." + normalized_pattern
             ):
                 return True
         elif normalized_host == normalized_pattern:
@@ -98,7 +98,7 @@ def _resolve_public_addresses(hostname: str, port: int) -> list[str]:
         infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
     except OSError as exc:
         raise ProviderError(
-            code='integration.dns_failure', message='Provider hostname could not be resolved'
+            code="integration.dns_failure", message="Provider hostname could not be resolved"
         ) from exc
     addresses: list[str] = []
     for family, _, _, _, sockaddr in infos:
@@ -109,13 +109,13 @@ def _resolve_public_addresses(hostname: str, port: int) -> list[str]:
             address = address.ipv4_mapped
         if _is_blocked_address(address):
             raise ProviderError(
-                code='integration.ssrf_blocked',
-                message='Provider host resolves to a blocked address',
+                code="integration.ssrf_blocked",
+                message="Provider host resolves to a blocked address",
             )
         addresses.append(str(address))
     if not addresses:
         raise ProviderError(
-            code='integration.dns_failure', message='Provider hostname could not be resolved'
+            code="integration.dns_failure", message="Provider hostname could not be resolved"
         )
     return addresses
 
@@ -126,24 +126,24 @@ def _parse_provider_url(url: str) -> tuple[str, str, int]:
         port = parsed.port
     except ValueError as exc:
         raise ProviderError(
-            code='integration.unsafe_url', message='Provider URL is invalid'
+            code="integration.unsafe_url", message="Provider URL is invalid"
         ) from exc
-    if parsed.scheme != 'https' or not parsed.hostname:
+    if parsed.scheme != "https" or not parsed.hostname:
         raise ProviderError(
-            code='integration.unsafe_url', message='Only HTTPS provider URLs are allowed'
+            code="integration.unsafe_url", message="Only HTTPS provider URLs are allowed"
         )
     if parsed.username or parsed.password or parsed.fragment:
-        raise ProviderError(code='integration.unsafe_url', message='Provider URL is invalid')
+        raise ProviderError(code="integration.unsafe_url", message="Provider URL is invalid")
     if port not in {None, 443}:
-        raise ProviderError(code='integration.unsafe_url', message='Provider URL port is invalid')
+        raise ProviderError(code="integration.unsafe_url", message="Provider URL port is invalid")
     host = _normalize_host(parsed.hostname)
-    return host, parsed.path or '/', port or 443
+    return host, parsed.path or "/", port or 443
 
 
 def validate_provider_url(url: str, allowed_hosts: set[str] | frozenset[str]) -> None:
     host, _, port = _parse_provider_url(url)
     if not _host_matches_allowed(host, allowed_hosts):
-        raise ProviderError(code='integration.unsafe_url', message='Provider host is not allowed')
+        raise ProviderError(code="integration.unsafe_url", message="Provider host is not allowed")
     _resolve_public_addresses(host, port)
 
 
@@ -160,7 +160,7 @@ def generate_pkce_pair() -> tuple[str, str]:
     code_challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest())
         .decode()
-        .rstrip('=')
+        .rstrip("=")
     )
     return code_verifier, code_challenge
 
@@ -188,7 +188,7 @@ class PinnedDNSBackend:
         normalized_host = _normalize_host(str(host))
         if not _host_matches_allowed(normalized_host, self.allowed_hosts):
             raise ProviderError(
-                code='integration.unsafe_url', message='Provider host is not allowed'
+                code="integration.unsafe_url", message="Provider host is not allowed"
             )
         addresses = _resolve_public_addresses(normalized_host, port)
         backend = await self._get_backend()
@@ -206,10 +206,10 @@ class PinnedDNSBackend:
                 last_error = exc
         if last_error is not None:
             raise ProviderError(
-                code='integration.provider_unavailable', message='Provider host is unavailable'
+                code="integration.provider_unavailable", message="Provider host is unavailable"
             ) from last_error
         raise ProviderError(
-            code='integration.dns_failure', message='Provider hostname could not be resolved'
+            code="integration.dns_failure", message="Provider hostname could not be resolved"
         )
 
     async def connect_unix_socket(
@@ -231,7 +231,7 @@ class PinnedDNSBackend:
 class PinnedAsyncHTTPTransport(httpx.AsyncHTTPTransport):
     def __init__(self, allowed_hosts: set[str], **kwargs: Any) -> None:
         super().__init__(trust_env=False, **kwargs)
-        pool = getattr(self, '_pool', None)
+        pool = getattr(self, "_pool", None)
         if pool is not None:
             pool._network_backend = PinnedDNSBackend(allowed_hosts)
 
@@ -262,7 +262,7 @@ class SafeHttpClient:
         self._client = client or httpx.AsyncClient(
             timeout=httpx.Timeout(self.timeout),
             follow_redirects=False,
-            headers={'User-Agent': 'OMNEXA-Integration-Worker/0.1'},
+            headers={"User-Agent": "OMNEXA-Integration-Worker/0.1"},
             transport=transport,
         )
 
@@ -299,15 +299,15 @@ class SafeHttpClient:
         except httpx.TimeoutException as exc:
             raise ProviderTimeout() from exc
         except httpx.HTTPError as exc:
-            raise ProviderError(message='Provider request failed') from exc
+            raise ProviderError(message="Provider request failed") from exc
         if len(response.content) > self.max_response_bytes:
             raise ProviderPayloadTooLarge()
         if response.is_redirect:
-            location = response.headers.get('location', '')
+            location = response.headers.get("location", "")
             if not self._is_allowed_redirect(location):
                 raise ProviderError(
-                    code='integration.redirect_blocked',
-                    message='Provider redirect is not allowed',
+                    code="integration.redirect_blocked",
+                    message="Provider redirect is not allowed",
                 )
         return response
 
@@ -318,7 +318,7 @@ class SafeHttpClient:
             parsed = urlparse(location)
         except ValueError:
             return False
-        if parsed.scheme not in {'https'} or not parsed.hostname:
+        if parsed.scheme not in {"https"} or not parsed.hostname:
             return False
         if parsed.username or parsed.password or parsed.fragment:
             return False
@@ -433,7 +433,7 @@ class IntegrationExecutor:
         action = self.registry.get_action(integration_key, action_key)
         if cancel_event is not None and cancel_event.is_set():
             raise asyncio.CancelledError
-        key = f'{integration_key}:{connection_id}:{action_key}'
+        key = f"{integration_key}:{connection_id}:{action_key}"
         self.rate_limiter.check(key)
         self.circuit_breaker.before_call(key)
         operation = asyncio.create_task(
@@ -481,12 +481,12 @@ class IntegrationExecutor:
             raise
         except Exception as exc:
             self.circuit_breaker.record_failure(key)
-            original_code = getattr(exc, 'code', None)
+            original_code = getattr(exc, "code", None)
             if original_code and isinstance(exc, ProviderError):
                 raise
             if original_code:
                 raise ProviderError(code=original_code, message=str(exc)) from exc
-            raise ProviderError(message='Integration action failed') from exc
+            raise ProviderError(message="Integration action failed") from exc
         finally:
             if cancel_waiter is not None:
                 cancel_waiter.cancel()

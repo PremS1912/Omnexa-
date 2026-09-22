@@ -26,7 +26,9 @@ class ConvergedIntelligenceRepository:
         await self.session.flush()
         return run
 
-    async def get_run(self, organization_id: UUID, run_id: UUID) -> ConvergedIntelligenceRunModel | None:
+    async def get_run(
+        self, organization_id: UUID, run_id: UUID
+    ) -> ConvergedIntelligenceRunModel | None:
         stmt = (
             select(ConvergedIntelligenceRunModel)
             .options(selectinload(ConvergedIntelligenceRunModel.recommendations))

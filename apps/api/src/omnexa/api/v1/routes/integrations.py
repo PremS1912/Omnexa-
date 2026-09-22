@@ -24,11 +24,11 @@ from omnexa.domains.integrations.service import IntegrationService
 from omnexa.domains.integrations.webhooks import WebhookProcessor
 from omnexa.domains.jobs.schemas import JobCreate, JobResponse
 
-router = APIRouter(tags=['Integrations'])
-webhook_router = APIRouter(tags=['Webhooks'])
+router = APIRouter(tags=["Integrations"])
+webhook_router = APIRouter(tags=["Webhooks"])
 
 
-@router.get('/integrations', response_model=list[IntegrationDefinitionResponse])
+@router.get("/integrations", response_model=list[IntegrationDefinitionResponse])
 async def list_integrations(
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> list[Any]:
@@ -36,7 +36,7 @@ async def list_integrations(
 
 
 @router.post(
-    '/integrations/{integration_key}/oauth/start',
+    "/integrations/{integration_key}/oauth/start",
     response_model=OAuthStartResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -57,7 +57,7 @@ async def start_oauth(
     return OAuthStartResponse(connection_id=connection.id, authorization_url=authorization_url)
 
 
-@router.get('/integrations/oauth/callback', response_model=ConnectionResponse)
+@router.get("/integrations/oauth/callback", response_model=ConnectionResponse)
 async def oauth_callback(
     code: str,
     state: str,
@@ -68,7 +68,7 @@ async def oauth_callback(
     return _connection_response(connection, definition.key)
 
 
-@router.get('/integrations/connections', response_model=list[ConnectionResponse])
+@router.get("/integrations/connections", response_model=list[ConnectionResponse])
 async def list_connections(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
@@ -78,12 +78,12 @@ async def list_connections(
     connections = await service.repository.list_connections(organization_id)
     keys = {definition.id: definition.key for definition in await service.list_definitions()}
     return [
-        _connection_response(connection, keys.get(connection.definition_id, ''))
+        _connection_response(connection, keys.get(connection.definition_id, ""))
         for connection in connections
     ]
 
 
-@router.get('/integrations/connections/{connection_id}', response_model=ConnectionResponse)
+@router.get("/integrations/connections/{connection_id}", response_model=ConnectionResponse)
 async def get_connection(
     connection_id: UUID,
     request: Request,
@@ -96,7 +96,7 @@ async def get_connection(
     return _connection_response(connection, definition.key)
 
 
-@router.delete('/integrations/connections/{connection_id}', response_model=ConnectionResponse)
+@router.delete("/integrations/connections/{connection_id}", response_model=ConnectionResponse)
 async def revoke_connection(
     connection_id: UUID,
     request: Request,
@@ -109,7 +109,7 @@ async def revoke_connection(
     return _connection_response(connection, definition.key)
 
 
-@router.post('/integrations/approvals', response_model=ApprovalResponse, status_code=201)
+@router.post("/integrations/approvals", response_model=ApprovalResponse, status_code=201)
 async def create_approval(
     body: ApprovalCreate,
     request: Request,
@@ -125,7 +125,7 @@ async def create_approval(
     )
 
 
-@router.post('/integrations/approvals/{approval_id}', response_model=ApprovalResponse)
+@router.post("/integrations/approvals/{approval_id}", response_model=ApprovalResponse)
 async def decide_approval(
     approval_id: UUID,
     body: ApprovalDecision,
@@ -142,7 +142,7 @@ async def decide_approval(
 
 
 @router.post(
-    '/integrations/connections/{connection_id}/actions/{action_key}',
+    "/integrations/connections/{connection_id}/actions/{action_key}",
     response_model=JobResponse,
     status_code=status.HTTP_202_ACCEPTED,
 )
@@ -157,21 +157,21 @@ async def enqueue_action(
     return await service.jobs_service.create_job(
         await get_organization_id(request),
         JobCreate(
-            type='integration.action',
+            type="integration.action",
             payload={
-                'connection_id': str(connection_id),
-                'action_key': action_key,
-                'arguments': body.arguments,
-                'approval_id': str(body.approval_id) if body.approval_id else None,
-                'idempotency_key': body.idempotency_key,
-                'actor_user_id': str(user.id),
+                "connection_id": str(connection_id),
+                "action_key": action_key,
+                "arguments": body.arguments,
+                "approval_id": str(body.approval_id) if body.approval_id else None,
+                "idempotency_key": body.idempotency_key,
+                "actor_user_id": str(user.id),
             },
             idempotency_key=body.idempotency_key,
         ),
     )
 
 
-@router.get('/integrations/audit', response_model=list[AuditRecordResponse])
+@router.get("/integrations/audit", response_model=list[AuditRecordResponse])
 async def list_audit(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
@@ -181,13 +181,13 @@ async def list_audit(
     return await service.list_audit(await get_organization_id(request), limit)
 
 
-@webhook_router.post('/webhooks/{integration_key}', response_model=WebhookResponse, status_code=202)
+@webhook_router.post("/webhooks/{integration_key}", response_model=WebhookResponse, status_code=202)
 async def receive_webhook(
     integration_key: str,
     request: Request,
     service: Annotated[IntegrationService, Depends(get_integration_service)],
     connection_id: UUID | None = Query(default=None),
-    x_omnexa_connection_id: str | None = Header(default=None, alias='X-Omnexa-Connection-Id'),
+    x_omnexa_connection_id: str | None = Header(default=None, alias="X-Omnexa-Connection-Id"),
 ) -> WebhookResponse:
     raw_body = await request.body()
     selected_id = connection_id or (
@@ -196,25 +196,25 @@ async def receive_webhook(
     if selected_id is None:
         from fastapi import HTTPException
 
-        raise HTTPException(status_code=400, detail='connection_id is required')
+        raise HTTPException(status_code=400, detail="connection_id is required")
     headers = {key.lower(): value for key, value in request.headers.items()}
     connection = await service.repository.get_connection_by_id(selected_id)
     if connection is None:
         from fastapi import HTTPException
 
-        raise HTTPException(status_code=404, detail='Connection not found')
+        raise HTTPException(status_code=404, detail="Connection not found")
     event_id, job_status = await WebhookProcessor(service).process(
         raw_body,
         headers,
         integration_key=integration_key,
         organization_id=connection.organization_id,
         connection_id=connection.id,
-        client_ip=request.client.host if request.client else 'unknown',
+        client_ip=request.client.host if request.client else "unknown",
     )
     return WebhookResponse(accepted=True, event_id=event_id, status=job_status)
 
 
-def _connection_response(connection: Any, integration_key: str = '') -> ConnectionResponse:
+def _connection_response(connection: Any, integration_key: str = "") -> ConnectionResponse:
     return ConnectionResponse(
         id=connection.id,
         organization_id=connection.organization_id,

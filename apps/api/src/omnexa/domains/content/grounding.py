@@ -13,13 +13,13 @@ from omnexa.domains.content.schemas import (
 
 def extract_claims(text: str) -> list[str]:
     """Extract individual sentences and factual statements from markdown prose."""
-    cleaned = re.sub(r'#+\s*', '', text)
-    cleaned = re.sub(r'\[([^\]]+)\]\([^\)]+\)', r'\1', cleaned)
-    cleaned = re.sub(r'[*_`]', '', cleaned)
-    cleaned = re.sub(r'^\s*[-*+]\s+', '', cleaned, flags=re.MULTILINE)
-    cleaned = re.sub(r'^\s*\d+\.\s+', '', cleaned, flags=re.MULTILINE)
+    cleaned = re.sub(r"#+\s*", "", text)
+    cleaned = re.sub(r"\[([^\]]+)\]\([^\)]+\)", r"\1", cleaned)
+    cleaned = re.sub(r"[*_`]", "", cleaned)
+    cleaned = re.sub(r"^\s*[-*+]\s+", "", cleaned, flags=re.MULTILINE)
+    cleaned = re.sub(r"^\s*\d+\.\s+", "", cleaned, flags=re.MULTILINE)
 
-    raw_sentences = re.split(r'(?<=[.!?])\s+', cleaned)
+    raw_sentences = re.split(r"(?<=[.!?])\s+", cleaned)
     claims: list[str] = []
     for s in raw_sentences:
         s = s.strip()
@@ -32,41 +32,41 @@ def _calculate_evidence_overlap(claim: str, source_text: str) -> tuple[float, bo
     """Calculate token overlap between claim and source evidence text."""
 
     def tokenize(t: str) -> set[str]:
-        words = re.findall(r'\b[a-zA-Z0-9_\-]{3,}\b', t.lower())
+        words = re.findall(r"\b[a-zA-Z0-9_\-]{3,}\b", t.lower())
         stopwords = {
-            'the',
-            'and',
-            'for',
-            'that',
-            'this',
-            'with',
-            'from',
-            'have',
-            'are',
-            'was',
-            'were',
-            'will',
-            'been',
-            'can',
-            'should',
-            'would',
-            'could',
-            'about',
-            'into',
-            'over',
-            'more',
-            'most',
-            'such',
-            'what',
-            'when',
-            'where',
-            'which',
-            'who',
-            'why',
-            'how',
-            'than',
-            'them',
-            'then',
+            "the",
+            "and",
+            "for",
+            "that",
+            "this",
+            "with",
+            "from",
+            "have",
+            "are",
+            "was",
+            "were",
+            "will",
+            "been",
+            "can",
+            "should",
+            "would",
+            "could",
+            "about",
+            "into",
+            "over",
+            "more",
+            "most",
+            "such",
+            "what",
+            "when",
+            "where",
+            "which",
+            "who",
+            "why",
+            "how",
+            "than",
+            "them",
+            "then",
         }
         return {w for w in words if w not in stopwords}
 
@@ -93,12 +93,12 @@ def evaluate_text_grounding(
     if not claims:
         return GroundingEvaluationResponse(
             grounding_score=0.0,
-            grounded_status='ungrounded',
+            grounded_status="ungrounded",
             total_claims_evaluated=0,
             grounded_claims_count=0,
             ungrounded_claims_count=0,
             claims=[],
-            soundness_flags=['no_claims_detected', 'ungrounded_content'],
+            soundness_flags=["no_claims_detected", "ungrounded_content"],
         )
 
     if not evidence_sources:
@@ -106,19 +106,19 @@ def evaluate_text_grounding(
             ClaimGroundingResult(
                 claim_text=c,
                 is_grounded=False,
-                feedback='No supporting evidence source provided.',
+                feedback="No supporting evidence source provided.",
                 confidence_score=0.0,
             )
             for c in claims
         ]
         return GroundingEvaluationResponse(
             grounding_score=0.0,
-            grounded_status='ungrounded',
+            grounded_status="ungrounded",
             total_claims_evaluated=len(claims),
             grounded_claims_count=0,
             ungrounded_claims_count=len(claims),
             claims=claim_results,
-            soundness_flags=['no_evidence_sources_provided', 'ungrounded_content'],
+            soundness_flags=["no_evidence_sources_provided", "ungrounded_content"],
         )
 
     claim_results = []
@@ -131,7 +131,7 @@ def evaluate_text_grounding(
         is_grounded = False
 
         for src in evidence_sources:
-            src_text = f'{src.get("source_title", "")} {src.get("source_excerpt", "")} {src.get("finding_type", "")} {src.get("metrics", "")}'
+            src_text = f"{src.get('source_title', '')} {src.get('source_excerpt', '')} {src.get('finding_type', '')} {src.get('metrics', '')}"
             conf, grounded = _calculate_evidence_overlap(claim, src_text)
             if conf > best_confidence:
                 best_confidence = conf
@@ -144,12 +144,12 @@ def evaluate_text_grounding(
                 ClaimGroundingResult(
                     claim_text=claim,
                     is_grounded=True,
-                    evidence_found=best_match_src.get('source_excerpt')
-                    or best_match_src.get('source_title'),
-                    source_domain=best_match_src.get('source_domain'),
-                    source_id=str(best_match_src.get('source_id') or ''),
+                    evidence_found=best_match_src.get("source_excerpt")
+                    or best_match_src.get("source_title"),
+                    source_domain=best_match_src.get("source_domain"),
+                    source_id=str(best_match_src.get("source_id") or ""),
                     confidence_score=best_confidence,
-                    feedback='Claim verified against evidence source.',
+                    feedback="Claim verified against evidence source.",
                 )
             )
         else:
@@ -157,7 +157,7 @@ def evaluate_text_grounding(
                 ClaimGroundingResult(
                     claim_text=claim,
                     is_grounded=False,
-                    feedback='Claim could not be substantiated by provided evidence sources.',
+                    feedback="Claim could not be substantiated by provided evidence sources.",
                     confidence_score=best_confidence,
                 )
             )
@@ -166,16 +166,16 @@ def evaluate_text_grounding(
     grounding_score = round(grounded_count / len(claims), 2)
 
     if grounding_score >= 0.85:
-        grounded_status = 'grounded'
+        grounded_status = "grounded"
     elif grounding_score >= 0.40:
-        grounded_status = 'partially_grounded'
-        soundness_flags.append('partially_grounded_claims')
+        grounded_status = "partially_grounded"
+        soundness_flags.append("partially_grounded_claims")
     else:
-        grounded_status = 'ungrounded'
-        soundness_flags.append('ungrounded_claims_detected')
+        grounded_status = "ungrounded"
+        soundness_flags.append("ungrounded_claims_detected")
 
     if ungrounded_count > 0:
-        soundness_flags.append(f'{ungrounded_count}_unsupported_claims')
+        soundness_flags.append(f"{ungrounded_count}_unsupported_claims")
 
     return GroundingEvaluationResponse(
         grounding_score=grounding_score,

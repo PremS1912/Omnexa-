@@ -9,7 +9,7 @@ import structlog
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
-correlation_id_ctx: ContextVar[str | None] = ContextVar('correlation_id', default=None)
+correlation_id_ctx: ContextVar[str | None] = ContextVar("correlation_id", default=None)
 
 
 def get_correlation_id() -> str:
@@ -29,7 +29,7 @@ def set_correlation_id(cid: str) -> None:
 class CorrelationIdMiddleware(BaseHTTPMiddleware):
     """Add correlation ID to requests and log context."""
 
-    header_name = 'x-request-id'
+    header_name = "x-request-id"
 
     async def dispatch(self, request: Request, call_next: Any) -> Any:
         cid = request.headers.get(self.header_name) or get_correlation_id()
@@ -55,7 +55,7 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
             status_code=response.status_code,
             duration_ms=round(duration * 1000, 2),
         )
-        log.info('request')
+        log.info("request")
 
         return response
 
@@ -65,10 +65,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: Any) -> Any:
         response = await call_next(request)
-        response.headers['X-Content-Type-Options'] = 'nosniff'
-        response.headers['X-Frame-Options'] = 'DENY'
-        response.headers['X-XSS-Protection'] = '1; mode=block'
-        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
-        response.headers['Cache-Control'] = 'no-store'
-        response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         return response

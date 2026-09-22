@@ -98,7 +98,7 @@ class IntegrationService:
             organization_id=organization_id,
             definition_id=definition.id,
             name=name,
-            status='pending',
+            status="pending",
             encrypted_credentials={},
             credential_key_version=self.cipher.version,
             scopes=list(definition.scopes),
@@ -158,7 +158,7 @@ class IntegrationService:
                 ),
             )
         except TypeError as exc:
-            if 'pkce_verifier' not in str(exc) and 'state' not in str(exc):
+            if "pkce_verifier" not in str(exc) and "state" not in str(exc):
                 raise
             return cast(
                 dict[str, Any],
@@ -184,19 +184,19 @@ class IntegrationService:
         if connection.definition_id != state_record.definition_id:
             raise IntegrationNotFound()
         credentials = await self._exchange_oauth_code(adapter, state, state_record, code)
-        returned_scopes = {str(scope) for scope in credentials.get('scope', [])}
+        returned_scopes = {str(scope) for scope in credentials.get("scope", [])}
         allowed_scopes = set(definition.scopes)
         if not returned_scopes or not returned_scopes.issubset(allowed_scopes):
-            raise ProviderAuthenticationError(message='Provider OAuth scope validation failed')
+            raise ProviderAuthenticationError(message="Provider OAuth scope validation failed")
         credentials = dict(credentials)
         if definition.webhook_support:
-            if definition.key == 'github':
-                credentials['webhook_secret'] = settings.github_webhook_secret
-            elif definition.key == 'slack':
-                credentials['signing_secret'] = settings.slack_signing_secret
+            if definition.key == "github":
+                credentials["webhook_secret"] = settings.github_webhook_secret
+            elif definition.key == "slack":
+                credentials["signing_secret"] = settings.slack_signing_secret
         connection.encrypted_credentials = self.cipher.encrypt(credentials)
         connection.credential_key_version = self.cipher.version
-        connection.status = 'active'
+        connection.status = "active"
         connection.provider_account_id = self._provider_account_id(credentials)
         connection.scopes = [scope for scope in definition.scopes if scope in returned_scopes]
         connection.expires_at = self._credential_expiry(credentials)
@@ -204,8 +204,8 @@ class IntegrationService:
         await self._audit(
             state_record.organization_id,
             connection,
-            'connection.authorize',
-            'ok',
+            "connection.authorize",
+            "ok",
             None,
             None,
         )
@@ -218,7 +218,7 @@ class IntegrationService:
         code: str,
     ) -> IntegrationConnection:
         state_hash = stable_hash(state)
-        claim = getattr(self.repository, 'claim_oauth_state', None)
+        claim = getattr(self.repository, "claim_oauth_state", None)
         if claim is None:
             state_record = await self.repository.get_oauth_state(organization_id, state_hash)
             if state_record is None:
@@ -235,7 +235,7 @@ class IntegrationService:
         code: str,
     ) -> IntegrationConnection:
         state_hash = stable_hash(state)
-        claim = getattr(self.repository, 'claim_oauth_state_by_hash', None)
+        claim = getattr(self.repository, "claim_oauth_state_by_hash", None)
         if claim is None:
             state_record = await self.repository.get_oauth_state_by_hash(state_hash)
             if state_record is None:
@@ -259,8 +259,8 @@ class IntegrationService:
         await self._audit(
             organization_id,
             connection,
-            'connection.revoke',
-            'ok',
+            "connection.revoke",
+            "ok",
             None,
             None,
         )
@@ -286,7 +286,7 @@ class IntegrationService:
             connection_id=connection_id,
             action_key=action_key,
             arguments_hash=stable_hash(arguments),
-            status='pending',
+            status="pending",
             expires_at=now + timedelta(seconds=expires_in_seconds),
         )
         return await self.repository.create_approval(approval)
@@ -301,7 +301,7 @@ class IntegrationService:
         is_admin: bool = False,
     ) -> IntegrationActionApproval:
         approval = await self.repository.get_approval(organization_id, approval_id)
-        if approval.status != 'pending':
+        if approval.status != "pending":
             raise ApprovalExpired()
         if (
             not is_admin
@@ -309,13 +309,13 @@ class IntegrationService:
             and approval.approved_by != actor_user_id
         ):
             raise ApprovalExpired()
-        approval.status = 'approved' if approved else 'rejected'
+        approval.status = "approved" if approved else "rejected"
         approval.approved_by = actor_user_id if approved else None
         approval.approved_at = datetime.now(UTC).replace(tzinfo=None) if approved else None
         await self._audit(
             organization_id,
             None,
-            f'approval.{approval.status}',
+            f"approval.{approval.status}",
             approval.status,
             approval.arguments_hash,
             None,
@@ -355,7 +355,7 @@ class IntegrationService:
                 raise ApprovalRequired()
             if approval.organization_id != organization_id:
                 raise ApprovalExpired()
-            if approval.status != 'approved' or approval.expires_at <= datetime.now(UTC).replace(
+            if approval.status != "approved" or approval.expires_at <= datetime.now(UTC).replace(
                 tzinfo=None
             ):
                 raise ApprovalExpired()
@@ -371,16 +371,16 @@ class IntegrationService:
                     action_key,
                     arguments_hash,
                 )
-                if existing.status == 'failed':
+                if existing.status == "failed":
                     raise IdempotencyConflict()
-                return {'status': 'duplicate', 'result': {'idempotency_key': idempotency_key}}
+                return {"status": "duplicate", "result": {"idempotency_key": idempotency_key}}
             idempotency_record = IntegrationActionIdempotency(
                 organization_id=organization_id,
                 idempotency_key=idempotency_key,
                 connection_id=connection_id,
                 action_key=action_key,
                 arguments_hash=arguments_hash,
-                status='processing',
+                status="processing",
             )
             try:
                 await self.repository.create_idempotency(idempotency_record)
@@ -398,9 +398,9 @@ class IntegrationService:
                     action_key,
                     arguments_hash,
                 )
-                if existing.status == 'failed':
+                if existing.status == "failed":
                     raise IdempotencyConflict() from exc
-                return {'status': 'duplicate', 'result': {'idempotency_key': idempotency_key}}
+                return {"status": "duplicate", "result": {"idempotency_key": idempotency_key}}
 
         try:
             credentials = self.cipher.decrypt(connection.encrypted_credentials)
@@ -419,18 +419,18 @@ class IntegrationService:
             if idempotency_record is not None:
                 await self.repository.update_idempotency(
                     idempotency_record,
-                    status='failed',
-                    error_code=getattr(exc, 'code', 'integration.provider_error'),
+                    status="failed",
+                    error_code=getattr(exc, "code", "integration.provider_error"),
                     completed_at=datetime.now(UTC).replace(tzinfo=None),
                 )
             await self._audit(
                 organization_id,
                 connection,
                 action_key,
-                'failed',
+                "failed",
                 arguments_hash,
                 None,
-                error_code=getattr(exc, 'code', 'integration.provider_error'),
+                error_code=getattr(exc, "code", "integration.provider_error"),
                 actor_user_id=actor_user_id,
             )
             raise
@@ -438,7 +438,7 @@ class IntegrationService:
         if idempotency_record is not None:
             await self.repository.update_idempotency(
                 idempotency_record,
-                status='completed',
+                status="completed",
                 result_hash=stable_hash(result),
                 completed_at=datetime.now(UTC).replace(tzinfo=None),
             )
@@ -446,12 +446,12 @@ class IntegrationService:
             organization_id,
             connection,
             action_key,
-            'ok',
+            "ok",
             arguments_hash,
             stable_hash(result),
             actor_user_id=actor_user_id,
         )
-        return {'status': 'ok', 'result': result}
+        return {"status": "ok", "result": result}
 
     async def process_webhook_event(
         self,
@@ -461,8 +461,8 @@ class IntegrationService:
         event = await self.repository.get_webhook_event(organization_id, provider_event_id)
         if event is None:
             raise WebhookEventNotFound()
-        if event.status == 'processed':
-            return {'status': 'duplicate', 'event_id': provider_event_id}
+        if event.status == "processed":
+            return {"status": "duplicate", "event_id": provider_event_id}
         connection = await self.repository.get_connection(organization_id, event.connection_id)
         definition = await self.repository.get_definition_by_id(event.definition_id)
         if connection.definition_id != definition.id:
@@ -471,12 +471,12 @@ class IntegrationService:
         await self._audit(
             organization_id,
             connection,
-            'webhook.process',
-            'ok',
+            "webhook.process",
+            "ok",
             event.payload_hash,
             None,
         )
-        return {'status': 'processed', 'event_id': provider_event_id}
+        return {"status": "processed", "event_id": provider_event_id}
 
     async def enqueue_webhook_job(
         self,
@@ -489,14 +489,14 @@ class IntegrationService:
         return await self.jobs_service.create_job(
             organization_id,
             JobCreate(
-                type='integration.webhook',
+                type="integration.webhook",
                 payload={
-                    'connection_id': str(connection_id),
-                    'integration_key': integration_key,
-                    'event_id': event_id,
-                    'normalized_event': normalized_event,
+                    "connection_id": str(connection_id),
+                    "integration_key": integration_key,
+                    "event_id": event_id,
+                    "normalized_event": normalized_event,
                 },
-                idempotency_key=f'webhook:{integration_key}:{event_id}',
+                idempotency_key=f"webhook:{integration_key}:{event_id}",
             ),
         )
 
@@ -509,15 +509,15 @@ class IntegrationService:
 
     @staticmethod
     def _configured_redirect_uri(integration_key: str) -> str:
-        if integration_key == 'github':
+        if integration_key == "github":
             return settings.github_redirect_uri
-        if integration_key == 'slack':
+        if integration_key == "slack":
             return settings.slack_redirect_uri
-        if integration_key == 'salesforce':
+        if integration_key == "salesforce":
             return settings.salesforce_redirect_uri
-        if integration_key == 'certinia':
+        if integration_key == "certinia":
             return settings.certinia_redirect_uri
-        return ''
+        return ""
 
     def _validate_redirect_uri(self, integration_key: str, redirect_uri: str | None) -> str:
         configured = self._configured_redirect_uri(integration_key)
@@ -528,7 +528,7 @@ class IntegrationService:
         except ValueError as exc:
             raise OAuthRedirectUriInvalid() from exc
         if (
-            parsed.scheme != 'https'
+            parsed.scheme != "https"
             or not parsed.hostname
             or parsed.username
             or parsed.password
@@ -560,33 +560,33 @@ class IntegrationService:
                 )
             )
             membership = result.scalar_one_or_none()
-            actor_role = membership.role if membership is not None else ''
-        if actor_role not in {'owner', 'admin'}:
+            actor_role = membership.role if membership is not None else ""
+        if actor_role not in {"owner", "admin"}:
             raise ApprovalExpired()
 
     @staticmethod
     def _provider_account_id(credentials: dict[str, Any]) -> str | None:
-        github_user = credentials.get('user')
+        github_user = credentials.get("user")
         if isinstance(github_user, dict):
-            value = github_user.get('id') or github_user.get('login')
+            value = github_user.get("id") or github_user.get("login")
             if value:
                 return str(value)
-        slack_team = credentials.get('team')
+        slack_team = credentials.get("team")
         if isinstance(slack_team, dict):
-            value = slack_team.get('id')
+            value = slack_team.get("id")
             if value:
                 return str(value)
-        salesforce_id = credentials.get('id')
-        if isinstance(salesforce_id, str) and salesforce_id.startswith('https://'):
-            parts = [p for p in salesforce_id.split('/') if p]
+        salesforce_id = credentials.get("id")
+        if isinstance(salesforce_id, str) and salesforce_id.startswith("https://"):
+            parts = [p for p in salesforce_id.split("/") if p]
             if len(parts) >= 2:
-                return parts[-2] + '/' + parts[-1]
+                return parts[-2] + "/" + parts[-1]
         value = (
-            credentials.get('account_id')
-            or credentials.get('organization_id')
-            or credentials.get('user_id')
-            or credentials.get('team_id')
-            or credentials.get('id')
+            credentials.get("account_id")
+            or credentials.get("organization_id")
+            or credentials.get("user_id")
+            or credentials.get("team_id")
+            or credentials.get("id")
         )
         return str(value) if value else None
 
@@ -606,7 +606,7 @@ class IntegrationService:
 
     @staticmethod
     def _require_active(connection: IntegrationConnection) -> None:
-        if connection.status != 'active' or connection.revoked_at is not None:
+        if connection.status != "active" or connection.revoked_at is not None:
             raise ConnectionInactive()
 
     @staticmethod
@@ -618,24 +618,24 @@ class IntegrationService:
 
     @staticmethod
     def _credentials_need_refresh(credentials: dict[str, Any]) -> bool:
-        expires_at = credentials.get('expires_at')
+        expires_at = credentials.get("expires_at")
         if not expires_at:
             return False
         try:
-            expiry = datetime.fromisoformat(str(expires_at).replace('Z', '+00:00'))
+            expiry = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
         except ValueError:
             return False
         return expiry <= datetime.now(UTC) + timedelta(minutes=5)
 
     @staticmethod
     def _credential_expiry(credentials: dict[str, Any]) -> datetime | None:
-        value = credentials.get('expires_at') or credentials.get('expires_in')
+        value = credentials.get("expires_at") or credentials.get("expires_in")
         if value is None:
             return None
         if isinstance(value, (int, float)):
             return datetime.now(UTC) + timedelta(seconds=float(value))
         try:
-            return datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+            return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
         except ValueError:
             return None
 

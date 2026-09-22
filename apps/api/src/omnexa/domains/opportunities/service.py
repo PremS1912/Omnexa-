@@ -58,99 +58,99 @@ class OpportunityService:
         discarded_no_evidence = 0
 
         for dedupe_key, cdata in candidates.items():
-            if not cdata['evidences']:
+            if not cdata["evidences"]:
                 discarded_no_evidence += 1
                 continue
 
-            if request.kinds and cdata['kind'] not in request.kinds:
+            if request.kinds and cdata["kind"] not in request.kinds:
                 continue
 
-            if cdata['confidence_score'] < request.min_confidence:
+            if cdata["confidence_score"] < request.min_confidence:
                 continue
 
             composite, breakdown = calculate_composite_score(
-                effort=cdata['effort_score'],
-                impact=cdata['impact_score'],
-                urgency=cdata['urgency_score'],
-                commercial=cdata['commercial_score'],
-                competition=cdata['competition_score'],
-                relevance=cdata['relevance_score'],
-                confidence=cdata['confidence_score'],
+                effort=cdata["effort_score"],
+                impact=cdata["impact_score"],
+                urgency=cdata["urgency_score"],
+                commercial=cdata["commercial_score"],
+                competition=cdata["competition_score"],
+                relevance=cdata["relevance_score"],
+                confidence=cdata["confidence_score"],
             )
 
             flags = evaluate_soundness_flags(
-                evidence_count=len(cdata['evidences']),
-                effort=cdata['effort_score'],
-                impact=cdata['impact_score'],
-                urgency=cdata['urgency_score'],
-                confidence=cdata['confidence_score'],
+                evidence_count=len(cdata["evidences"]),
+                effort=cdata["effort_score"],
+                impact=cdata["impact_score"],
+                urgency=cdata["urgency_score"],
+                confidence=cdata["confidence_score"],
             )
 
             existing = await self.repository.get_opportunity_by_dedupe(organization_id, dedupe_key)
             if existing is not None:
-                existing.title = cdata['title']
-                existing.rationale = cdata['rationale']
-                existing.affected_entities = cdata['affected_entities']
-                existing.effort_score = cdata['effort_score']
-                existing.impact_score = cdata['impact_score']
-                existing.urgency_score = cdata['urgency_score']
-                existing.commercial_score = cdata['commercial_score']
-                existing.competition_score = cdata['competition_score']
-                existing.relevance_score = cdata['relevance_score']
-                existing.confidence_score = cdata['confidence_score']
+                existing.title = cdata["title"]
+                existing.rationale = cdata["rationale"]
+                existing.affected_entities = cdata["affected_entities"]
+                existing.effort_score = cdata["effort_score"]
+                existing.impact_score = cdata["impact_score"]
+                existing.urgency_score = cdata["urgency_score"]
+                existing.commercial_score = cdata["commercial_score"]
+                existing.competition_score = cdata["competition_score"]
+                existing.relevance_score = cdata["relevance_score"]
+                existing.confidence_score = cdata["confidence_score"]
                 existing.composite_score = composite
                 existing.score_breakdown = breakdown
                 existing.soundness_flags = flags
                 existing.scoring_version = request.scoring_version
-                existing.expires_at = cdata['expires_at']
+                existing.expires_at = cdata["expires_at"]
 
                 existing_evs = {
                     (e.source_domain, e.finding_type, e.source_id) for e in existing.evidences
                 }
-                for ev in cdata['evidences']:
+                for ev in cdata["evidences"]:
                     if (
-                        ev['source_domain'],
-                        ev['finding_type'],
-                        ev['source_id'],
+                        ev["source_domain"],
+                        ev["finding_type"],
+                        ev["source_id"],
                     ) not in existing_evs:
                         await self.repository.add_evidence(
                             organization_id=organization_id,
                             opportunity_id=existing.id,
-                            source_domain=ev['source_domain'],
-                            finding_type=ev['finding_type'],
-                            source_id=ev['source_id'],
-                            metrics=ev['metrics'],
+                            source_domain=ev["source_domain"],
+                            finding_type=ev["finding_type"],
+                            source_id=ev["source_id"],
+                            metrics=ev["metrics"],
                         )
                 updated_count += 1
             else:
                 opp = await self.repository.create_opportunity(
                     organization_id=organization_id,
-                    kind=cdata['kind'],
-                    title=cdata['title'],
-                    rationale=cdata['rationale'],
+                    kind=cdata["kind"],
+                    title=cdata["title"],
+                    rationale=cdata["rationale"],
                     dedupe_key=dedupe_key,
-                    affected_entities=cdata['affected_entities'],
-                    effort_score=cdata['effort_score'],
-                    impact_score=cdata['impact_score'],
-                    urgency_score=cdata['urgency_score'],
-                    commercial_score=cdata['commercial_score'],
-                    competition_score=cdata['competition_score'],
-                    relevance_score=cdata['relevance_score'],
-                    confidence_score=cdata['confidence_score'],
+                    affected_entities=cdata["affected_entities"],
+                    effort_score=cdata["effort_score"],
+                    impact_score=cdata["impact_score"],
+                    urgency_score=cdata["urgency_score"],
+                    commercial_score=cdata["commercial_score"],
+                    competition_score=cdata["competition_score"],
+                    relevance_score=cdata["relevance_score"],
+                    confidence_score=cdata["confidence_score"],
                     composite_score=composite,
                     score_breakdown=breakdown,
                     soundness_flags=flags,
                     scoring_version=request.scoring_version,
-                    expires_at=cdata['expires_at'],
+                    expires_at=cdata["expires_at"],
                 )
-                for ev in cdata['evidences']:
+                for ev in cdata["evidences"]:
                     await self.repository.add_evidence(
                         organization_id=organization_id,
                         opportunity_id=opp.id,
-                        source_domain=ev['source_domain'],
-                        finding_type=ev['finding_type'],
-                        source_id=ev['source_id'],
-                        metrics=ev['metrics'],
+                        source_domain=ev["source_domain"],
+                        finding_type=ev["finding_type"],
+                        source_id=ev["source_id"],
+                        metrics=ev["metrics"],
                     )
                 created_count += 1
 
@@ -172,7 +172,7 @@ class OpportunityService:
         force_refresh: bool = False,
     ) -> DailyBriefResponse:
         """Compile or retrieve the deterministic Daily Brief for an organization."""
-        date_str = brief_date or _utcnow().strftime('%Y-%m-%d')
+        date_str = brief_date or _utcnow().strftime("%Y-%m-%d")
 
         if not force_refresh:
             existing = await self.repository.get_daily_brief(organization_id, date_str)
@@ -180,7 +180,7 @@ class OpportunityService:
                 items: list[DailyBriefItem] = []
                 for idx, raw_item in enumerate(existing.top_items, start=1):
                     opp_model = await self.repository.get_opportunity(
-                        organization_id, UUID(raw_item['opportunity_id'])
+                        organization_id, UUID(raw_item["opportunity_id"])
                     )
                     if opp_model:
                         opp_resp = self._to_opportunity_response(opp_model)
@@ -189,7 +189,7 @@ class OpportunityService:
                                 opportunity=opp_resp,
                                 rank=idx,
                                 priority_reason=raw_item.get(
-                                    'priority_reason', 'Ranked by composite impact score'
+                                    "priority_reason", "Ranked by composite impact score"
                                 ),
                             )
                         )
@@ -232,17 +232,17 @@ class OpportunityService:
 
         for rank, cand in enumerate(top_candidates, start=1):
             if cand.urgency_score >= 80.0:
-                priority = 'High urgency: immediate action recommended'
+                priority = "High urgency: immediate action recommended"
             elif cand.commercial_score >= 70.0:
-                priority = 'High commercial upside'
+                priority = "High commercial upside"
             elif cand.effort_score <= 30.0:
-                priority = 'High leverage quick win (low effort)'
+                priority = "High leverage quick win (low effort)"
             else:
                 priority = (
-                    f'Ranked #{rank} by composite intelligence score ({cand.composite_score})'
+                    f"Ranked #{rank} by composite intelligence score ({cand.composite_score})"
                 )
 
-            cand.status = 'briefed'
+            cand.status = "briefed"
             opp_resp = self._to_opportunity_response(cand)
             brief_items.append(
                 DailyBriefItem(
@@ -253,29 +253,29 @@ class OpportunityService:
             )
             top_items_json.append(
                 {
-                    'opportunity_id': str(cand.id),
-                    'rank': rank,
-                    'composite_score': cand.composite_score,
-                    'priority_reason': priority,
-                    'title': cand.title,
-                    'kind': cand.kind,
+                    "opportunity_id": str(cand.id),
+                    "rank": rank,
+                    "composite_score": cand.composite_score,
+                    "priority_reason": priority,
+                    "title": cand.title,
+                    "kind": cand.kind,
                 }
             )
 
         summary = (
-            f'Daily Brief for {date_str}: {len(top_candidates)} high-priority action(s) recommended '
-            f'from {total_eval} evaluated candidate(s) ({suppressed} suppressed).'
+            f"Daily Brief for {date_str}: {len(top_candidates)} high-priority action(s) recommended "
+            f"from {total_eval} evaluated candidate(s) ({suppressed} suppressed)."
         )
 
         saved = await self.repository.save_daily_brief(
             organization_id=organization_id,
             brief_date=date_str,
-            scoring_version='v1.0.0',
+            scoring_version="v1.0.0",
             total_candidates_evaluated=total_eval,
             suppressed_count=suppressed,
             top_items=top_items_json,
             summary=summary,
-            metadata_json={'top_k_cap': limit},
+            metadata_json={"top_k_cap": limit},
         )
 
         return DailyBriefResponse(
@@ -300,20 +300,20 @@ class OpportunityService:
     ) -> OpportunityDecisionResponse:
         opp = await self.repository.get_opportunity(organization_id, opportunity_id)
         if not opp:
-            raise ValueError(f'Opportunity {opportunity_id} not found')
+            raise ValueError(f"Opportunity {opportunity_id} not found")
 
         decision_type = request.decision.lower().strip()
-        if decision_type not in ('approve', 'dismiss', 'defer'):
+        if decision_type not in ("approve", "dismiss", "defer"):
             raise ValueError(
-                f'Invalid decision {decision_type}. Must be approve, dismiss, or defer.'
+                f"Invalid decision {decision_type}. Must be approve, dismiss, or defer."
             )
 
-        if decision_type == 'approve':
-            opp.status = 'approved'
-        elif decision_type == 'dismiss':
-            opp.status = 'dismissed'
-        elif decision_type == 'defer':
-            opp.status = 'deferred'
+        if decision_type == "approve":
+            opp.status = "approved"
+        elif decision_type == "dismiss":
+            opp.status = "dismissed"
+        elif decision_type == "defer":
+            opp.status = "deferred"
 
         record = await self.repository.create_decision(
             organization_id=organization_id,
@@ -333,9 +333,9 @@ class OpportunityService:
     ) -> OpportunityOutcomeResponse:
         opp = await self.repository.get_opportunity(organization_id, opportunity_id)
         if not opp:
-            raise ValueError(f'Opportunity {opportunity_id} not found')
+            raise ValueError(f"Opportunity {opportunity_id} not found")
 
-        opp.status = 'actioned'
+        opp.status = "actioned"
 
         record = await self.repository.create_outcome(
             organization_id=organization_id,
@@ -365,13 +365,13 @@ class OpportunityService:
 
         for cand in candidates:
             if cand.expires_at and cand.expires_at <= now:
-                cand.status = 'expired'
+                cand.status = "expired"
                 expired_count += 1
                 continue
 
             newest_ev = max([e.observed_at for e in cand.evidences], default=cand.created_at)
             if newest_ev < staleness_cutoff:
-                cand.status = 'expired'
+                cand.status = "expired"
                 expired_count += 1
                 continue
 
@@ -391,7 +391,7 @@ class OpportunityService:
             cand.score_breakdown = breakdown
 
             if comp < 5.0:
-                cand.status = 'expired'
+                cand.status = "expired"
                 expired_count += 1
             else:
                 decayed_count += 1
@@ -410,10 +410,10 @@ class OpportunityService:
         self, organization_id: UUID, request: OpportunityCreate
     ) -> OpportunityResponse:
         if not request.evidence:
-            raise ValueError('An opportunity must carry at least one evidence item.')
+            raise ValueError("An opportunity must carry at least one evidence item.")
 
         dedupe_key = (
-            request.dedupe_key or f'manual:{request.kind}:{_utcnow().strftime("%Y%m%d%H%M%S")}'
+            request.dedupe_key or f"manual:{request.kind}:{_utcnow().strftime('%Y%m%d%H%M%S')}"
         )
 
         composite, breakdown = calculate_composite_score(
@@ -467,7 +467,7 @@ class OpportunityService:
 
         full_opp = await self.repository.get_opportunity(organization_id, opp.id)
         if not full_opp:
-            raise ValueError('Failed to retrieve created opportunity')
+            raise ValueError("Failed to retrieve created opportunity")
         return self._to_opportunity_response(full_opp)
 
     async def get_opportunity(
@@ -483,7 +483,7 @@ class OpportunityService:
     ) -> OpportunityResponse:
         opp = await self.repository.get_opportunity(organization_id, opportunity_id)
         if not opp:
-            raise ValueError(f'Opportunity {opportunity_id} not found')
+            raise ValueError(f"Opportunity {opportunity_id} not found")
 
         if request.title is not None:
             opp.title = request.title

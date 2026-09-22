@@ -20,10 +20,10 @@ from omnexa.domains.competitor.schemas import (
 )
 from omnexa.domains.competitor.service import CompetitorService
 
-router = APIRouter(prefix='/markets', tags=['Market Intelligence'])
+router = APIRouter(prefix="/markets", tags=["Market Intelligence"])
 
 
-@router.post('', response_model=MarketResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=MarketResponse, status_code=status.HTTP_201_CREATED)
 async def create_market(
     payload: MarketCreateRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -36,11 +36,11 @@ async def create_market(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to create market: {exc}',
+            detail=f"Failed to create market: {exc}",
         ) from exc
 
 
-@router.get('', response_model=MarketListResponse)
+@router.get("", response_model=MarketListResponse)
 async def list_markets(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[CompetitorService, Depends(get_competitor_service)],
@@ -52,7 +52,7 @@ async def list_markets(
     return await service.list_markets(organization_id, page=page, limit=limit)
 
 
-@router.get('/signals', response_model=MarketSignalListResponse)
+@router.get("/signals", response_model=MarketSignalListResponse)
 async def list_all_market_signals(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[CompetitorService, Depends(get_competitor_service)],
@@ -72,7 +72,7 @@ async def list_all_market_signals(
     )
 
 
-@router.post('/detect-signals', response_model=list[MarketSignalResponse])
+@router.post("/detect-signals", response_model=list[MarketSignalResponse])
 async def detect_market_signals(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[CompetitorService, Depends(get_competitor_service)],
@@ -83,7 +83,7 @@ async def detect_market_signals(
     return await service.detect_market_signals(organization_id, payload=payload)
 
 
-@router.get('/{market_id}', response_model=MarketResponse)
+@router.get("/{market_id}", response_model=MarketResponse)
 async def get_market(
     market_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -95,12 +95,12 @@ async def get_market(
     if not market:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Market not found',
+            detail="Market not found",
         )
     return market
 
 
-@router.patch('/{market_id}', response_model=MarketResponse)
+@router.patch("/{market_id}", response_model=MarketResponse)
 async def update_market(
     market_id: UUID,
     payload: MarketUpdateRequest,
@@ -113,12 +113,12 @@ async def update_market(
     if not updated:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Market not found',
+            detail="Market not found",
         )
     return updated
 
 
-@router.delete('/{market_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{market_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_market(
     market_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -130,11 +130,11 @@ async def delete_market(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Market not found',
+            detail="Market not found",
         )
 
 
-@router.get('/{market_id}/share-of-voice', response_model=MarketShareOfVoiceResponse)
+@router.get("/{market_id}/share-of-voice", response_model=MarketShareOfVoiceResponse)
 async def get_market_share_of_voice(
     market_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -151,7 +151,7 @@ async def get_market_share_of_voice(
         ) from exc
 
 
-@router.get('/{market_id}/signals', response_model=MarketSignalListResponse)
+@router.get("/{market_id}/signals", response_model=MarketSignalListResponse)
 async def list_market_signals_for_market(
     market_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],

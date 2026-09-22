@@ -59,7 +59,7 @@ class ContentRepository:
         if status:
             filters.append(ContentBriefModel.status == status)
         if topic:
-            filters.append(ContentBriefModel.topic.ilike(f'%{topic}%'))
+            filters.append(ContentBriefModel.topic.ilike(f"%{topic}%"))
         if opportunity_id:
             filters.append(ContentBriefModel.opportunity_id == opportunity_id)
 
@@ -83,7 +83,7 @@ class ContentRepository:
             ContentBriefModel.id == brief_id,
         )
         res = await self.session.execute(stmt)
-        rowcount = getattr(res, 'rowcount', 0)
+        rowcount = getattr(res, "rowcount", 0)
         return int(rowcount or 0) > 0
 
     # =========================================================================
@@ -161,7 +161,7 @@ class ContentRepository:
             ContentDraftModel.id == draft_id,
         )
         res = await self.session.execute(stmt)
-        rowcount = getattr(res, 'rowcount', 0)
+        rowcount = getattr(res, "rowcount", 0)
         return int(rowcount or 0) > 0
 
     # =========================================================================

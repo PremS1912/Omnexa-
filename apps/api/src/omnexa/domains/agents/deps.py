@@ -29,7 +29,7 @@ async def get_agents_service(
 
 
 async def get_organization_id(request: Request) -> uuid.UUID:
-    org_id = getattr(request.state, 'organization_id', None)
+    org_id = getattr(request.state, "organization_id", None)
     if org_id is None:
-        raise ValueError('No organization context')
+        raise ValueError("No organization context")
     return uuid.UUID(org_id)

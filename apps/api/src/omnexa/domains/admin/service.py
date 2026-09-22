@@ -79,10 +79,10 @@ class AdminService:
         )
 
         await self.repository.create_audit_log(
-            action='feature_flag.create',
-            target_type='feature_flag',
+            action="feature_flag.create",
+            target_type="feature_flag",
             target_id=str(flag.id),
-            details={'key': flag.key, 'is_enabled': flag.is_enabled},
+            details={"key": flag.key, "is_enabled": flag.is_enabled},
             actor_user_id=actor_user_id,
             actor_email=actor_email,
             organization_id=payload.organization_id,
@@ -126,10 +126,10 @@ class AdminService:
         assert updated is not None
 
         await self.repository.create_audit_log(
-            action='feature_flag.update',
-            target_type='feature_flag',
+            action="feature_flag.update",
+            target_type="feature_flag",
             target_id=str(flag_id),
-            details={'updates': dict(updates.items())},
+            details={"updates": dict(updates.items())},
             actor_user_id=actor_user_id,
             actor_email=actor_email,
             organization_id=flag.organization_id,
@@ -155,10 +155,10 @@ class AdminService:
         await self.repository.delete_feature_flag(flag_id)
 
         await self.repository.create_audit_log(
-            action='feature_flag.delete',
-            target_type='feature_flag',
+            action="feature_flag.delete",
+            target_type="feature_flag",
             target_id=str(flag_id),
-            details={'key': key},
+            details={"key": key},
             actor_user_id=actor_user_id,
             actor_email=actor_email,
             organization_id=org_id,
@@ -182,23 +182,23 @@ class AdminService:
 
         rules = flag.rules or {}
         # 1. Allowed orgs list
-        if 'allowed_org_ids' in rules and organization_id is not None:
-            allowed_orgs = [str(x) for x in rules['allowed_org_ids']]
+        if "allowed_org_ids" in rules and organization_id is not None:
+            allowed_orgs = [str(x) for x in rules["allowed_org_ids"]]
             if str(organization_id) not in allowed_orgs:
                 return False
 
         # 2. Allowed user ids
-        if 'allowed_user_ids' in rules and user_id is not None:
-            allowed_users = [str(x) for x in rules['allowed_user_ids']]
+        if "allowed_user_ids" in rules and user_id is not None:
+            allowed_users = [str(x) for x in rules["allowed_user_ids"]]
             if str(user_id) not in allowed_users:
                 return False
 
         # 3. Rollout percentage
-        if 'percentage_rollout' in rules and user_id is not None:
+        if "percentage_rollout" in rules and user_id is not None:
             import hashlib
 
-            pct = float(rules['percentage_rollout'])
-            hash_val = int(hashlib.md5(f'{key}:{user_id}'.encode()).hexdigest(), 16) % 100
+            pct = float(rules["percentage_rollout"])
+            hash_val = int(hashlib.md5(f"{key}:{user_id}".encode()).hexdigest(), 16) % 100
             if hash_val >= pct:
                 return False
 
@@ -223,12 +223,12 @@ class AdminService:
             organization_id=payload.organization_id,
         )
 
-        safe_val = '[REDACTED]' if payload.is_secret else payload.value
+        safe_val = "[REDACTED]" if payload.is_secret else payload.value
         await self.repository.create_audit_log(
-            action='system_setting.set',
-            target_type='system_setting',
+            action="system_setting.set",
+            target_type="system_setting",
             target_id=payload.key,
-            details={'is_secret': payload.is_secret, 'value': safe_val},
+            details={"is_secret": payload.is_secret, "value": safe_val},
             actor_user_id=actor_user_id,
             actor_email=actor_email,
             organization_id=payload.organization_id,
@@ -237,9 +237,7 @@ class AdminService:
 
         return SystemSettingRead.model_validate(setting)
 
-    async def get_setting(
-        self, key: str, organization_id: UUID | None = None
-    ) -> SystemSettingRead:
+    async def get_setting(self, key: str, organization_id: UUID | None = None) -> SystemSettingRead:
         setting = await self.repository.get_setting(key, organization_id)
         if not setting:
             raise SystemSettingNotFound()
@@ -283,7 +281,7 @@ class AdminService:
         organization_id: UUID,
         metric_name: str,
         quantity: float = 1.0,
-        unit: str = 'count',
+        unit: str = "count",
         user_id: UUID | None = None,
         metadata_json: dict[str, Any] | None = None,
     ) -> PlatformUsageRecordRead:
@@ -339,7 +337,7 @@ class AdminService:
         updates = payload.model_dump(exclude_unset=True)
         user = await self.repository.update_user(user_id, updates, organization_id)
         if not user:
-            raise AdminError(message='User not found')
+            raise AdminError(message="User not found")
 
         role_str = None
         if organization_id:
@@ -352,10 +350,10 @@ class AdminService:
             role_str = m_res.scalar_one_or_none()
 
         await self.repository.create_audit_log(
-            action='user.update',
-            target_type='user',
+            action="user.update",
+            target_type="user",
             target_id=str(user_id),
-            details={'updates': dict(updates.items())},
+            details={"updates": dict(updates.items())},
             actor_user_id=actor_user_id,
             actor_email=actor_email,
             organization_id=organization_id,
@@ -398,13 +396,13 @@ class AdminService:
         updates = payload.model_dump(exclude_unset=True)
         org = await self.repository.update_organization(organization_id, updates)
         if not org:
-            raise AdminError(message='Organization not found')
+            raise AdminError(message="Organization not found")
 
         await self.repository.create_audit_log(
-            action='organization.update',
-            target_type='organization',
+            action="organization.update",
+            target_type="organization",
             target_id=str(organization_id),
-            details={'updates': dict(updates.items())},
+            details={"updates": dict(updates.items())},
             actor_user_id=actor_user_id,
             actor_email=actor_email,
             organization_id=organization_id,
@@ -436,16 +434,16 @@ class AdminService:
 
         # 1. Database check
         t0 = time.perf_counter()
-        db_status = 'healthy'
+        db_status = "healthy"
         try:
             await self.session.execute(select(1))
             db_lat = (time.perf_counter() - t0) * 1000.0
         except Exception:
-            db_status = 'unhealthy'
+            db_status = "unhealthy"
             db_lat = -1.0
         components.append(
             ComponentHealth(
-                name='database',
+                name="database",
                 status=db_status,
                 latency_ms=round(db_lat, 2) if db_lat >= 0 else None,
             )
@@ -468,20 +466,19 @@ class AdminService:
         # 4. Pending jobs count
         pending_jobs = (
             await self.session.execute(
-                select(func.count(JobModel.id)).where(JobModel.status == 'queued')
+                select(func.count(JobModel.id)).where(JobModel.status == "queued")
             )
         ).scalar_one()
 
-        overall_status = 'healthy' if db_status == 'healthy' else 'degraded'
+        overall_status = "healthy" if db_status == "healthy" else "degraded"
 
         return SystemHealthOverview(
             status=overall_status,
-            version=settings.app_version if hasattr(settings, 'app_version') else '1.0.0',
-            environment=settings.app_env if hasattr(settings, 'app_env') else 'development',
+            version=settings.app_version if hasattr(settings, "app_version") else "1.0.0",
+            environment=settings.app_env if hasattr(settings, "app_env") else "development",
             components=components,
             active_providers_count=int(active_providers or 0),
             active_models_count=int(active_models or 0),
             pending_jobs_count=int(pending_jobs or 0),
             timestamp=_utcnow(),
         )
-

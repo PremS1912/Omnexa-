@@ -22,15 +22,15 @@ def _utcnow() -> datetime:
 class ModelRoutingPolicyModel(Base):
     """Tenant-scoped model routing policy."""
 
-    __tablename__ = 'model_routing_policies'
+    __tablename__ = "model_routing_policies"
     __table_args__ = (
-        UniqueConstraint('organization_id', 'name', name='uq_model_routing_policies_org_name'),
+        UniqueConstraint("organization_id", "name", name="uq_model_routing_policies_org_name"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -47,23 +47,23 @@ class ModelRoutingPolicyModel(Base):
     )
 
     rules: Mapped[list[RoutingRuleModel]] = relationship(
-        'RoutingRuleModel',
-        back_populates='policy',
-        cascade='all, delete-orphan',
-        order_by='RoutingRuleModel.priority.asc()',
+        "RoutingRuleModel",
+        back_populates="policy",
+        cascade="all, delete-orphan",
+        order_by="RoutingRuleModel.priority.asc()",
     )
 
 
 class RoutingRuleModel(Base):
     """Individual routing rule mapping a task/role/constraint to target models."""
 
-    __tablename__ = 'routing_rules'
+    __tablename__ = "routing_rules"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     policy_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('model_routing_policies.id', ondelete='CASCADE'),
+        ForeignKey("model_routing_policies.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -88,32 +88,32 @@ class RoutingRuleModel(Base):
     )
 
     policy: Mapped[ModelRoutingPolicyModel] = relationship(
-        'ModelRoutingPolicyModel', back_populates='rules'
+        "ModelRoutingPolicyModel", back_populates="rules"
     )
 
 
 class RoutingAuditRecordModel(Base):
     """Audit log for every model routing decision with rationale."""
 
-    __tablename__ = 'routing_audit_records'
+    __tablename__ = "routing_audit_records"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     user_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('users.id', ondelete='SET NULL'),
+        ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
     policy_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('model_routing_policies.id', ondelete='SET NULL'),
+        ForeignKey("model_routing_policies.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -128,7 +128,7 @@ class RoutingAuditRecordModel(Base):
     total_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     estimated_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
     latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default='success')
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="success")
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=False), nullable=False, default=_utcnow, index=True

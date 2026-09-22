@@ -21,7 +21,7 @@ from omnexa.jobs.worker import JobWorker
 
 async def _create_org(session: AsyncSession) -> UUID:
     org_id = uuid4()
-    org = Organization(id=org_id, name='Test Org', slug=f'test-org-{org_id.hex[:8]}')
+    org = Organization(id=org_id, name="Test Org", slug=f"test-org-{org_id.hex[:8]}")
     session.add(org)
     await session.flush()
     return org_id
@@ -41,21 +41,21 @@ async def test_signal_ingestion_and_clustering(session: AsyncSession) -> None:
     sig1 = await service.ingest_signal(
         org_id,
         TrendSignalCreateRequest(
-            topic='Autonomous AI Agents',
-            region='US',
-            language='en',
-            source='google_trends',
+            topic="Autonomous AI Agents",
+            region="US",
+            language="en",
+            source="google_trends",
             raw_volume=1200.0,
-            audience='developers',
-            time_bucket='2026-W37',
-            raw_metadata={'query_type': 'rising'},
+            audience="developers",
+            time_bucket="2026-W37",
+            raw_metadata={"query_type": "rising"},
         ),
     )
-    assert sig1.topic == 'Autonomous AI Agents'
-    assert sig1.topic_key == 'autonomous-ai-agents'
-    assert sig1.region == 'US'
-    assert sig1.language == 'en'
-    assert sig1.source == 'google_trends'
+    assert sig1.topic == "Autonomous AI Agents"
+    assert sig1.topic_key == "autonomous-ai-agents"
+    assert sig1.region == "US"
+    assert sig1.language == "en"
+    assert sig1.source == "google_trends"
     assert sig1.raw_volume == 1200.0
 
     # 2. Batch ingest signals
@@ -64,20 +64,20 @@ async def test_signal_ingestion_and_clustering(session: AsyncSession) -> None:
         TrendSignalBatchIngestRequest(
             signals=[
                 TrendSignalCreateRequest(
-                    topic='Autonomous AI Agents',
-                    region='US',
-                    language='en',
-                    source='social',
+                    topic="Autonomous AI Agents",
+                    region="US",
+                    language="en",
+                    source="social",
                     raw_volume=2400.0,
-                    time_bucket='2026-W38',
+                    time_bucket="2026-W38",
                 ),
                 TrendSignalCreateRequest(
-                    topic='AI Agents Platform',
-                    region='US',
-                    language='en',
-                    source='news',
+                    topic="AI Agents Platform",
+                    region="US",
+                    language="en",
+                    source="news",
                     raw_volume=1800.0,
-                    time_bucket='2026-W38',
+                    time_bucket="2026-W38",
                 ),
             ]
         ),
@@ -85,7 +85,7 @@ async def test_signal_ingestion_and_clustering(session: AsyncSession) -> None:
     assert len(batch_res) == 2
 
     # 3. List signals
-    sig_list = await service.list_signals(org_id, region='US', language='en')
+    sig_list = await service.list_signals(org_id, region="US", language="en")
     assert sig_list.total == 3
 
     # 4. Trigger auto-clustering
@@ -110,44 +110,44 @@ async def test_cluster_crud_and_scoring(session: AsyncSession) -> None:
     cluster = await service.create_cluster(
         org_id,
         TrendClusterCreateRequest(
-            name='Enterprise Vector Search',
-            primary_topic='Enterprise Vector Search',
-            aliases=['Vector Database', 'Vector Indexing'],
-            category='technology',
-            metadata_json={'priority': 'high'},
+            name="Enterprise Vector Search",
+            primary_topic="Enterprise Vector Search",
+            aliases=["Vector Database", "Vector Indexing"],
+            category="technology",
+            metadata_json={"priority": "high"},
         ),
     )
-    assert cluster.name == 'Enterprise Vector Search'
-    assert cluster.cluster_key == 'enterprise-vector-search'
-    assert 'Vector Database' in cluster.aliases
+    assert cluster.name == "Enterprise Vector Search"
+    assert cluster.cluster_key == "enterprise-vector-search"
+    assert "Vector Database" in cluster.aliases
 
     # 2. Ingest signals belonging to this cluster in two consecutive buckets
     await service.ingest_signal(
         org_id,
         TrendSignalCreateRequest(
-            topic='Enterprise Vector Search',
-            region='US',
-            language='en',
-            source='google_trends',
+            topic="Enterprise Vector Search",
+            region="US",
+            language="en",
+            source="google_trends",
             raw_volume=500.0,
-            time_bucket='2026-W37',
+            time_bucket="2026-W37",
         ),
     )
     await service.ingest_signal(
         org_id,
         TrendSignalCreateRequest(
-            topic='Enterprise Vector Search',
-            region='US',
-            language='en',
-            source='google_trends',
+            topic="Enterprise Vector Search",
+            region="US",
+            language="en",
+            source="google_trends",
             raw_volume=1500.0,
-            time_bucket='2026-W38',
+            time_bucket="2026-W38",
         ),
     )
 
     # 3. Compute and save scores for W38
     scores_count = await service.compute_and_save_scores(
-        org_id, time_bucket='2026-W38', region='US', language='en'
+        org_id, time_bucket="2026-W38", region="US", language="en"
     )
     assert scores_count >= 1
 
@@ -157,15 +157,15 @@ async def test_cluster_crud_and_scoring(session: AsyncSession) -> None:
     assert drilldown.current_score is not None
     assert drilldown.current_score.momentum_score >= 50.0
     assert drilldown.current_score.composite_score > 0.0
-    assert 'momentum' in drilldown.weights_breakdown
+    assert "momentum" in drilldown.weights_breakdown
 
     # 5. Query Radar
     radar = await service.get_radar_view(
         org_id,
-        view_type='global',
-        time_bucket='2026-W38',
-        region='US',
-        language='en',
+        view_type="global",
+        time_bucket="2026-W38",
+        region="US",
+        language="en",
     )
     assert radar.total >= 1
     assert any(item.cluster_id == cluster.id for item in radar.items)
@@ -174,11 +174,11 @@ async def test_cluster_crud_and_scoring(session: AsyncSession) -> None:
     updated = await service.update_cluster(
         org_id,
         cluster.id,
-        TrendClusterUpdateRequest(name='Enterprise Vector Search & AI', status='emerging'),
+        TrendClusterUpdateRequest(name="Enterprise Vector Search & AI", status="emerging"),
     )
     assert updated is not None
-    assert updated.name == 'Enterprise Vector Search & AI'
-    assert updated.status == 'emerging'
+    assert updated.name == "Enterprise Vector Search & AI"
+    assert updated.status == "emerging"
 
     # 7. Delete cluster
     del_res = await service.delete_cluster(org_id, cluster.id)
@@ -200,15 +200,15 @@ async def test_trend_watchlist_lifecycle(session: AsyncSession) -> None:
     wl_item = await service.add_to_watchlist(
         org_id,
         TrendWatchlistCreateRequest(
-            topic_name='Next-Gen RAG Architecture',
-            target_region='US',
-            target_language='en',
+            topic_name="Next-Gen RAG Architecture",
+            target_region="US",
+            target_language="en",
             alert_threshold=75.0,
-            notes='High priority trend for Q4 roadmap',
-            tags=['ai', 'architecture'],
+            notes="High priority trend for Q4 roadmap",
+            tags=["ai", "architecture"],
         ),
     )
-    assert wl_item.topic_name == 'Next-Gen RAG Architecture'
+    assert wl_item.topic_name == "Next-Gen RAG Architecture"
     assert wl_item.alert_threshold == 75.0
     assert wl_item.is_active is True
 
@@ -221,11 +221,11 @@ async def test_trend_watchlist_lifecycle(session: AsyncSession) -> None:
     updated_wl = await service.update_watchlist_item(
         org_id,
         wl_item.id,
-        TrendWatchlistUpdateRequest(alert_threshold=80.0, notes='Updated notes'),
+        TrendWatchlistUpdateRequest(alert_threshold=80.0, notes="Updated notes"),
     )
     assert updated_wl is not None
     assert updated_wl.alert_threshold == 80.0
-    assert updated_wl.notes == 'Updated notes'
+    assert updated_wl.notes == "Updated notes"
 
     # 4. Delete watchlist item
     del_wl = await service.delete_watchlist_item(org_id, wl_item.id)
@@ -242,108 +242,108 @@ async def test_trend_watchlist_lifecycle(session: AsyncSession) -> None:
 async def test_trends_api_lifecycle(async_client: AsyncClient) -> None:
     # 1. Register test user and retrieve token
     reg = await async_client.post(
-        '/api/v1/auth/register',
+        "/api/v1/auth/register",
         json={
-            'email': f'trend_user_{uuid4().hex[:6]}@example.com',
-            'password': 'password123',
+            "email": f"trend_user_{uuid4().hex[:6]}@example.com",
+            "password": "password123",
         },
     )
     assert reg.status_code == 201
-    token = reg.json()['tokens']['access_token']
-    auth_headers = {'Authorization': f'Bearer {token}'}
+    token = reg.json()["tokens"]["access_token"]
+    auth_headers = {"Authorization": f"Bearer {token}"}
 
     # 2. POST /api/v1/trends/signals
     res = await async_client.post(
-        '/api/v1/trends/signals',
+        "/api/v1/trends/signals",
         json={
-            'topic': 'Agentic Workflows',
-            'region': 'GLOBAL',
-            'language': 'en',
-            'source': 'industry_feed',
-            'raw_volume': 3500.0,
-            'audience': 'enterprise',
-            'time_bucket': '2026-W38',
+            "topic": "Agentic Workflows",
+            "region": "GLOBAL",
+            "language": "en",
+            "source": "industry_feed",
+            "raw_volume": 3500.0,
+            "audience": "enterprise",
+            "time_bucket": "2026-W38",
         },
         headers=auth_headers,
     )
     assert res.status_code == 201
     sig_data = res.json()
-    assert sig_data['topic'] == 'Agentic Workflows'
+    assert sig_data["topic"] == "Agentic Workflows"
 
     # 3. GET /api/v1/trends/signals
-    res = await async_client.get('/api/v1/trends/signals', headers=auth_headers)
+    res = await async_client.get("/api/v1/trends/signals", headers=auth_headers)
     assert res.status_code == 200
-    assert res.json()['total'] >= 1
+    assert res.json()["total"] >= 1
 
     # 4. POST /api/v1/trends/clusters
     res = await async_client.post(
-        '/api/v1/trends/clusters',
+        "/api/v1/trends/clusters",
         json={
-            'name': 'Agentic Workflows & Tool Use',
-            'primary_topic': 'Agentic Workflows',
-            'aliases': ['AI Agentic Tools'],
-            'category': 'technology',
+            "name": "Agentic Workflows & Tool Use",
+            "primary_topic": "Agentic Workflows",
+            "aliases": ["AI Agentic Tools"],
+            "category": "technology",
         },
         headers=auth_headers,
     )
     assert res.status_code == 201
-    cluster_id = res.json()['id']
+    cluster_id = res.json()["id"]
 
     # 5. POST /api/v1/trends/cluster-and-score
     res = await async_client.post(
-        '/api/v1/trends/cluster-and-score',
-        json={'time_bucket': '2026-W38'},
+        "/api/v1/trends/cluster-and-score",
+        json={"time_bucket": "2026-W38"},
         headers=auth_headers,
     )
     assert res.status_code == 200
-    assert res.json()['status'] == 'completed'
+    assert res.json()["status"] == "completed"
 
     # 6. GET /api/v1/trends/radar
     res = await async_client.get(
-        '/api/v1/trends/radar?view_type=global&time_bucket=2026-W38',
+        "/api/v1/trends/radar?view_type=global&time_bucket=2026-W38",
         headers=auth_headers,
     )
     assert res.status_code == 200
     radar_data = res.json()
-    assert 'items' in radar_data
-    assert 'weights' in radar_data
+    assert "items" in radar_data
+    assert "weights" in radar_data
 
     # 7. GET /api/v1/trends/clusters/{cluster_id}/drilldown
     res = await async_client.get(
-        f'/api/v1/trends/clusters/{cluster_id}/drilldown',
+        f"/api/v1/trends/clusters/{cluster_id}/drilldown",
         headers=auth_headers,
     )
     assert res.status_code == 200
     drilldown_data = res.json()
-    assert drilldown_data['cluster']['id'] == cluster_id
-    assert 'sources_summary' in drilldown_data
+    assert drilldown_data["cluster"]["id"] == cluster_id
+    assert "sources_summary" in drilldown_data
 
     # 8. Watchlist API: POST, GET, PATCH, DELETE
     res = await async_client.post(
-        '/api/v1/trends/watchlist',
+        "/api/v1/trends/watchlist",
         json={
-            'topic_name': 'Agentic Workflows',
-            'cluster_id': cluster_id,
-            'alert_threshold': 65.0,
+            "topic_name": "Agentic Workflows",
+            "cluster_id": cluster_id,
+            "alert_threshold": 65.0,
         },
         headers=auth_headers,
     )
     assert res.status_code == 201
-    wl_id = res.json()['id']
+    wl_id = res.json()["id"]
 
-    res = await async_client.get('/api/v1/trends/watchlist', headers=auth_headers)
+    res = await async_client.get("/api/v1/trends/watchlist", headers=auth_headers)
     assert res.status_code == 200
-    assert res.json()['total'] >= 1
+    assert res.json()["total"] >= 1
 
     res = await async_client.patch(
-        f'/api/v1/trends/watchlist/{wl_id}',
-        json={'alert_threshold': 85.0},
+        f"/api/v1/trends/watchlist/{wl_id}",
+        json={"alert_threshold": 85.0},
         headers=auth_headers,
     )
     assert res.status_code == 200
-    assert res.json()['alert_threshold'] == 85.0
+    assert res.json()["alert_threshold"] == 85.0
 
-    res = await async_client.delete(f'/api/v1/trends/watchlist/{wl_id}', headers=auth_headers)
+    res = await async_client.delete(f"/api/v1/trends/watchlist/{wl_id}", headers=auth_headers)
     assert res.status_code == 204
 
 
@@ -362,23 +362,23 @@ async def test_trend_tenant_isolation(session: AsyncSession) -> None:
     cl_a = await service.create_cluster(
         org_a,
         TrendClusterCreateRequest(
-            name='Org A Topic',
-            primary_topic='Org A Topic',
+            name="Org A Topic",
+            primary_topic="Org A Topic",
         ),
     )
     sig_a = await service.ingest_signal(
         org_a,
         TrendSignalCreateRequest(
-            topic='Org A Topic',
-            region='US',
-            language='en',
-            source='feed_a',
+            topic="Org A Topic",
+            region="US",
+            language="en",
+            source="feed_a",
             raw_volume=100.0,
         ),
     )
     wl_a = await service.add_to_watchlist(
         org_a,
-        TrendWatchlistCreateRequest(topic_name='Org A Topic'),
+        TrendWatchlistCreateRequest(topic_name="Org A Topic"),
     )
 
     # 2. Org B should not see Org A's data
@@ -410,12 +410,12 @@ async def test_trend_worker_jobs(session: AsyncSession) -> None:
     await service.ingest_signal(
         org_id,
         TrendSignalCreateRequest(
-            topic='LLM Reasoning Models',
-            region='GLOBAL',
-            language='en',
-            source='benchmarks',
+            topic="LLM Reasoning Models",
+            region="GLOBAL",
+            language="en",
+            source="benchmarks",
             raw_volume=5000.0,
-            time_bucket='2026-W38',
+            time_bucket="2026-W38",
         ),
     )
 
@@ -426,14 +426,14 @@ async def test_trend_worker_jobs(session: AsyncSession) -> None:
 
     worker = JobWorker(session_factory=lambda: session)
     mock_job = MagicMock(spec=JobModel)
-    mock_job.type = 'trend.cluster_and_score'
+    mock_job.type = "trend.cluster_and_score"
     mock_job.organization_id = org_id
-    mock_job.payload = {'time_bucket': '2026-W38'}
+    mock_job.payload = {"time_bucket": "2026-W38"}
 
     result = await worker._execute(session, mock_job, None)
-    assert result['time_bucket'] == '2026-W38'
-    assert result['clusters_processed'] >= 1
-    assert result['scores_calculated'] >= 1
+    assert result["time_bucket"] == "2026-W38"
+    assert result["clusters_processed"] >= 1
+    assert result["scores_calculated"] >= 1
 
 
 # ============================================================================
@@ -450,27 +450,27 @@ async def test_trend_soundness_rules_and_explainability(session: AsyncSession) -
     await service.ingest_signal(
         org_id,
         TrendSignalCreateRequest(
-            topic='Quantum Computing Chips',
-            region='EU',
-            language='en',
-            source='tech_forum',
+            topic="Quantum Computing Chips",
+            region="EU",
+            language="en",
+            source="tech_forum",
             raw_volume=50.0,
-            time_bucket='2026-W38',
+            time_bucket="2026-W38",
         ),
     )
 
     await service.compute_and_save_scores(
-        org_id, time_bucket='2026-W38', region='EU', language='en'
+        org_id, time_bucket="2026-W38", region="EU", language="en"
     )
 
     clusters, _ = await service.repo.list_clusters(org_id)
-    quantum_cluster = [c for c in clusters if c.cluster_key == 'quantum-computing-chips'][0]
+    quantum_cluster = [c for c in clusters if c.cluster_key == "quantum-computing-chips"][0]
 
     drilldown = await service.get_cluster_drilldown(org_id, quantum_cluster.id)
     assert drilldown is not None
-    assert 'low_signal_sample_size' in drilldown.soundness_flags
-    assert 'single_source_observation' in drilldown.soundness_flags
-    assert drilldown.sources_summary == {'tech_forum': 1}
+    assert "low_signal_sample_size" in drilldown.soundness_flags
+    assert "single_source_observation" in drilldown.soundness_flags
+    assert drilldown.sources_summary == {"tech_forum": 1}
     assert drilldown.current_score is not None
     assert drilldown.current_score.confidence <= 0.60
 
@@ -479,25 +479,25 @@ async def test_trend_soundness_rules_and_explainability(session: AsyncSession) -
 async def test_trend_api_negative_and_validation_errors(async_client: AsyncClient) -> None:
     # 1. Register test user
     reg = await async_client.post(
-        '/api/v1/auth/register',
+        "/api/v1/auth/register",
         json={
-            'email': f'trend_neg_{uuid4().hex[:6]}@example.com',
-            'password': 'password123',
+            "email": f"trend_neg_{uuid4().hex[:6]}@example.com",
+            "password": "password123",
         },
     )
     assert reg.status_code == 201
-    token = reg.json()['tokens']['access_token']
-    auth_headers = {'Authorization': f'Bearer {token}'}
+    token = reg.json()["tokens"]["access_token"]
+    auth_headers = {"Authorization": f"Bearer {token}"}
 
     # 2. Ingest signal with invalid negative volume (should fail validation 422)
     res = await async_client.post(
-        '/api/v1/trends/signals',
+        "/api/v1/trends/signals",
         json={
-            'topic': 'Negative Volume Topic',
-            'region': 'US',
-            'language': 'en',
-            'source': 'test',
-            'raw_volume': -10.0,
+            "topic": "Negative Volume Topic",
+            "region": "US",
+            "language": "en",
+            "source": "test",
+            "raw_volume": -10.0,
         },
         headers=auth_headers,
     )
@@ -505,29 +505,29 @@ async def test_trend_api_negative_and_validation_errors(async_client: AsyncClien
 
     # 3. Get non-existent cluster (404)
     res = await async_client.get(
-        f'/api/v1/trends/clusters/{uuid4()}',
+        f"/api/v1/trends/clusters/{uuid4()}",
         headers=auth_headers,
     )
     assert res.status_code == 404
 
     # 4. Update non-existent cluster (404)
     res = await async_client.patch(
-        f'/api/v1/trends/clusters/{uuid4()}',
-        json={'name': 'Non Existent'},
+        f"/api/v1/trends/clusters/{uuid4()}",
+        json={"name": "Non Existent"},
         headers=auth_headers,
     )
     assert res.status_code == 404
 
     # 5. Delete non-existent cluster (404)
     res = await async_client.delete(
-        f'/api/v1/trends/clusters/{uuid4()}',
+        f"/api/v1/trends/clusters/{uuid4()}",
         headers=auth_headers,
     )
     assert res.status_code == 404
 
     # 6. Delete non-existent watchlist (404)
     res = await async_client.delete(
-        f'/api/v1/trends/watchlist/{uuid4()}',
+        f"/api/v1/trends/watchlist/{uuid4()}",
         headers=auth_headers,
     )
     assert res.status_code == 404

@@ -119,9 +119,7 @@ describe('AuthForm', () => {
   });
 
   it('displays API error message on failure', async () => {
-    mockApiClient.login.mockRejectedValueOnce(
-      new ApiError('Invalid email or password', 401)
-    );
+    mockApiClient.login.mockRejectedValueOnce(new ApiError('Invalid email or password', 401));
 
     render(<AuthForm onSuccess={onSuccess} />);
 

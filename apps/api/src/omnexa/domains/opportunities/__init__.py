@@ -2,4 +2,4 @@
 
 from omnexa.domains.opportunities.service import OpportunityService
 
-__all__ = ['OpportunityService']
+__all__ = ["OpportunityService"]

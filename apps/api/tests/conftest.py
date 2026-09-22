@@ -16,46 +16,46 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 MIGRATIONS_DIR = str(
-    Path(__file__).resolve().parent.parent / 'migrations'
-    if (Path(__file__).resolve().parent.parent / 'migrations').exists()
-    else Path(os.getcwd()) / 'migrations'
+    Path(__file__).resolve().parent.parent / "migrations"
+    if (Path(__file__).resolve().parent.parent / "migrations").exists()
+    else Path(os.getcwd()) / "migrations"
 )
 
 # Local-only fallback used when neither TEST_DATABASE_URL nor DATABASE_URL is set.
 # Host-based pytest can use this when a test Postgres is published (dev compose).
 # Container-based pytest should set TEST_DATABASE_URL to postgres:5432.
 # Production compose must not publish Postgres to the host.
-_LOCAL_TEST_DATABASE_URL = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
+_LOCAL_TEST_DATABASE_URL = "postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa"
 
 
 def _resolve_test_database_url() -> str:
     """Prefer TEST_DATABASE_URL, then DATABASE_URL, then the local fallback."""
-    explicit = os.environ.get('TEST_DATABASE_URL')
+    explicit = os.environ.get("TEST_DATABASE_URL")
     if explicit:
         return explicit
-    inherited = os.environ.get('DATABASE_URL')
+    inherited = os.environ.get("DATABASE_URL")
     if inherited:
         return inherited
     return _LOCAL_TEST_DATABASE_URL
 
 
-if 'AUTH_ACCESS_TOKEN_SECRET' not in os.environ:
-    os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'dev-only-not-real'
-if 'INTEGRATION_ENCRYPTION_KEY' not in os.environ:
-    os.environ['INTEGRATION_ENCRYPTION_KEY'] = '012345678901234567890123456789012345678901'
+if "AUTH_ACCESS_TOKEN_SECRET" not in os.environ:
+    os.environ["AUTH_ACCESS_TOKEN_SECRET"] = "dev-only-not-real"
+if "INTEGRATION_ENCRYPTION_KEY" not in os.environ:
+    os.environ["INTEGRATION_ENCRYPTION_KEY"] = "012345678901234567890123456789012345678901"
 
 TEST_DATABASE_URL = _resolve_test_database_url()
-os.environ['TEST_DATABASE_URL'] = TEST_DATABASE_URL
-os.environ['DATABASE_URL'] = TEST_DATABASE_URL
+os.environ["TEST_DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 from omnexa.db.session import get_session  # noqa: E402
 from omnexa.main import app  # noqa: E402
 from omnexa.middleware.rate_limit import RateLimitMiddleware  # noqa: E402
 
-if sys.platform == 'win32':
+if sys.platform == "win32":
     import asyncio
 
-    policy_cls = getattr(asyncio, 'WindowsSelectorEventLoopPolicy', None)
+    policy_cls = getattr(asyncio, "WindowsSelectorEventLoopPolicy", None)
     if policy_cls is not None:
         asyncio.set_event_loop_policy(policy_cls())
 
@@ -64,71 +64,71 @@ def _reset_database() -> None:
     """Drop all tables using a synchronous engine."""
     sync_engine = sa.create_engine(TEST_DATABASE_URL)
     with sync_engine.connect() as conn:
-        conn.execute(text('DROP TABLE IF EXISTS models CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS providers CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS messages CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS conversations CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS projects CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS refresh_tokens CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS organization_memberships CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS organizations CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS users CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS jobs CASCADE'))
+        conn.execute(text("DROP TABLE IF EXISTS models CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS providers CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS messages CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS conversations CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS projects CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS refresh_tokens CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS organization_memberships CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS organizations CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS users CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS jobs CASCADE"))
         for table in (
-            'integration_webhook_events',
-            'integration_audit_records',
-            'integration_action_idempotency',
-            'integration_action_approvals',
-            'integration_oauth_states',
-            'integration_connections',
-            'integration_definitions',
+            "integration_webhook_events",
+            "integration_audit_records",
+            "integration_action_idempotency",
+            "integration_action_approvals",
+            "integration_oauth_states",
+            "integration_connections",
+            "integration_definitions",
         ):
-            conn.execute(text(f'DROP TABLE IF EXISTS {table} CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS tools CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS tool_executions CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS agent_definitions CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS agent_runs CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS agent_steps CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS sandbox_sessions CASCADE'))
+            conn.execute(text(f"DROP TABLE IF EXISTS {table} CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS tools CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS tool_executions CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS agent_definitions CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS agent_runs CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS agent_steps CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS sandbox_sessions CASCADE"))
         for table in (
-            'content_approvals',
-            'content_citations',
-            'content_drafts',
-            'content_briefs',
-            'opportunity_outcomes',
-            'opportunity_decisions',
-            'daily_briefs',
-            'opportunity_evidences',
-            'opportunities',
-            'trend_watchlists',
-            'trend_scores',
-            'trend_signals',
-            'trend_clusters',
-            'market_signals',
-            'competitor_keyword_rankings',
-            'markets',
-            'competitors',
-            'seo_url_inspections',
-            'seo_metric_observations',
-            'seo_site_connections',
-            'seo_issues',
-            'seo_links',
-            'seo_pages',
-            'seo_crawls',
-            'workflow_approvals',
-            'workflow_step_runs',
-            'workflow_runs',
-            'workflow_definitions',
-            'routing_audit_records',
-            'routing_rules',
-            'model_routing_policies',
-            'platform_usage_records',
-            'system_settings',
-            'admin_audit_logs',
-            'feature_flags',
+            "content_approvals",
+            "content_citations",
+            "content_drafts",
+            "content_briefs",
+            "opportunity_outcomes",
+            "opportunity_decisions",
+            "daily_briefs",
+            "opportunity_evidences",
+            "opportunities",
+            "trend_watchlists",
+            "trend_scores",
+            "trend_signals",
+            "trend_clusters",
+            "market_signals",
+            "competitor_keyword_rankings",
+            "markets",
+            "competitors",
+            "seo_url_inspections",
+            "seo_metric_observations",
+            "seo_site_connections",
+            "seo_issues",
+            "seo_links",
+            "seo_pages",
+            "seo_crawls",
+            "workflow_approvals",
+            "workflow_step_runs",
+            "workflow_runs",
+            "workflow_definitions",
+            "routing_audit_records",
+            "routing_rules",
+            "model_routing_policies",
+            "platform_usage_records",
+            "system_settings",
+            "admin_audit_logs",
+            "feature_flags",
         ):
-            conn.execute(text(f'DROP TABLE IF EXISTS {table} CASCADE'))
-        conn.execute(text('DROP TABLE IF EXISTS alembic_version CASCADE'))
+            conn.execute(text(f"DROP TABLE IF EXISTS {table} CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS alembic_version CASCADE"))
         conn.commit()
     sync_engine.dispose()
 
@@ -136,15 +136,15 @@ def _reset_database() -> None:
 def _alembic_upgrade() -> None:
     """Run Alembic migrations to head."""
     alembic_cfg = Config()
-    alembic_cfg.set_main_option('script_location', MIGRATIONS_DIR)
-    command.upgrade(alembic_cfg, 'head')
+    alembic_cfg.set_main_option("script_location", MIGRATIONS_DIR)
+    command.upgrade(alembic_cfg, "head")
 
 
 def _alembic_head() -> str | None:
     """Return the current head revision id declared by the migration chain."""
     try:
         alembic_cfg = Config()
-        alembic_cfg.set_main_option('script_location', MIGRATIONS_DIR)
+        alembic_cfg.set_main_option("script_location", MIGRATIONS_DIR)
         return ScriptDirectory.from_config(alembic_cfg).get_current_head()
     except Exception:
         return None
@@ -155,7 +155,7 @@ def _alembic_version() -> str | None:
     try:
         sync_engine = sa.create_engine(TEST_DATABASE_URL)
         with sync_engine.connect() as conn:
-            result = conn.execute(text('SELECT version_num FROM alembic_version'))
+            result = conn.execute(text("SELECT version_num FROM alembic_version"))
             return result.scalar()
     except Exception:
         return None
@@ -168,7 +168,7 @@ def _tables_exist() -> bool:
         with sync_engine.connect() as conn:
             result = conn.execute(
                 text(
-                    'SELECT count(*) FROM information_schema.tables '
+                    "SELECT count(*) FROM information_schema.tables "
                     "WHERE table_schema = 'public' AND table_name IN ('users', 'organizations', 'tools')"
                 )
             )
@@ -191,7 +191,7 @@ def _ensure_schema() -> None:
     _alembic_upgrade()
 
 
-@pytest_asyncio.fixture(scope='session')
+@pytest_asyncio.fixture(scope="session")
 async def engine():
     """Create a shared engine for the test session."""
     _ensure_schema()
@@ -200,7 +200,7 @@ async def engine():
     await _engine.dispose()
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope="session")
 def test_session_factory(engine):
     """Create a session factory for the test session."""
     return async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
@@ -221,7 +221,7 @@ def _reset_rate_limit() -> None:
         if isinstance(stack, RateLimitMiddleware):
             stack.reset()
             return
-        stack = getattr(stack, 'app', None)
+        stack = getattr(stack, "app", None)
 
 
 @pytest_asyncio.fixture()
@@ -234,7 +234,7 @@ async def async_client(session) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides[get_session] = _get_session_override
     _reset_rate_limit()
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
 
     app.dependency_overrides.clear()

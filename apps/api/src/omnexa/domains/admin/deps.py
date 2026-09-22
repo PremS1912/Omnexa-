@@ -21,10 +21,10 @@ def get_admin_service(
 
 async def get_organization_id(
     request: Request,
-    x_organization_id: Annotated[UUID | None, Header(alias='X-Organization-Id')] = None,
+    x_organization_id: Annotated[UUID | None, Header(alias="X-Organization-Id")] = None,
 ) -> UUID:
     """Extract and validate organization ID from state or header."""
-    org_id = getattr(request.state, 'organization_id', None)
+    org_id = getattr(request.state, "organization_id", None)
     if org_id is not None:
         if isinstance(org_id, str):
             return UUID(org_id)
@@ -33,7 +33,7 @@ async def get_organization_id(
         return x_organization_id
     raise HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
-        detail='Organization ID is required',
+        detail="Organization ID is required",
     )
 
 
@@ -43,7 +43,7 @@ async def require_admin_role(
     membership: Annotated[dict[str, Any], Depends(get_current_membership)],
 ) -> dict[str, Any]:
     """Require owner or admin role within the current organization context."""
-    role = membership.get('role')
-    if role not in ('owner', 'admin'):
+    role = membership.get("role")
+    if role not in ("owner", "admin"):
         raise InsufficientPermission()
     return membership

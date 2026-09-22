@@ -15,7 +15,7 @@ def _utcnow() -> datetime:
 
 
 class Project(Base):
-    __tablename__ = 'projects'
+    __tablename__ = "projects"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
@@ -24,18 +24,18 @@ class Project(Base):
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    conversations: Mapped[list['Conversation']] = relationship(
-        back_populates='project', cascade='all, delete-orphan'
+    conversations: Mapped[list["Conversation"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan"
     )
 
 
 class Conversation(Base):
-    __tablename__ = 'conversations'
+    __tablename__ = "conversations"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     project_id = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('projects.id', ondelete='SET NULL'),
+        ForeignKey("projects.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -44,19 +44,19 @@ class Conversation(Base):
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    project: Mapped['Project | None'] = relationship(back_populates='conversations')
-    messages: Mapped[list['Message']] = relationship(
-        back_populates='conversation', cascade='all, delete-orphan'
+    project: Mapped["Project | None"] = relationship(back_populates="conversations")
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="conversation", cascade="all, delete-orphan"
     )
 
 
 class Message(Base):
-    __tablename__ = 'messages'
+    __tablename__ = "messages"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     conversation_id = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('conversations.id', ondelete='CASCADE'),
+        ForeignKey("conversations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -72,4 +72,4 @@ class Message(Base):
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    conversation: Mapped['Conversation'] = relationship(back_populates='messages')
+    conversation: Mapped["Conversation"] = relationship(back_populates="messages")

@@ -15,7 +15,7 @@ def _utcnow() -> datetime:
 
 
 class Provider(Base):
-    __tablename__ = 'providers'
+    __tablename__ = "providers"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     name = mapped_column(String(100), nullable=False, unique=True)
@@ -26,18 +26,18 @@ class Provider(Base):
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    models: Mapped[list['Model']] = relationship(
-        back_populates='provider', cascade='all, delete-orphan'
+    models: Mapped[list["Model"]] = relationship(
+        back_populates="provider", cascade="all, delete-orphan"
     )
 
 
 class Model(Base):
-    __tablename__ = 'models'
+    __tablename__ = "models"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     provider_id = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('providers.id', ondelete='CASCADE'),
+        ForeignKey("providers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -58,4 +58,4 @@ class Model(Base):
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    provider: Mapped['Provider'] = relationship(back_populates='models')
+    provider: Mapped["Provider"] = relationship(back_populates="models")

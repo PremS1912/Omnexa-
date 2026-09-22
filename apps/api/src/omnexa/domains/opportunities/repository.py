@@ -87,9 +87,9 @@ class OpportunityRepository:
         composite_score: float = 0.0,
         score_breakdown: dict[str, Any] | None = None,
         soundness_flags: list[str] | None = None,
-        scoring_version: str = 'v1.0.0',
+        scoring_version: str = "v1.0.0",
         expires_at: datetime | None = None,
-        status: str = 'candidate',
+        status: str = "candidate",
     ) -> OpportunityModel:
         opp = OpportunityModel(
             organization_id=organization_id,
@@ -122,7 +122,7 @@ class OpportunityRepository:
             OpportunityModel.id == opportunity_id,
         )
         res = await self.session.execute(stmt)
-        count = getattr(res, 'rowcount', 0)
+        count = getattr(res, "rowcount", 0)
         return bool(count and count > 0)
 
     async def list_opportunities(
@@ -316,7 +316,7 @@ class OpportunityRepository:
             select(OpportunityModel)
             .where(
                 OpportunityModel.organization_id == organization_id,
-                OpportunityModel.status.in_(['candidate', 'briefed']),
+                OpportunityModel.status.in_(["candidate", "briefed"]),
             )
             .options(
                 selectinload(OpportunityModel.evidences),

@@ -13,16 +13,16 @@ class EvidenceItemCreate(BaseModel):
     """Payload to create or link an evidence item."""
 
     source_domain: str = Field(
-        ..., description='seo, competitor, market, trends, integrations, manual'
+        ..., description="seo, competitor, market, trends, integrations, manual"
     )
-    source_id: str | None = Field(default=None, description='ID or identifier of the source record')
+    source_id: str | None = Field(default=None, description="ID or identifier of the source record")
     finding_type: str = Field(
         ...,
-        description='e.g. critical_seo_issue, missing_keyword_gap, trend_momentum_surge',
+        description="e.g. critical_seo_issue, missing_keyword_gap, trend_momentum_surge",
     )
-    time_bucket: str | None = Field(default=None, description='ISO date or monthly bucket')
-    metrics: dict[str, Any] = Field(default_factory=dict, description='Extracted metric key-values')
-    observed_at: datetime | None = Field(default=None, description='When the finding was detected')
+    time_bucket: str | None = Field(default=None, description="ISO date or monthly bucket")
+    metrics: dict[str, Any] = Field(default_factory=dict, description="Extracted metric key-values")
+    observed_at: datetime | None = Field(default=None, description="When the finding was detected")
 
 
 class EvidenceItemResponse(BaseModel):
@@ -61,9 +61,9 @@ class ScoreBreakdown(BaseModel):
 class OpportunityDecisionCreate(BaseModel):
     """Request payload to record an approval, dismissal, or deferral."""
 
-    decision: str = Field(..., description='approve, dismiss, defer')
-    reason: str | None = Field(default=None, description='Explanation for the decision')
-    metadata: dict[str, Any] = Field(default_factory=dict, description='Additional context')
+    decision: str = Field(..., description="approve, dismiss, defer")
+    reason: str | None = Field(default=None, description="Explanation for the decision")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional context")
 
 
 class OpportunityDecisionResponse(BaseModel):
@@ -85,12 +85,12 @@ class OpportunityDecisionResponse(BaseModel):
 class OpportunityOutcomeCreate(BaseModel):
     """Request payload to record post-execution measured results."""
 
-    target_metric: str = Field(..., description='Metric being measured, e.g. organic_traffic_delta')
-    baseline_value: float = Field(default=0.0, description='Baseline value before execution')
-    measured_value: float = Field(default=0.0, description='Measured value after window')
-    measurement_window_days: int = Field(default=30, description='Days elapsed during measurement')
-    notes: str | None = Field(default=None, description='Observations on outcome')
-    metadata: dict[str, Any] = Field(default_factory=dict, description='Additional outcome metrics')
+    target_metric: str = Field(..., description="Metric being measured, e.g. organic_traffic_delta")
+    baseline_value: float = Field(default=0.0, description="Baseline value before execution")
+    measured_value: float = Field(default=0.0, description="Measured value after window")
+    measurement_window_days: int = Field(default=30, description="Days elapsed during measurement")
+    notes: str | None = Field(default=None, description="Observations on outcome")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional outcome metrics")
 
 
 class OpportunityOutcomeResponse(BaseModel):
@@ -117,15 +117,15 @@ class OpportunityCreate(BaseModel):
 
     kind: str = Field(
         ...,
-        description='content, seo, product, competitor, market, trend, backlink, technical, social',
+        description="content, seo, product, competitor, market, trend, backlink, technical, social",
     )
-    title: str = Field(..., description='Imperative title describing the action')
-    rationale: str = Field(..., description='Plain language rationale')
+    title: str = Field(..., description="Imperative title describing the action")
+    rationale: str = Field(..., description="Plain language rationale")
     dedupe_key: str | None = Field(
-        default=None, description='Deduplication key; auto-generated if omitted'
+        default=None, description="Deduplication key; auto-generated if omitted"
     )
     affected_entities: list[Any] = Field(
-        default_factory=list, description='Affected URLs, keywords, topics'
+        default_factory=list, description="Affected URLs, keywords, topics"
     )
     effort_score: float = Field(default=50.0, ge=0.0, le=100.0)
     impact_score: float = Field(default=50.0, ge=0.0, le=100.0)
@@ -136,7 +136,7 @@ class OpportunityCreate(BaseModel):
     confidence_score: float = Field(default=0.5, ge=0.0, le=1.0)
     evidence: list[EvidenceItemCreate] = Field(
         default_factory=list,
-        description='Evidence backing this opportunity. Rule: must have at least 1 evidence item.',
+        description="Evidence backing this opportunity. Rule: must have at least 1 evidence item.",
     )
     expires_at: datetime | None = Field(default=None)
 
@@ -194,9 +194,9 @@ class OpportunityGenerateRequest(BaseModel):
     """Request payload to trigger cross-domain finding harvesting and scoring."""
 
     lookback_days: int = Field(default=30, ge=1, le=365)
-    kinds: list[str] | None = Field(default=None, description='Filter to specific kinds if desired')
+    kinds: list[str] | None = Field(default=None, description="Filter to specific kinds if desired")
     min_confidence: float = Field(default=0.0, ge=0.0, le=1.0)
-    scoring_version: str = Field(default='v1.0.0')
+    scoring_version: str = Field(default="v1.0.0")
 
 
 class OpportunityGenerateResponse(BaseModel):

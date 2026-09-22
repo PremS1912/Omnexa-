@@ -16,14 +16,14 @@ from omnexa.domains.admin.models import (
 from omnexa.domains.admin.service import AdminService
 
 __all__ = [
-    'AdminError',
-    'FeatureFlagAlreadyExists',
-    'FeatureFlagNotFound',
-    'SystemSettingNotFound',
-    'InsufficientAdminPrivilege',
-    'FeatureFlagModel',
-    'AdminAuditLogModel',
-    'SystemSettingModel',
-    'PlatformUsageRecordModel',
-    'AdminService',
+    "AdminError",
+    "FeatureFlagAlreadyExists",
+    "FeatureFlagNotFound",
+    "SystemSettingNotFound",
+    "InsufficientAdminPrivilege",
+    "FeatureFlagModel",
+    "AdminAuditLogModel",
+    "SystemSettingModel",
+    "PlatformUsageRecordModel",
+    "AdminService",
 ]

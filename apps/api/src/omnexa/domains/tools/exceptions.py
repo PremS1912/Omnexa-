@@ -6,108 +6,108 @@ from omnexa.core.exceptions import DomainError
 
 
 class ToolError(DomainError):
-    code = 'tool.error'
-    message = 'A tool error occurred.'
+    code = "tool.error"
+    message = "A tool error occurred."
 
     def __init__(self, **context: Any) -> None:
         super().__init__(**context)
 
 
 class ToolNotFound(ToolError):
-    code = 'tool.not_found'
-    message = 'Tool not found.'
+    code = "tool.not_found"
+    message = "Tool not found."
 
 
 class ToolNotRegistered(ToolError):
-    code = 'tool.not_registered'
-    message = 'Tool is not registered.'
+    code = "tool.not_registered"
+    message = "Tool is not registered."
 
 
 class ToolDisabled(ToolError):
-    code = 'tool.disabled'
-    message = 'Tool is disabled.'
+    code = "tool.disabled"
+    message = "Tool is disabled."
 
 
 class ToolNotEnabled(ToolError):
-    code = 'tool.not_enabled'
-    message = 'Tool is not enabled.'
+    code = "tool.not_enabled"
+    message = "Tool is not enabled."
 
 
 class ToolValidationFailed(ToolError):
-    code = 'tool.validation_failed'
-    message = 'Tool input validation failed.'
+    code = "tool.validation_failed"
+    message = "Tool input validation failed."
 
 
 class ToolApprovalRequired(ToolError):
-    code = 'tool.approval_required'
-    message = 'Approval required for this tool.'
+    code = "tool.approval_required"
+    message = "Approval required for this tool."
 
 
 class ToolApprovalDenied(ToolError):
-    code = 'tool.approval_denied'
-    message = 'Tool approval denied.'
+    code = "tool.approval_denied"
+    message = "Tool approval denied."
 
 
 class ToolAlreadyExists(ToolError):
-    code = 'tool.duplicate'
-    message = 'Tool name already exists.'
+    code = "tool.duplicate"
+    message = "Tool name already exists."
 
 
 class ToolExecutionTimeout(ToolError):
-    code = 'tool.timeout'
-    message = 'Tool execution timed out.'
+    code = "tool.timeout"
+    message = "Tool execution timed out."
 
 
 class ToolExecutionCancelled(ToolError):
-    code = 'tool.cancelled'
-    message = 'Tool execution cancelled.'
+    code = "tool.cancelled"
+    message = "Tool execution cancelled."
 
 
 class AgentError(DomainError):
-    code = 'agent.error'
-    message = 'An agent error occurred.'
+    code = "agent.error"
+    message = "An agent error occurred."
 
 
 class AgentNotFound(AgentError):
-    code = 'agent.not_found'
-    message = 'Agent definition not found.'
+    code = "agent.not_found"
+    message = "Agent definition not found."
 
 
 class AgentRunNotFound(AgentError):
-    code = 'agent.run_not_found'
-    message = 'Agent run not found.'
+    code = "agent.run_not_found"
+    message = "Agent run not found."
 
 
 class BudgetExhausted(AgentError):
-    code = 'agent.budget_exhausted'
-    message = 'Agent budget exhausted.'
+    code = "agent.budget_exhausted"
+    message = "Agent budget exhausted."
 
 
 class AgentStepFailed(AgentError):
-    code = 'agent.step_failed'
-    message = 'Agent step failed.'
+    code = "agent.step_failed"
+    message = "Agent step failed."
 
 
 class SandboxError(DomainError):
-    code = 'sandbox.error'
-    message = 'A sandbox error occurred.'
+    code = "sandbox.error"
+    message = "A sandbox error occurred."
 
 
 class SandboxTimeout(SandboxError):
-    code = 'sandbox.timeout'
-    message = 'Sandbox execution timed out.'
+    code = "sandbox.timeout"
+    message = "Sandbox execution timed out."
 
 
 class SandboxCancelled(SandboxError):
-    code = 'sandbox.cancelled'
-    message = 'Sandbox execution cancelled.'
+    code = "sandbox.cancelled"
+    message = "Sandbox execution cancelled."
 
 
 class SandboxEscape(SandboxError):
-    code = 'sandbox.escape'
-    message = 'Sandbox isolation violation.'
+    code = "sandbox.escape"
+    message = "Sandbox isolation violation."
 
 
 class SandboxNotRunning(SandboxError):
-    code = 'sandbox.not_running'
-    message = 'Sandbox session is not running.'
+    code = "sandbox.not_running"
+    message = "Sandbox session is not running."

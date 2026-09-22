@@ -19,7 +19,7 @@ class LinkRecord:
     anchor_text: str
     is_internal: bool
     is_nofollow: bool = False
-    link_type: str = 'hyperlink'
+    link_type: str = "hyperlink"
 
 
 @dataclass
@@ -43,9 +43,9 @@ class PageRecord:
     final_url: str
     status_code: int
     depth: int = 0
-    discovery_source: str = 'seed'
+    discovery_source: str = "seed"
     is_indexable: bool = True
-    indexability_reason: str = 'indexable'
+    indexability_reason: str = "indexable"
     canonical_url: str | None = None
     canonical_resolved: bool = True
     title: str | None = None
@@ -58,7 +58,7 @@ class PageRecord:
     language: str | None = None
     word_count: int = 0
     content_hash: str | None = None
-    text_preview: str = ''
+    text_preview: str = ""
     response_time_ms: int = 0
     content_type: str | None = None
     content_length: int = 0
@@ -89,7 +89,7 @@ class SEOHtmlParser(HTMLParser):
     def __init__(self, base_url: str, target_domain: str) -> None:
         super().__init__()
         self.base_url = base_url
-        self.target_domain = target_domain.lower().lstrip('.')
+        self.target_domain = target_domain.lower().lstrip(".")
         self.title_parts: list[str] = []
         self.in_title = False
         self.in_script = False
@@ -99,7 +99,7 @@ class SEOHtmlParser(HTMLParser):
         self.current_heading_parts: list[str] = []
         self.in_anchor = False
         self.current_anchor_href: str | None = None
-        self.current_anchor_rel: str = ''
+        self.current_anchor_rel: str = ""
         self.current_anchor_parts: list[str] = []
         self.in_jsonld = False
         self.jsonld_parts: list[str] = []
@@ -121,59 +121,59 @@ class SEOHtmlParser(HTMLParser):
         self.text_tokens: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attr_dict = {k.lower(): (v or '').strip() for k, v in attrs}
+        attr_dict = {k.lower(): (v or "").strip() for k, v in attrs}
         tag_lower = tag.lower()
 
-        if tag_lower == 'html':
-            if 'lang' in attr_dict:
-                self.language = attr_dict['lang']
-        elif tag_lower == 'title':
+        if tag_lower == "html":
+            if "lang" in attr_dict:
+                self.language = attr_dict["lang"]
+        elif tag_lower == "title":
             self.in_title = True
-        elif tag_lower == 'script':
+        elif tag_lower == "script":
             self.in_script = True
-            if attr_dict.get('type', '').lower() == 'application/ld+json':
+            if attr_dict.get("type", "").lower() == "application/ld+json":
                 self.in_jsonld = True
-        elif tag_lower == 'style':
+        elif tag_lower == "style":
             self.in_style = True
-        elif tag_lower == 'meta':
-            name = attr_dict.get('name', '').lower()
-            prop = attr_dict.get('property', '').lower()
-            content = attr_dict.get('content', '')
-            if name == 'description':
+        elif tag_lower == "meta":
+            name = attr_dict.get("name", "").lower()
+            prop = attr_dict.get("property", "").lower()
+            content = attr_dict.get("content", "")
+            if name == "description":
                 self.meta_description = content
-            elif name == 'keywords':
+            elif name == "keywords":
                 self.meta_keywords = content
-            elif name == 'robots':
+            elif name == "robots":
                 self.meta_robots = content
-            elif prop.startswith('og:'):
+            elif prop.startswith("og:"):
                 self.open_graph[prop] = content
-            elif name.startswith('twitter:'):
+            elif name.startswith("twitter:"):
                 self.twitter_cards[name] = content
-        elif tag_lower == 'link':
-            rel = attr_dict.get('rel', '').lower()
-            href = attr_dict.get('href', '')
-            if 'canonical' in rel and href:
+        elif tag_lower == "link":
+            rel = attr_dict.get("rel", "").lower()
+            href = attr_dict.get("href", "")
+            if "canonical" in rel and href:
                 self.canonical_url = urljoin(self.base_url, href)
-            elif 'alternate' in rel and 'hreflang' in attr_dict and href:
+            elif "alternate" in rel and "hreflang" in attr_dict and href:
                 self.hreflang_tags.append(
                     {
-                        'lang': attr_dict['hreflang'].lower(),
-                        'href': urljoin(self.base_url, href),
+                        "lang": attr_dict["hreflang"].lower(),
+                        "href": urljoin(self.base_url, href),
                     }
                 )
-        elif re.match(r'^h[1-6]$', tag_lower):
+        elif re.match(r"^h[1-6]$", tag_lower):
             self.in_heading = True
             self.current_heading_level = int(tag_lower[1])
             self.current_heading_parts = []
-        elif tag_lower == 'a':
+        elif tag_lower == "a":
             self.in_anchor = True
-            self.current_anchor_href = attr_dict.get('href')
-            self.current_anchor_rel = attr_dict.get('rel', '').lower()
+            self.current_anchor_href = attr_dict.get("href")
+            self.current_anchor_rel = attr_dict.get("rel", "").lower()
             self.current_anchor_parts = []
-        elif tag_lower == 'img':
-            src = attr_dict.get('src') or attr_dict.get('data-src') or ''
-            alt = attr_dict.get('alt', '')
-            has_alt = 'alt' in attr_dict
+        elif tag_lower == "img":
+            src = attr_dict.get("src") or attr_dict.get("data-src") or ""
+            alt = attr_dict.get("alt", "")
+            has_alt = "alt" in attr_dict
             if src:
                 resolved_src = urljoin(self.base_url, src)
                 self.images.append(
@@ -181,45 +181,45 @@ class SEOHtmlParser(HTMLParser):
                         src=resolved_src,
                         alt=alt,
                         has_alt=has_alt,
-                        width=attr_dict.get('width'),
-                        height=attr_dict.get('height'),
+                        width=attr_dict.get("width"),
+                        height=attr_dict.get("height"),
                     )
                 )
 
     def handle_endtag(self, tag: str) -> None:
         tag_lower = tag.lower()
-        if tag_lower == 'title':
+        if tag_lower == "title":
             self.in_title = False
-            self.title = ' '.join(''.join(self.title_parts).split())
-        elif tag_lower == 'script':
+            self.title = " ".join("".join(self.title_parts).split())
+        elif tag_lower == "script":
             self.in_script = False
             if self.in_jsonld:
-                self.jsonld_raw_blocks.append(''.join(self.jsonld_parts))
+                self.jsonld_raw_blocks.append("".join(self.jsonld_parts))
                 self.in_jsonld = False
                 self.jsonld_parts = []
-        elif tag_lower == 'style':
+        elif tag_lower == "style":
             self.in_style = False
-        elif re.match(r'^h[1-6]$', tag_lower):
+        elif re.match(r"^h[1-6]$", tag_lower):
             if self.in_heading:
-                text = ' '.join(''.join(self.current_heading_parts).split())
+                text = " ".join("".join(self.current_heading_parts).split())
                 if text:
                     self.headings.append(HeadingRecord(level=self.current_heading_level, text=text))
                 self.in_heading = False
                 self.current_heading_parts = []
-        elif tag_lower == 'a':
+        elif tag_lower == "a":
             if self.in_anchor and self.current_anchor_href:
                 raw_href = self.current_anchor_href.strip()
-                if raw_href and not raw_href.startswith(('javascript:', 'mailto:', 'tel:', '#')):
+                if raw_href and not raw_href.startswith(("javascript:", "mailto:", "tel:", "#")):
                     resolved_url = urljoin(self.base_url, raw_href)
                     parsed_res = urlparse(resolved_url)
-                    clean_target = parsed_res._replace(fragment='').geturl()
-                    anchor_text = ' '.join(''.join(self.current_anchor_parts).split())
-                    is_nofollow = 'nofollow' in self.current_anchor_rel
+                    clean_target = parsed_res._replace(fragment="").geturl()
+                    anchor_text = " ".join("".join(self.current_anchor_parts).split())
+                    is_nofollow = "nofollow" in self.current_anchor_rel
 
-                    target_host = parsed_res.hostname.lower() if parsed_res.hostname else ''
+                    target_host = parsed_res.hostname.lower() if parsed_res.hostname else ""
                     is_internal = (
                         target_host == self.target_domain
-                        or target_host.endswith('.' + self.target_domain)
+                        or target_host.endswith("." + self.target_domain)
                         or not target_host
                     )
                     link_rec = LinkRecord(
@@ -279,14 +279,14 @@ def _extract_structured_data(raw_blocks: list[str]) -> tuple[list[str], bool, li
 
 
 def _collect_schema_types(obj: dict[str, Any], types: list[str]) -> None:
-    if '@type' in obj:
-        val = obj['@type']
+    if "@type" in obj:
+        val = obj["@type"]
         if isinstance(val, str):
             types.append(val)
         elif isinstance(val, list):
             types.extend(str(v) for v in val)
-    if '@graph' in obj and isinstance(obj['@graph'], list):
-        for sub in obj['@graph']:
+    if "@graph" in obj and isinstance(obj["@graph"], list):
+        for sub in obj["@graph"]:
             if isinstance(sub, dict):
                 _collect_schema_types(sub, types)
 
@@ -295,7 +295,7 @@ def parse_page_record(
     fetch_result: FetchResult,
     target_domain: str,
     depth: int = 0,
-    discovery_source: str = 'seed',
+    discovery_source: str = "seed",
     robots_blocked: bool = False,
 ) -> PageRecord:
     """Transform fetch result and HTML into a fully structured immutable PageRecord."""
@@ -311,8 +311,8 @@ def parse_page_record(
             depth=depth,
             discovery_source=discovery_source,
             is_indexable=False,
-            indexability_reason='blocked_by_robots',
-            crawl_error='Blocked by robots.txt',
+            indexability_reason="blocked_by_robots",
+            crawl_error="Blocked by robots.txt",
         )
 
     if fetch_result.error or status == 0:
@@ -323,14 +323,14 @@ def parse_page_record(
             depth=depth,
             discovery_source=discovery_source,
             is_indexable=False,
-            indexability_reason='unreachable' if status == 0 else f'http_{status}',
+            indexability_reason="unreachable" if status == 0 else f"http_{status}",
             response_time_ms=fetch_result.response_time_ms,
             redirect_chain=fetch_result.redirect_chain,
-            crawl_error=fetch_result.error or f'HTTP {status}',
+            crawl_error=fetch_result.error or f"HTTP {status}",
         )
 
     parser = SEOHtmlParser(base_url=final_url, target_domain=target_domain)
-    if fetch_result.body and (not fetch_result.content_type or 'html' in fetch_result.content_type):
+    if fetch_result.body and (not fetch_result.content_type or "html" in fetch_result.content_type):
         try:
             parser.feed(fetch_result.body)
         except Exception:
@@ -363,32 +363,32 @@ def parse_page_record(
 
     words = parser.text_tokens
     word_count = len(words)
-    preview = ' '.join(words[:50]) if words else ''
-    content_hash = hashlib.sha256(' '.join(words).encode('utf-8')).hexdigest() if words else None
+    preview = " ".join(words[:50]) if words else ""
+    content_hash = hashlib.sha256(" ".join(words).encode("utf-8")).hexdigest() if words else None
 
     missing_alt = sum(1 for img in parser.images if not img.has_alt or not img.alt.strip())
 
     is_indexable = True
-    index_reason = 'indexable'
+    index_reason = "indexable"
 
     if status >= 400:
         is_indexable = False
-        index_reason = 'client_error' if status < 500 else 'server_error'
+        index_reason = "client_error" if status < 500 else "server_error"
     elif status in (301, 302, 303, 307, 308):
         is_indexable = False
-        index_reason = 'redirect'
-    elif meta_robots and 'noindex' in meta_robots.lower():
+        index_reason = "redirect"
+    elif meta_robots and "noindex" in meta_robots.lower():
         is_indexable = False
-        index_reason = 'noindex_meta'
-    elif x_robots and 'noindex' in x_robots.lower():
+        index_reason = "noindex_meta"
+    elif x_robots and "noindex" in x_robots.lower():
         is_indexable = False
-        index_reason = 'noindex_header'
-    elif parser.canonical_url and parser.canonical_url.rstrip('/') != final_url.rstrip('/'):
+        index_reason = "noindex_header"
+    elif parser.canonical_url and parser.canonical_url.rstrip("/") != final_url.rstrip("/"):
         is_indexable = False
-        index_reason = 'canonicalized'
+        index_reason = "canonicalized"
 
     canonical_resolved = True
-    if parser.canonical_url and parser.canonical_url.rstrip('/') != final_url.rstrip('/'):
+    if parser.canonical_url and parser.canonical_url.rstrip("/") != final_url.rstrip("/"):
         canonical_resolved = False
 
     return PageRecord(

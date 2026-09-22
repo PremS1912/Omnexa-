@@ -47,45 +47,45 @@ def _to_naive_utc(dt: datetime) -> datetime:
 
 def _slugify(text: str) -> str:
     """Produce a normalized lowercase key."""
-    cleaned = re.sub(r'[^a-zA-Z0-9\s-]', '', text.strip().lower())
-    return re.sub(r'[\s_]+', '-', cleaned).strip('-')
+    cleaned = re.sub(r"[^a-zA-Z0-9\s-]", "", text.strip().lower())
+    return re.sub(r"[\s_]+", "-", cleaned).strip("-")
 
 
 COMMERCIAL_TOKENS = {
-    'buy',
-    'pricing',
-    'price',
-    'cost',
-    'review',
-    'reviews',
-    'platform',
-    'software',
-    'tool',
-    'tools',
-    'best',
-    'solution',
-    'solutions',
-    'agency',
-    'consulting',
-    'service',
-    'services',
-    'enterprise',
-    'features',
-    'alternative',
-    'alternatives',
-    'vs',
-    'compare',
-    'trial',
-    'demo',
+    "buy",
+    "pricing",
+    "price",
+    "cost",
+    "review",
+    "reviews",
+    "platform",
+    "software",
+    "tool",
+    "tools",
+    "best",
+    "solution",
+    "solutions",
+    "agency",
+    "consulting",
+    "service",
+    "services",
+    "enterprise",
+    "features",
+    "alternative",
+    "alternatives",
+    "vs",
+    "compare",
+    "trial",
+    "demo",
 }
 
 DIMENSION_WEIGHTS = {
-    'momentum': 0.30,
-    'market_relevance': 0.20,
-    'commercial_intent': 0.15,
-    'search_opportunity': 0.15,
-    'language_relevance': 0.10,
-    'low_competition': 0.10,
+    "momentum": 0.30,
+    "market_relevance": 0.20,
+    "commercial_intent": 0.15,
+    "search_opportunity": 0.15,
+    "language_relevance": 0.10,
+    "low_competition": 0.10,
 }
 
 
@@ -284,7 +284,7 @@ class TrendService:
                     primary_topic=signal.topic,
                     cluster_key=signal.topic_key,
                     aliases=[signal.topic],
-                    category=signal.audience or 'general',
+                    category=signal.audience or "general",
                 )
                 clusters_by_key[signal.topic_key] = matched_cluster
 
@@ -316,7 +316,7 @@ class TrendService:
         if not time_bucket:
             now_dt = _utcnow()
             year, week, _ = now_dt.isocalendar()
-            time_bucket = f'{year}-W{week:02d}'
+            time_bucket = f"{year}-W{week:02d}"
 
         # Ensure all signals are clustered first
         await self.cluster_unassigned_signals(organization_id)
@@ -336,9 +336,9 @@ class TrendService:
                 scopes.add((s.region, s.language))
 
             for reg, lang in scopes:
-                if region and region.upper() != 'ALL' and reg.upper() != region.upper():
+                if region and region.upper() != "ALL" and reg.upper() != region.upper():
                     continue
-                if language and language.lower() != 'all' and lang.lower() != language.lower():
+                if language and language.lower() != "all" and lang.lower() != language.lower():
                     continue
 
                 curr_signals = [
@@ -372,12 +372,12 @@ class TrendService:
 
                 market_relevance_score = 70.0
                 language_relevance_score = (
-                    100.0 if lang.lower() in ('en', 'de', 'fr', 'es') else 80.0
+                    100.0 if lang.lower() in ("en", "de", "fr", "es") else 80.0
                 )
 
-                tokens = set(re.findall(r'[a-zA-Z0-9]+', cluster.primary_topic.lower()))
+                tokens = set(re.findall(r"[a-zA-Z0-9]+", cluster.primary_topic.lower()))
                 for alias in cluster.aliases:
-                    tokens.update(re.findall(r'[a-zA-Z0-9]+', alias.lower()))
+                    tokens.update(re.findall(r"[a-zA-Z0-9]+", alias.lower()))
 
                 commercial_matches = tokens.intersection(COMMERCIAL_TOKENS)
                 if len(commercial_matches) >= 2:
@@ -394,12 +394,12 @@ class TrendService:
                 )
 
                 composite_score = round(
-                    DIMENSION_WEIGHTS['momentum'] * momentum_score
-                    + DIMENSION_WEIGHTS['market_relevance'] * market_relevance_score
-                    + DIMENSION_WEIGHTS['commercial_intent'] * commercial_intent_score
-                    + DIMENSION_WEIGHTS['search_opportunity'] * search_opportunity_score
-                    + DIMENSION_WEIGHTS['language_relevance'] * language_relevance_score
-                    + DIMENSION_WEIGHTS['low_competition'] * (100.0 - competition_score),
+                    DIMENSION_WEIGHTS["momentum"] * momentum_score
+                    + DIMENSION_WEIGHTS["market_relevance"] * market_relevance_score
+                    + DIMENSION_WEIGHTS["commercial_intent"] * commercial_intent_score
+                    + DIMENSION_WEIGHTS["search_opportunity"] * search_opportunity_score
+                    + DIMENSION_WEIGHTS["language_relevance"] * language_relevance_score
+                    + DIMENSION_WEIGHTS["low_competition"] * (100.0 - competition_score),
                     2,
                 )
 
@@ -450,7 +450,7 @@ class TrendService:
     ) -> TrendClusterAndScoreResponse:
         now_dt = _utcnow()
         year, week, _ = now_dt.isocalendar()
-        target_bucket = payload.time_bucket or f'{year}-W{week:02d}'
+        target_bucket = payload.time_bucket or f"{year}-W{week:02d}"
 
         signals_clustered = await self.cluster_unassigned_signals(organization_id)
         scores_calculated = await self.compute_and_save_scores(
@@ -466,7 +466,7 @@ class TrendService:
             scores_calculated=scores_calculated,
             signals_clustered=signals_clustered,
             time_bucket=target_bucket,
-            status='completed',
+            status="completed",
         )
 
     # =========================================================================
@@ -476,7 +476,7 @@ class TrendService:
     async def get_radar_view(
         self,
         organization_id: UUID,
-        view_type: str = 'global',
+        view_type: str = "global",
         region: str | None = None,
         language: str | None = None,
         industry: str | None = None,
@@ -488,7 +488,7 @@ class TrendService:
         if not time_bucket:
             now_dt = _utcnow()
             year, week, _ = now_dt.isocalendar()
-            time_bucket = f'{year}-W{week:02d}'
+            time_bucket = f"{year}-W{week:02d}"
 
         # Fetch active watchlists for cross-reference
         watchlist_items = await self.repo.list_watchlist_items(organization_id, is_active=True)
@@ -520,7 +520,7 @@ class TrendService:
             )
             wl_id = wl_obj.id if wl_obj else None
 
-            if view_type == 'watchlist' and not is_wl:
+            if view_type == "watchlist" and not is_wl:
                 continue
 
             items.append(
@@ -558,7 +558,7 @@ class TrendService:
             industry=industry,
             audience=audience,
             time_bucket=time_bucket,
-            score_version='v1.0.0',
+            score_version="v1.0.0",
             weights=DIMENSION_WEIGHTS,
         )
 
@@ -585,17 +585,17 @@ class TrendService:
 
         soundness_flags: list[str] = []
         if len(signals) < 3:
-            soundness_flags.append('low_signal_sample_size')
+            soundness_flags.append("low_signal_sample_size")
         if len(sources_summary) == 1:
-            soundness_flags.append('single_source_observation')
+            soundness_flags.append("single_source_observation")
         if current_score and current_score.momentum_score >= 85.0:
-            soundness_flags.append('high_velocity_surge')
+            soundness_flags.append("high_velocity_surge")
 
         momentum_breakdown = {
-            'momentum_score': current_score.momentum_score if current_score else 0.0,
-            'signal_count': len(signals),
-            'first_observed_at': cluster.first_observed_at.isoformat(),
-            'last_observed_at': cluster.last_observed_at.isoformat(),
+            "momentum_score": current_score.momentum_score if current_score else 0.0,
+            "signal_count": len(signals),
+            "first_observed_at": cluster.first_observed_at.isoformat(),
+            "last_observed_at": cluster.last_observed_at.isoformat(),
         }
 
         return TrendDrillDownResponse(

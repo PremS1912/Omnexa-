@@ -22,15 +22,15 @@ def _utcnow() -> datetime:
 class CompetitorModel(Base):
     """Represents a tracked competitor domain and its intelligence profile."""
 
-    __tablename__ = 'competitors'
+    __tablename__ = "competitors"
     __table_args__ = (
-        UniqueConstraint('organization_id', 'domain', name='uq_competitors_org_domain'),
+        UniqueConstraint("organization_id", "domain", name="uq_competitors_org_domain"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -39,11 +39,11 @@ class CompetitorModel(Base):
     description: Mapped[str | None] = mapped_column(Text(), nullable=True)
     target_markets: Mapped[list[str]] = mapped_column(JSONB(), nullable=False, default=list)
     status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default='active', index=True
+        String(32), nullable=False, default="active", index=True
     )  # 'active', 'paused', 'archived'
     latest_crawl_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('seo_crawls.id', ondelete='SET NULL'),
+        ForeignKey("seo_crawls.id", ondelete="SET NULL"),
         nullable=True,
     )
     metrics_summary: Mapped[dict[str, Any]] = mapped_column(
@@ -58,29 +58,29 @@ class CompetitorModel(Base):
     )
 
     rankings: Mapped[list[CompetitorKeywordRankingModel]] = relationship(
-        'CompetitorKeywordRankingModel',
-        back_populates='competitor',
-        cascade='all, delete-orphan',
+        "CompetitorKeywordRankingModel",
+        back_populates="competitor",
+        cascade="all, delete-orphan",
     )
 
 
 class MarketModel(Base):
     """Represents a target geographic/industry market definition."""
 
-    __tablename__ = 'markets'
-    __table_args__ = (UniqueConstraint('organization_id', 'market_key', name='uq_markets_org_key'),)
+    __tablename__ = "markets"
+    __table_args__ = (UniqueConstraint("organization_id", "market_key", name="uq_markets_org_key"),)
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     market_key: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
-    region: Mapped[str] = mapped_column(String(64), nullable=False, default='global')
-    language: Mapped[str] = mapped_column(String(16), nullable=False, default='en')
+    region: Mapped[str] = mapped_column(String(64), nullable=False, default="global")
+    language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
     industry: Mapped[str | None] = mapped_column(String(128), nullable=True)
     target_keywords: Mapped[list[str]] = mapped_column(JSONB(), nullable=False, default=list)
     competitor_ids: Mapped[list[str]] = mapped_column(JSONB(), nullable=False, default=list)
@@ -93,27 +93,27 @@ class MarketModel(Base):
     )
 
     signals: Mapped[list[MarketSignalModel]] = relationship(
-        'MarketSignalModel',
-        back_populates='market',
-        cascade='all, delete-orphan',
+        "MarketSignalModel",
+        back_populates="market",
+        cascade="all, delete-orphan",
     )
 
 
 class CompetitorKeywordRankingModel(Base):
     """Represents a competitor's ranking position on a specific search keyword."""
 
-    __tablename__ = 'competitor_keyword_rankings'
+    __tablename__ = "competitor_keyword_rankings"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     competitor_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('competitors.id', ondelete='CASCADE'),
+        ForeignKey("competitors.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -123,33 +123,33 @@ class CompetitorKeywordRankingModel(Base):
     difficulty: Mapped[float] = mapped_column(Float(), nullable=False, default=0.0)
     url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     time_bucket: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    source: Mapped[str] = mapped_column(String(64), nullable=False, default='serp')
+    source: Mapped[str] = mapped_column(String(64), nullable=False, default="serp")
     confidence: Mapped[float] = mapped_column(Float(), nullable=False, default=1.0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
 
     competitor: Mapped[CompetitorModel] = relationship(
-        'CompetitorModel',
-        back_populates='rankings',
+        "CompetitorModel",
+        back_populates="rankings",
     )
 
 
 class MarketSignalModel(Base):
     """Represents an actionable market intelligence signal or competitor movement."""
 
-    __tablename__ = 'market_signals'
+    __tablename__ = "market_signals"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     market_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('markets.id', ondelete='SET NULL'),
+        ForeignKey("markets.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -159,7 +159,7 @@ class MarketSignalModel(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str] = mapped_column(Text(), nullable=False)
     severity: Mapped[str] = mapped_column(
-        String(32), nullable=False, default='medium', index=True
+        String(32), nullable=False, default="medium", index=True
     )  # 'low', 'medium', 'high', 'critical'
     entity_type: Mapped[str] = mapped_column(
         String(64), nullable=False
@@ -174,6 +174,6 @@ class MarketSignalModel(Base):
     )
 
     market: Mapped[MarketModel | None] = relationship(
-        'MarketModel',
-        back_populates='signals',
+        "MarketModel",
+        back_populates="signals",
     )

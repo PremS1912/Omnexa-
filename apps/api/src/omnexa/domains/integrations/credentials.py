@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from omnexa.core.config import settings
 
-DEFAULT_ENCRYPTION_KEY = 'dev-only-integration-key-change-me-000000'
+DEFAULT_ENCRYPTION_KEY = "dev-only-integration-key-change-me-000000"
 
 
 def parse_key_versions(value: str | None) -> dict[str, str]:
@@ -27,14 +27,14 @@ def parse_key_versions(value: str | None) -> dict[str, str]:
         if all(versions.values()):
             return versions
     versions = {}
-    for item in value.split(','):
-        if '=' not in item:
-            raise ValueError('Integration key versions must be a JSON object or version=key pairs')
-        version, key = item.split('=', 1)
+    for item in value.split(","):
+        if "=" not in item:
+            raise ValueError("Integration key versions must be a JSON object or version=key pairs")
+        version, key = item.split("=", 1)
         version = version.strip()
         key = key.strip()
         if not version or not key:
-            raise ValueError('Integration key versions must be a JSON object or version=key pairs')
+            raise ValueError("Integration key versions must be a JSON object or version=key pairs")
         versions[version] = key
     return versions
 
@@ -49,7 +49,7 @@ class CredentialCipher:
         self._key_versions: dict[str, bytes] = {}
         self._primary_version = version or settings.integration_encryption_key_version
         if not self._primary_version:
-            raise ValueError('Integration encryption key version is required')
+            raise ValueError("Integration encryption key version is required")
         raw_key = key
         if raw_key is None and key_versions and self._primary_version in key_versions:
             raw_key = key_versions[self._primary_version]
@@ -62,7 +62,7 @@ class CredentialCipher:
                     continue
                 self._load_key(ver, k)
         if self._primary_version not in self._key_versions:
-            raise ValueError(f'Primary key version {self._primary_version} not loaded')
+            raise ValueError(f"Primary key version {self._primary_version} not loaded")
         self._cipher = AESGCM(self._key_versions[self._primary_version])
 
     @staticmethod
@@ -70,20 +70,20 @@ class CredentialCipher:
         if isinstance(raw_key, bytes):
             if len(raw_key) < 32:
                 raise ValueError(
-                    f'Integration encryption key version {version} must contain at least 32 bytes'
+                    f"Integration encryption key version {version} must contain at least 32 bytes"
                 )
             return raw_key if len(raw_key) == 32 else hashlib.sha256(raw_key).digest()
 
         if not raw_key:
             raise ValueError(
-                f'Integration encryption key version {version} must contain at least 32 bytes'
+                f"Integration encryption key version {version} must contain at least 32 bytes"
             )
         encoded = raw_key.encode()
         try:
-            padded = raw_key + '=' * (-len(raw_key) % 4)
-            decoded = base64.b64decode(padded.encode(), altchars=b'-_', validate=True)
+            padded = raw_key + "=" * (-len(raw_key) % 4)
+            decoded = base64.b64decode(padded.encode(), altchars=b"-_", validate=True)
         except (ValueError, binascii.Error):
-            decoded = b''
+            decoded = b""
         if len(decoded) == 32:
             return decoded
         if len(encoded) == 32:
@@ -91,17 +91,17 @@ class CredentialCipher:
         if len(encoded) >= 32:
             return hashlib.sha256(encoded).digest()
         raise ValueError(
-            f'Integration encryption key version {version} must contain at least 32 bytes'
+            f"Integration encryption key version {version} must contain at least 32 bytes"
         )
 
     def _load_key(self, version: str, raw_key: str | bytes) -> None:
         if not version:
-            raise ValueError('Integration encryption key version is required')
+            raise ValueError("Integration encryption key version is required")
         key_bytes = self._key_bytes(version, raw_key)
-        if settings.app_env.lower() == 'production':
+        if settings.app_env.lower() == "production":
             default_bytes = self._key_bytes(version, DEFAULT_ENCRYPTION_KEY)
             if key_bytes == default_bytes:
-                raise ValueError('Production environment requires a non-default encryption key')
+                raise ValueError("Production environment requires a non-default encryption key")
         self._key_versions[version] = key_bytes
 
     @property
@@ -117,31 +117,31 @@ class CredentialCipher:
         plaintext = json.dumps(
             credentials,
             sort_keys=True,
-            separators=(',', ':'),
+            separators=(",", ":"),
         ).encode()
         ciphertext = self._cipher.encrypt(nonce, plaintext, None)
         return {
-            'version': self._primary_version,
-            'nonce': base64.urlsafe_b64encode(nonce).decode(),
-            'ciphertext': base64.urlsafe_b64encode(ciphertext).decode(),
+            "version": self._primary_version,
+            "nonce": base64.urlsafe_b64encode(nonce).decode(),
+            "ciphertext": base64.urlsafe_b64encode(ciphertext).decode(),
         }
 
     def decrypt(self, envelope: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(envelope, dict):
-            raise ValueError('Invalid credential envelope')
-        version = envelope.get('version')
+            raise ValueError("Invalid credential envelope")
+        version = envelope.get("version")
         if not isinstance(version, str) or version not in self._key_versions:
-            raise ValueError(f'Unsupported credential key version: {version}')
+            raise ValueError(f"Unsupported credential key version: {version}")
         try:
             cipher = AESGCM(self._key_versions[version])
-            nonce = base64.urlsafe_b64decode(str(envelope['nonce']).encode())
-            ciphertext = base64.urlsafe_b64decode(str(envelope['ciphertext']).encode())
+            nonce = base64.urlsafe_b64decode(str(envelope["nonce"]).encode())
+            ciphertext = base64.urlsafe_b64decode(str(envelope["ciphertext"]).encode())
             plaintext = cipher.decrypt(nonce, ciphertext, None)
             value = json.loads(plaintext.decode())
         except Exception as exc:
-            raise ValueError('Unable to decrypt integration credentials') from exc
+            raise ValueError("Unable to decrypt integration credentials") from exc
         if not isinstance(value, dict):
-            raise ValueError('Invalid credential payload')
+            raise ValueError("Invalid credential payload")
         return value
 
     def re_encrypt(self, envelope: dict[str, Any]) -> dict[str, str]:
@@ -157,30 +157,30 @@ class SecretValue:
         return self._value
 
     def __repr__(self) -> str:
-        return 'SecretValue(redacted)'
+        return "SecretValue(redacted)"
 
     def __str__(self) -> str:
-        return '[REDACTED]'
+        return "[REDACTED]"
 
 
 _SECRET_KEY_PARTS = (
-    'secret',
-    'token',
-    'password',
-    'authorization',
-    'client_secret',
-    'access_token',
-    'refresh_token',
-    'signing_secret',
+    "secret",
+    "token",
+    "password",
+    "authorization",
+    "client_secret",
+    "access_token",
+    "refresh_token",
+    "signing_secret",
 )
 
 
 def redact(value: Any) -> Any:
     if isinstance(value, SecretValue):
-        return '[REDACTED]'
+        return "[REDACTED]"
     if isinstance(value, dict):
         return {
-            key: '[REDACTED]'
+            key: "[REDACTED]"
             if any(part in str(key).lower() for part in _SECRET_KEY_PARTS)
             else redact(item)
             for key, item in value.items()
@@ -196,7 +196,7 @@ def stable_hash(value: Any) -> str:
     payload = json.dumps(
         redact(value),
         sort_keys=True,
-        separators=(',', ':'),
+        separators=(",", ":"),
         default=str,
     ).encode()
     return hashlib.sha256(payload).hexdigest()

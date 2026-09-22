@@ -167,7 +167,7 @@ class PlatformUsageRecordCreate(BaseModel):
     user_id: UUID | None = None
     metric_name: str
     quantity: float = 1.0
-    unit: str = 'count'
+    unit: str = "count"
     metadata_json: dict[str, Any] = Field(default_factory=dict)
 
 

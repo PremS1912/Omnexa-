@@ -96,7 +96,7 @@ class WorkflowService:
     ) -> WorkflowDefinitionRead:
         definition = await self.repository.get_definition(organization_id, workflow_id)
         if definition is None:
-            raise WorkflowNotFoundError(f'Workflow definition {workflow_id} not found')
+            raise WorkflowNotFoundError(f"Workflow definition {workflow_id} not found")
         return WorkflowDefinitionRead.model_validate(definition)
 
     async def list_definitions(
@@ -130,7 +130,7 @@ class WorkflowService:
     ) -> WorkflowDefinitionRead:
         definition = await self.repository.get_definition(organization_id, workflow_id)
         if definition is None:
-            raise WorkflowNotFoundError(f'Workflow definition {workflow_id} not found')
+            raise WorkflowNotFoundError(f"Workflow definition {workflow_id} not found")
 
         if payload.name is not None and payload.name != definition.name:
             existing = await self.repository.get_definition_by_name(organization_id, payload.name)
@@ -160,7 +160,7 @@ class WorkflowService:
     async def delete_definition(self, organization_id: UUID, workflow_id: UUID) -> None:
         definition = await self.repository.get_definition(organization_id, workflow_id)
         if definition is None:
-            raise WorkflowNotFoundError(f'Workflow definition {workflow_id} not found')
+            raise WorkflowNotFoundError(f"Workflow definition {workflow_id} not found")
         await self.repository.delete_definition(definition)
 
     # =========================================================================
@@ -175,15 +175,15 @@ class WorkflowService:
     ) -> WorkflowRunRead:
         definition = await self.repository.get_definition(organization_id, workflow_id)
         if definition is None:
-            raise WorkflowNotFoundError(f'Workflow definition {workflow_id} not found')
+            raise WorkflowNotFoundError(f"Workflow definition {workflow_id} not found")
         if not definition.is_enabled:
-            raise WorkflowNotEnabledError(f'Workflow definition {workflow_id} is disabled')
+            raise WorkflowNotEnabledError(f"Workflow definition {workflow_id} is disabled")
 
         initial_context = dict(request.input_context or {})
         run = WorkflowRunModel(
             organization_id=organization_id,
             workflow_id=workflow_id,
-            status='pending',
+            status="pending",
             trigger_source=request.trigger_source,
             trigger_context=request.input_context,
             current_step_id=None,
@@ -199,8 +199,8 @@ class WorkflowService:
             await self.jobs_service.create_job(
                 organization_id=organization_id,
                 job_create=JobCreate(
-                    type='workflow.execute_run',
-                    payload={'run_id': str(created_run.id)},
+                    type="workflow.execute_run",
+                    payload={"run_id": str(created_run.id)},
                 ),
             )
             return await self._format_run_read(created_run)
@@ -218,19 +218,19 @@ class WorkflowService:
     ) -> list[WorkflowRunRead]:
         """Finds all enabled workflows listening to this event and executes them."""
         definitions = await self.repository.list_enabled_definitions_by_trigger(
-            trigger_type='event',
+            trigger_type="event",
             organization_id=organization_id,
         )
         triggered_runs: list[WorkflowRunRead] = []
 
         for definition in definitions:
             cfg = definition.trigger_config or {}
-            cfg_event = cfg.get('event_name') or cfg.get('event')
+            cfg_event = cfg.get("event_name") or cfg.get("event")
             if cfg_event != event_name:
                 continue
 
             # Check matching filters if any
-            filters = cfg.get('filters', {})
+            filters = cfg.get("filters", {})
             matches = True
             for k, expected_v in filters.items():
                 if payload.get(k) != expected_v:
@@ -242,9 +242,9 @@ class WorkflowService:
             run = WorkflowRunModel(
                 organization_id=organization_id,
                 workflow_id=definition.id,
-                status='pending',
-                trigger_source='event',
-                trigger_context={'event_name': event_name, 'payload': payload},
+                status="pending",
+                trigger_source="event",
+                trigger_context={"event_name": event_name, "payload": payload},
                 current_step_id=None,
                 current_step_index=0,
                 context=dict(payload),
@@ -258,8 +258,8 @@ class WorkflowService:
                 await self.jobs_service.create_job(
                     organization_id=organization_id,
                     job_create=JobCreate(
-                        type='workflow.execute_run',
-                        payload={'run_id': str(created_run.id)},
+                        type="workflow.execute_run",
+                        payload={"run_id": str(created_run.id)},
                     ),
                 )
                 triggered_runs.append(await self._format_run_read(created_run))
@@ -273,7 +273,7 @@ class WorkflowService:
     ) -> list[WorkflowRunRead]:
         """Evaluates schedule-triggered workflows and executes due runs."""
         definitions = await self.repository.list_enabled_definitions_by_trigger(
-            trigger_type='schedule',
+            trigger_type="schedule",
             organization_id=organization_id,
         )
         triggered_runs: list[WorkflowRunRead] = []
@@ -281,12 +281,12 @@ class WorkflowService:
             run = WorkflowRunModel(
                 organization_id=definition.organization_id,
                 workflow_id=definition.id,
-                status='pending',
-                trigger_source='schedule',
+                status="pending",
+                trigger_source="schedule",
                 trigger_context=definition.trigger_config,
                 current_step_id=None,
                 current_step_index=0,
-                context={'scheduled_at': _utcnow().isoformat()},
+                context={"scheduled_at": _utcnow().isoformat()},
             )
             created_run = await self.repository.create_run(run)
             if sync:
@@ -298,8 +298,8 @@ class WorkflowService:
                 await self.jobs_service.create_job(
                     organization_id=definition.organization_id,
                     job_create=JobCreate(
-                        type='workflow.execute_run',
-                        payload={'run_id': str(created_run.id)},
+                        type="workflow.execute_run",
+                        payload={"run_id": str(created_run.id)},
                     ),
                 )
                 triggered_runs.append(await self._format_run_read(created_run))
@@ -320,10 +320,10 @@ class WorkflowService:
     ) -> WorkflowApprovalRead:
         approval = await self.repository.get_approval(organization_id, approval_id)
         if approval is None:
-            raise WorkflowApprovalNotFoundError(f'Approval {approval_id} not found')
-        if approval.status != 'pending':
+            raise WorkflowApprovalNotFoundError(f"Approval {approval_id} not found")
+        if approval.status != "pending":
             raise WorkflowApprovalAlreadyDecidedError(
-                f'Approval {approval_id} was already decided as {approval.status}'
+                f"Approval {approval_id} was already decided as {approval.status}"
             )
 
         decision = payload.decision.lower()
@@ -337,23 +337,23 @@ class WorkflowService:
         # Update the associated step run
         step_run = await self.repository.get_step_run(organization_id, approval.step_run_id)
         if step_run is not None:
-            if decision == 'approved':
-                step_run.status = 'completed'
-                step_run.output_payload = {'decision': 'approved', 'notes': payload.notes}
+            if decision == "approved":
+                step_run.status = "completed"
+                step_run.output_payload = {"decision": "approved", "notes": payload.notes}
                 step_run.finished_at = _utcnow()
             else:
-                step_run.status = 'rejected'
-                step_run.output_payload = {'decision': 'rejected', 'notes': payload.notes}
+                step_run.status = "rejected"
+                step_run.output_payload = {"decision": "rejected", "notes": payload.notes}
                 step_run.finished_at = _utcnow()
             await self.repository.update_step_run(step_run)
 
         # Retrieve and update the workflow run
         run = await self.repository.get_run(organization_id, approval.run_id)
         if run is not None:
-            if decision == 'approved':
+            if decision == "approved":
                 # Resume execution from next step index
                 run.current_step_index += 1
-                run.status = 'running'
+                run.status = "running"
                 await self.repository.update_run(run)
                 if sync:
                     await self.engine.execute_run(organization_id, run.id)
@@ -361,16 +361,16 @@ class WorkflowService:
                     await self.jobs_service.create_job(
                         organization_id=organization_id,
                         job_create=JobCreate(
-                            type='workflow.resume_run',
-                            payload={'run_id': str(run.id), 'approval_id': str(approval.id)},
+                            type="workflow.resume_run",
+                            payload={"run_id": str(run.id), "approval_id": str(approval.id)},
                         ),
                     )
             else:
                 # Rejected
-                run.status = 'cancelled'
+                run.status = "cancelled"
                 run.error = {
-                    'code': 'workflow.approval_rejected',
-                    'message': f'Approval {approval_id} was rejected: {payload.notes}',
+                    "code": "workflow.approval_rejected",
+                    "message": f"Approval {approval_id} was rejected: {payload.notes}",
                 }
                 run.finished_at = _utcnow()
                 await self.repository.update_run(run)
@@ -384,7 +384,7 @@ class WorkflowService:
     async def get_run(self, organization_id: UUID, run_id: UUID) -> WorkflowRunRead:
         run = await self.repository.get_run(organization_id, run_id, with_steps=True)
         if run is None:
-            raise WorkflowRunNotFoundError(f'Workflow run {run_id} not found')
+            raise WorkflowRunNotFoundError(f"Workflow run {run_id} not found")
         return await self._format_run_read(run)
 
     async def list_runs(
@@ -414,9 +414,9 @@ class WorkflowService:
     async def cancel_run(self, organization_id: UUID, run_id: UUID) -> WorkflowRunRead:
         run = await self.repository.get_run(organization_id, run_id, with_steps=True)
         if run is None:
-            raise WorkflowRunNotFoundError(f'Workflow run {run_id} not found')
-        if run.status not in ('completed', 'failed', 'cancelled'):
-            run.status = 'cancelled'
+            raise WorkflowRunNotFoundError(f"Workflow run {run_id} not found")
+        if run.status not in ("completed", "failed", "cancelled"):
+            run.status = "cancelled"
             run.finished_at = _utcnow()
             await self.repository.update_run(run)
         return await self._format_run_read(run)
@@ -424,7 +424,7 @@ class WorkflowService:
     async def get_approval(self, organization_id: UUID, approval_id: UUID) -> WorkflowApprovalRead:
         approval = await self.repository.get_approval(organization_id, approval_id)
         if approval is None:
-            raise WorkflowApprovalNotFoundError(f'Approval {approval_id} not found')
+            raise WorkflowApprovalNotFoundError(f"Approval {approval_id} not found")
         return WorkflowApprovalRead.model_validate(approval)
 
     async def list_approvals(

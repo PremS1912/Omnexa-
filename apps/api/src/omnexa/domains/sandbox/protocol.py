@@ -83,19 +83,19 @@ class LocalProcessSandboxRuntime(SandboxRuntime):
 
             session_id = str(uuid.uuid4())
         self._sessions[session_id] = {
-            'organization_id': organization_id,
-            'agent_run_id': agent_run_id,
-            'limits': limits or {},
-            'status': 'creating',
-            'code': '',
-            'stdout': '',
-            'stderr': '',
-            'exit_code': None,
+            "organization_id": organization_id,
+            "agent_run_id": agent_run_id,
+            "limits": limits or {},
+            "status": "creating",
+            "code": "",
+            "stdout": "",
+            "stderr": "",
+            "exit_code": None,
         }
         return {
-            'session_id': session_id,
-            'status': 'creating',
-            'limits': limits or {},
+            "session_id": session_id,
+            "status": "creating",
+            "limits": limits or {},
         }
 
     async def execute(self, session_id: str, code: str, timeout: int = 60) -> dict[str, Any]:
@@ -104,17 +104,17 @@ class LocalProcessSandboxRuntime(SandboxRuntime):
         if session_id not in self._sessions:
             raise SandboxNotRunning(session_id=session_id)
         session = self._sessions[session_id]
-        if session['status'] != 'running':
-            session['status'] = 'running'
+        if session["status"] != "running":
+            session["status"] = "running"
 
-        session['code'] = code[: self.max_code_size]
+        session["code"] = code[: self.max_code_size]
 
         interpreter = self._get_interpreter()
         env = self._build_env()
 
         try:
             proc = subprocess.Popen(
-                [interpreter, '-c', code],
+                [interpreter, "-c", code],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 stdin=subprocess.DEVNULL,
@@ -130,30 +130,30 @@ class LocalProcessSandboxRuntime(SandboxRuntime):
                 try:
                     stdout_bytes, stderr_bytes = proc.communicate(timeout=5)
                 except Exception:
-                    stdout_bytes = b''
-                    stderr_bytes = b''
+                    stdout_bytes = b""
+                    stderr_bytes = b""
                 del self._processes[session_id]
-                session['status'] = 'timeout'
-                session['stdout'] = ''
-                session['stderr'] = 'Execution timed out'
-                session['exit_code'] = None
+                session["status"] = "timeout"
+                session["stdout"] = ""
+                session["stderr"] = "Execution timed out"
+                session["exit_code"] = None
                 raise SandboxTimeout(session_id=session_id) from None
 
             del self._processes[session_id]
 
-            stdout = self._truncate(stdout_bytes.decode('utf-8', errors='replace'))
-            stderr = self._truncate(stderr_bytes.decode('utf-8', errors='replace'))
+            stdout = self._truncate(stdout_bytes.decode("utf-8", errors="replace"))
+            stderr = self._truncate(stderr_bytes.decode("utf-8", errors="replace"))
 
-            session['stdout'] = stdout
-            session['stderr'] = stderr
-            session['exit_code'] = proc.returncode
-            session['status'] = 'completed' if proc.returncode == 0 else 'failed'
+            session["stdout"] = stdout
+            session["stderr"] = stderr
+            session["exit_code"] = proc.returncode
+            session["status"] = "completed" if proc.returncode == 0 else "failed"
 
         except FileNotFoundError as exc:
-            session['status'] = 'failed'
-            session['stderr'] = f'Interpreter not found: {exc}'
-            session['exit_code'] = -1
-            raise SandboxError(message=f'Sandbox runtime error: {exc}') from exc
+            session["status"] = "failed"
+            session["stderr"] = f"Interpreter not found: {exc}"
+            session["exit_code"] = -1
+            raise SandboxError(message=f"Sandbox runtime error: {exc}") from exc
         except Exception as exc:
             if session_id in self._processes:
                 try:
@@ -161,28 +161,28 @@ class LocalProcessSandboxRuntime(SandboxRuntime):
                 except Exception:
                     pass
                 del self._processes[session_id]
-            session['status'] = 'failed'
-            session['stderr'] = str(exc)
-            session['exit_code'] = -1
+            session["status"] = "failed"
+            session["stderr"] = str(exc)
+            session["exit_code"] = -1
             raise SandboxError(message=str(exc)) from exc
 
         return {
-            'session_id': session_id,
-            'status': session['status'],
-            'stdout': session['stdout'],
-            'stderr': session['stderr'],
-            'exit_code': session['exit_code'],
+            "session_id": session_id,
+            "status": session["status"],
+            "stdout": session["stdout"],
+            "stderr": session["stderr"],
+            "exit_code": session["exit_code"],
         }
 
     def _build_env(self) -> dict[str, str]:
         python_dir = os.path.dirname(self._get_interpreter())
-        current_path = os.environ.get('PATH', '')
+        current_path = os.environ.get("PATH", "")
         env = {
-            'PYTHONNOUSERSITE': '1',
-            'PATH': current_path,
+            "PYTHONNOUSERSITE": "1",
+            "PATH": current_path,
         }
         if python_dir and python_dir not in current_path.split(os.pathsep):
-            env['PATH'] = f'{python_dir}{os.pathsep}{current_path}'
+            env["PATH"] = f"{python_dir}{os.pathsep}{current_path}"
         return env
 
     @staticmethod
@@ -208,7 +208,7 @@ class LocalProcessSandboxRuntime(SandboxRuntime):
         if session_id in self._processes:
             del self._processes[session_id]
         session = self._sessions[session_id]
-        session['status'] = 'cancelled'
+        session["status"] = "cancelled"
         return True
 
     async def destroy(self, session_id: str) -> bool:
@@ -245,13 +245,13 @@ class ContainerSandboxRuntime(SandboxRuntime):
         agent_run_id: str | None = None,
         limits: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        raise NotImplementedError('ContainerSandboxRuntime requires Docker (ADR-0016)')
+        raise NotImplementedError("ContainerSandboxRuntime requires Docker (ADR-0016)")
 
     async def execute(self, session_id: str, code: str, timeout: int = 60) -> dict[str, Any]:
-        raise NotImplementedError('ContainerSandboxRuntime requires Docker (ADR-0016)')
+        raise NotImplementedError("ContainerSandboxRuntime requires Docker (ADR-0016)")
 
     async def cancel(self, session_id: str) -> bool:
-        raise NotImplementedError('ContainerSandboxRuntime requires Docker (ADR-0016)')
+        raise NotImplementedError("ContainerSandboxRuntime requires Docker (ADR-0016)")
 
     async def destroy(self, session_id: str) -> bool:
-        raise NotImplementedError('ContainerSandboxRuntime requires Docker (ADR-0016)')
+        raise NotImplementedError("ContainerSandboxRuntime requires Docker (ADR-0016)")

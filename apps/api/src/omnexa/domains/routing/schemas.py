@@ -14,7 +14,7 @@ class RoutingRuleCreate(BaseModel):
     role: str = Field(
         min_length=1,
         max_length=64,
-        description='Logical role, e.g. fast, reasoning, coding, vision, embedding',
+        description="Logical role, e.g. fast, reasoning, coding, vision, embedding",
     )
     primary_model_id: str = Field(min_length=1, max_length=255)
     fallback_model_ids: list[str] = Field(default_factory=list)
@@ -101,7 +101,7 @@ class ModelRoutingPolicyListResponse(BaseModel):
 
 
 class RoutingDecisionRequest(BaseModel):
-    role: str = Field(min_length=1, max_length=64, description='Requested logical role')
+    role: str = Field(min_length=1, max_length=64, description="Requested logical role")
     policy_id: UUID | None = None
     context_tokens: int | None = None
     privacy_required: bool = False

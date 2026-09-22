@@ -11,11 +11,11 @@ from omnexa.middleware.correlation import (
 from omnexa.middleware.rate_limit import RateLimitMiddleware
 
 __all__ = [
-    'CorrelationIdMiddleware',
-    'AccessLogMiddleware',
-    'SecurityHeadersMiddleware',
-    'BodyLimitMiddleware',
-    'RateLimitMiddleware',
-    'get_correlation_id',
-    'set_correlation_id',
+    "CorrelationIdMiddleware",
+    "AccessLogMiddleware",
+    "SecurityHeadersMiddleware",
+    "BodyLimitMiddleware",
+    "RateLimitMiddleware",
+    "get_correlation_id",
+    "set_correlation_id",
 ]

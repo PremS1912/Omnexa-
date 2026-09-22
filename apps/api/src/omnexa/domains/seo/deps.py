@@ -17,15 +17,15 @@ async def get_organization_id(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
 ) -> UUID:
-    organization_id = getattr(request.state, 'organization_id', None)
+    organization_id = getattr(request.state, "organization_id", None)
     if isinstance(organization_id, UUID):
         return organization_id
     if isinstance(organization_id, str):
         try:
             return UUID(organization_id)
         except ValueError as exc:
-            raise ValueError('Organization context is invalid') from exc
-    raise ValueError('Organization context is required')
+            raise ValueError("Organization context is invalid") from exc
+    raise ValueError("Organization context is required")
 
 
 async def get_seo_repository(

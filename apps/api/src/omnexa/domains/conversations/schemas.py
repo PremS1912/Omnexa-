@@ -43,7 +43,7 @@ class ConversationResponse(BaseModel):
 
 class MessageCreate(BaseModel):
     conversation_id: UUID
-    role: str = Field(pattern='^(user|assistant|system|tool)$')
+    role: str = Field(pattern="^(user|assistant|system|tool)$")
     content: str | None = None
     model: str | None = None
     provider: str | None = None
@@ -66,7 +66,7 @@ class MessageResponse(BaseModel):
     usage_total_tokens: int | None = None
     model: str | None = None
     provider: str | None = None
-    metadata: dict[str, Any] | None = Field(default=None, alias='metadata_json')
+    metadata: dict[str, Any] | None = Field(default=None, alias="metadata_json")
     created_at: datetime
     updated_at: datetime
 

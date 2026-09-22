@@ -102,13 +102,13 @@ class ContentService:
         opportunity_id: UUID,
         *,
         target_audience: str | None = None,
-        tone: str = 'professional',
+        tone: str = "professional",
         target_word_count: int = 1500,
     ) -> ContentBriefResponse:
         """Compile a grounded brief automatically from an opportunity."""
         opp = await self.opportunity_repository.get_opportunity(organization_id, opportunity_id)
         if opp is None:
-            raise ValueError(f'Opportunity {opportunity_id} not found for this organization.')
+            raise ValueError(f"Opportunity {opportunity_id} not found for this organization.")
 
         brief_create = self.generator.compile_brief_from_opportunity(
             opp,
@@ -160,8 +160,8 @@ class ContentService:
             return None
 
         update_data = payload.model_dump(exclude_unset=True)
-        if 'metadata' in update_data:
-            brief.metadata_json = update_data.pop('metadata')
+        if "metadata" in update_data:
+            brief.metadata_json = update_data.pop("metadata")
 
         for k, v in update_data.items():
             setattr(brief, k, v)
@@ -185,17 +185,17 @@ class ContentService:
         """Create a draft manually with citations and evaluation."""
         brief = await self.repository.get_brief_by_id(organization_id, payload.brief_id)
         if brief is None:
-            raise ValueError(f'Brief {payload.brief_id} not found.')
+            raise ValueError(f"Brief {payload.brief_id} not found.")
 
-        words = len(re.findall(r'\b\w+\b', payload.body_markdown))
+        words = len(re.findall(r"\b\w+\b", payload.body_markdown))
 
         # Grounding evaluation
         evidence_dicts = [
             {
-                'source_title': c.source_title,
-                'source_excerpt': c.source_excerpt,
-                'source_domain': c.source_domain,
-                'source_id': c.source_id,
+                "source_title": c.source_title,
+                "source_excerpt": c.source_excerpt,
+                "source_domain": c.source_domain,
+                "source_id": c.source_id,
             }
             for c in payload.citations
         ]
@@ -247,7 +247,7 @@ class ContentService:
         await self.session.commit()
         full_draft = await self.repository.get_draft_by_id(organization_id, created_draft.id)
         if full_draft is None:
-            raise ValueError(f'Draft {created_draft.id} could not be retrieved.')
+            raise ValueError(f"Draft {created_draft.id} could not be retrieved.")
         return ContentDraftResponse.model_validate(full_draft)
 
     async def generate_grounded_draft(
@@ -256,7 +256,7 @@ class ContentService:
         """Generate a grounded content draft via AI Gateway adhering to the brief."""
         brief = await self.repository.get_brief_by_id(organization_id, request.brief_id)
         if brief is None:
-            raise ValueError(f'Brief {request.brief_id} not found.')
+            raise ValueError(f"Brief {request.brief_id} not found.")
 
         evidence_sources: list[dict[str, Any]] = []
         if brief.opportunity_id:
@@ -265,27 +265,27 @@ class ContentService:
             )
             if opp:
                 for ev in opp.evidences or []:
-                    metrics_str = ' '.join(f'{k}: {v}' for k, v in (ev.metrics or {}).items())
+                    metrics_str = " ".join(f"{k}: {v}" for k, v in (ev.metrics or {}).items())
                     evidence_sources.append(
                         {
-                            'source_title': f'{ev.source_domain.upper()} finding: {ev.finding_type}',
-                            'source_excerpt': f'{ev.finding_type} observed with metrics {metrics_str}',
-                            'source_domain': ev.source_domain,
-                            'source_id': ev.source_id or str(ev.id),
-                            'anchor_location': 'Key Findings & Strategic Analysis',
-                            'confidence_score': 1.0,
+                            "source_title": f"{ev.source_domain.upper()} finding: {ev.finding_type}",
+                            "source_excerpt": f"{ev.finding_type} observed with metrics {metrics_str}",
+                            "source_domain": ev.source_domain,
+                            "source_id": ev.source_id or str(ev.id),
+                            "anchor_location": "Key Findings & Strategic Analysis",
+                            "confidence_score": 1.0,
                         }
                     )
 
         if not evidence_sources:
             evidence_sources.append(
                 {
-                    'source_title': f'Topic Context: {brief.topic}',
-                    'source_excerpt': f'{brief.topic} content strategy for {brief.target_audience}',
-                    'source_domain': 'content_brief',
-                    'source_id': str(brief.id),
-                    'anchor_location': 'Introduction',
-                    'confidence_score': 1.0,
+                    "source_title": f"Topic Context: {brief.topic}",
+                    "source_excerpt": f"{brief.topic} content strategy for {brief.target_audience}",
+                    "source_domain": "content_brief",
+                    "source_id": str(brief.id),
+                    "anchor_location": "Introduction",
+                    "confidence_score": 1.0,
                 }
             )
 
@@ -317,9 +317,9 @@ class ContentService:
             body_markdown=body_markdown,
             summary=summary,
             version=new_version,
-            status='draft',
+            status="draft",
             citations=citations if request.include_citations else [],
-            metadata={'generated_via': 'ai_gateway', 'model_role': request.model_role},
+            metadata={"generated_via": "ai_gateway", "model_role": request.model_role},
         )
         return await self.create_draft(organization_id, draft_create)
 
@@ -363,14 +363,14 @@ class ContentService:
             return None
 
         update_data = payload.model_dump(exclude_unset=True)
-        if 'metadata' in update_data:
-            draft.metadata_json = update_data.pop('metadata')
+        if "metadata" in update_data:
+            draft.metadata_json = update_data.pop("metadata")
 
         for k, v in update_data.items():
             setattr(draft, k, v)
 
         if payload.body_markdown is not None:
-            draft.word_count = len(re.findall(r'\b\w+\b', draft.body_markdown))
+            draft.word_count = len(re.findall(r"\b\w+\b", draft.body_markdown))
 
         draft.updated_at = _utcnow()
         await self.session.commit()
@@ -395,14 +395,14 @@ class ContentService:
         """Record an explicit per-item approval, rejection, or revision decision."""
         draft = await self.repository.get_draft_by_id(organization_id, draft_id)
         if draft is None:
-            raise ValueError(f'Draft {draft_id} not found.')
+            raise ValueError(f"Draft {draft_id} not found.")
 
-        if payload.decision == 'approved':
-            draft.status = 'approved'
-        elif payload.decision == 'rejected':
-            draft.status = 'rejected'
-        elif payload.decision == 'revision_requested':
-            draft.status = 'in_review'
+        if payload.decision == "approved":
+            draft.status = "approved"
+        elif payload.decision == "rejected":
+            draft.status = "rejected"
+        elif payload.decision == "revision_requested":
+            draft.status = "in_review"
 
         approval = ContentApprovalModel(
             organization_id=organization_id,
@@ -429,7 +429,7 @@ class ContentService:
         """Add a structural citation to a draft."""
         draft = await self.repository.get_draft_by_id(organization_id, draft_id)
         if draft is None:
-            raise ValueError(f'Draft {draft_id} not found.')
+            raise ValueError(f"Draft {draft_id} not found.")
 
         citation = ContentCitationModel(
             organization_id=organization_id,
@@ -472,16 +472,16 @@ class ContentService:
                 if not evidence:
                     evidence = [
                         {
-                            'source_title': c.source_title,
-                            'source_excerpt': c.source_excerpt,
-                            'source_domain': c.source_domain,
-                            'source_id': c.source_id,
+                            "source_title": c.source_title,
+                            "source_excerpt": c.source_excerpt,
+                            "source_domain": c.source_domain,
+                            "source_id": c.source_id,
                         }
                         for c in draft.citations
                     ]
 
         if not text:
-            raise ValueError('Either draft_id or text_content must be provided.')
+            raise ValueError("Either draft_id or text_content must be provided.")
 
         return evaluate_text_grounding(text, evidence)
 
@@ -508,7 +508,7 @@ class ContentService:
                     target_words = draft.brief.target_word_count or target_words
 
         if not text:
-            raise ValueError('Either draft_id or body_markdown must be provided.')
+            raise ValueError("Either draft_id or body_markdown must be provided.")
 
         return optimize_content(
             text,

@@ -16,13 +16,13 @@ def _utcnow() -> datetime:
 
 
 class SandboxSession(Base):
-    __tablename__ = 'sandbox_sessions'
+    __tablename__ = "sandbox_sessions"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
     agent_run_id = mapped_column(PGUUID(as_uuid=True), nullable=True)
     code = mapped_column(Text(), nullable=True)
-    status = mapped_column(String(20), nullable=False, server_default='creating')
+    status = mapped_column(String(20), nullable=False, server_default="creating")
     resource_limits = mapped_column(JSONB(), nullable=True)
     stdout = mapped_column(Text(), nullable=True)
     stderr = mapped_column(Text(), nullable=True)

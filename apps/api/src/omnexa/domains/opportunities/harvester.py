@@ -44,48 +44,48 @@ class FindingHarvester:
                 try:
                     report = await seo_service.get_page_intelligence(organization_id, site.id)
                     for page in report.at_risk_pages:
-                        dedupe_key = f'seo:at_risk:{site.id}:{page.url}'
+                        dedupe_key = f"seo:at_risk:{site.id}:{page.url}"
                         cand = candidates.setdefault(
                             dedupe_key,
                             {
-                                'kind': 'seo',
-                                'title': f'Protect organic traffic on at-risk page: {page.url}',
-                                'rationale': (
-                                    f'Page receives significant traffic ({int(page.sessions)} sessions) '
-                                    f'but has {page.critical_issues} critical and {page.high_issues} high-severity SEO issues.'
+                                "kind": "seo",
+                                "title": f"Protect organic traffic on at-risk page: {page.url}",
+                                "rationale": (
+                                    f"Page receives significant traffic ({int(page.sessions)} sessions) "
+                                    f"but has {page.critical_issues} critical and {page.high_issues} high-severity SEO issues."
                                 ),
-                                'affected_entities': [page.url, str(site.id)],
-                                'effort_score': min(
+                                "affected_entities": [page.url, str(site.id)],
+                                "effort_score": min(
                                     100.0,
                                     20.0 + (page.critical_issues * 15.0) + (page.high_issues * 5.0),
                                 ),
-                                'impact_score': min(100.0, 50.0 + (page.sessions / 50.0)),
-                                'urgency_score': 85.0 if page.critical_issues > 0 else 70.0,
-                                'commercial_score': min(100.0, 40.0 + (page.conversions * 10.0)),
-                                'competition_score': 30.0,
-                                'relevance_score': 85.0,
-                                'confidence_score': 0.85 if page.sessions > 0 else 0.60,
-                                'evidences': [],
-                                'expires_at': _utcnow() + timedelta(days=lookback_days),
+                                "impact_score": min(100.0, 50.0 + (page.sessions / 50.0)),
+                                "urgency_score": 85.0 if page.critical_issues > 0 else 70.0,
+                                "commercial_score": min(100.0, 40.0 + (page.conversions * 10.0)),
+                                "competition_score": 30.0,
+                                "relevance_score": 85.0,
+                                "confidence_score": 0.85 if page.sessions > 0 else 0.60,
+                                "evidences": [],
+                                "expires_at": _utcnow() + timedelta(days=lookback_days),
                             },
                         )
-                        cand['evidences'].append(
+                        cand["evidences"].append(
                             {
-                                'source_domain': 'seo',
-                                'source_id': str(site.id),
-                                'finding_type': 'traffic_at_risk',
-                                'metrics': {
-                                    'url': page.url,
-                                    'sessions': page.sessions,
-                                    'critical_issues': page.critical_issues,
-                                    'high_issues': page.high_issues,
-                                    'conversions': page.conversions,
+                                "source_domain": "seo",
+                                "source_id": str(site.id),
+                                "finding_type": "traffic_at_risk",
+                                "metrics": {
+                                    "url": page.url,
+                                    "sessions": page.sessions,
+                                    "critical_issues": page.critical_issues,
+                                    "high_issues": page.high_issues,
+                                    "conversions": page.conversions,
                                 },
                             }
                         )
 
                     for page in report.opportunity_pages:
-                        dedupe_key = f'seo:low_ctr:{site.id}:{page.url}'
+                        dedupe_key = f"seo:low_ctr:{site.id}:{page.url}"
                         ctr_pct = (
                             (page.clicks / page.impressions * 100.0)
                             if page.impressions > 0
@@ -94,34 +94,34 @@ class FindingHarvester:
                         cand = candidates.setdefault(
                             dedupe_key,
                             {
-                                'kind': 'content',
-                                'title': f'Optimize title and snippet to boost CTR on {page.url}',
-                                'rationale': (
-                                    f'Page captures {int(page.impressions)} search impressions with '
-                                    f'low CTR ({round(ctr_pct, 2)}%). Metadata optimization offers low-effort traffic growth.'
+                                "kind": "content",
+                                "title": f"Optimize title and snippet to boost CTR on {page.url}",
+                                "rationale": (
+                                    f"Page captures {int(page.impressions)} search impressions with "
+                                    f"low CTR ({round(ctr_pct, 2)}%). Metadata optimization offers low-effort traffic growth."
                                 ),
-                                'affected_entities': [page.url, str(site.id)],
-                                'effort_score': 25.0,
-                                'impact_score': min(100.0, 50.0 + (page.impressions / 200.0)),
-                                'urgency_score': 65.0,
-                                'commercial_score': 70.0,
-                                'competition_score': 45.0,
-                                'relevance_score': 90.0,
-                                'confidence_score': 0.80,
-                                'evidences': [],
-                                'expires_at': _utcnow() + timedelta(days=lookback_days),
+                                "affected_entities": [page.url, str(site.id)],
+                                "effort_score": 25.0,
+                                "impact_score": min(100.0, 50.0 + (page.impressions / 200.0)),
+                                "urgency_score": 65.0,
+                                "commercial_score": 70.0,
+                                "competition_score": 45.0,
+                                "relevance_score": 90.0,
+                                "confidence_score": 0.80,
+                                "evidences": [],
+                                "expires_at": _utcnow() + timedelta(days=lookback_days),
                             },
                         )
-                        cand['evidences'].append(
+                        cand["evidences"].append(
                             {
-                                'source_domain': 'seo',
-                                'source_id': str(site.id),
-                                'finding_type': 'low_ctr_high_impression',
-                                'metrics': {
-                                    'url': page.url,
-                                    'impressions': page.impressions,
-                                    'clicks': page.clicks,
-                                    'ctr': round(ctr_pct / 100.0, 4),
+                                "source_domain": "seo",
+                                "source_id": str(site.id),
+                                "finding_type": "low_ctr_high_impression",
+                                "metrics": {
+                                    "url": page.url,
+                                    "impressions": page.impressions,
+                                    "clicks": page.clicks,
+                                    "ctr": round(ctr_pct / 100.0, 4),
                                 },
                             }
                         )
@@ -136,78 +136,78 @@ class FindingHarvester:
         competitor_service = CompetitorService(self.session)
         gap_analysis = await competitor_service.analyze_keyword_gaps(organization_id)
         for gap in gap_analysis.gaps:
-            if gap.gap_type == 'missing_keywords':
-                dedupe_key = f'competitor:gap:missing:{gap.keyword.strip().lower()}'
+            if gap.gap_type == "missing_keywords":
+                dedupe_key = f"competitor:gap:missing:{gap.keyword.strip().lower()}"
                 cand = candidates.setdefault(
                     dedupe_key,
                     {
-                        'kind': 'content',
-                        'title': f'Target missing keyword opportunity: "{gap.keyword}"',
-                        'rationale': (
+                        "kind": "content",
+                        "title": f'Target missing keyword opportunity: "{gap.keyword}"',
+                        "rationale": (
                             f'Competitors hold top positions (rank {gap.best_competitor_position}) for "{gap.keyword}" '
-                            f'(volume {gap.search_volume}, difficulty {gap.difficulty}), where we have zero search presence.'
+                            f"(volume {gap.search_volume}, difficulty {gap.difficulty}), where we have zero search presence."
                         ),
-                        'affected_entities': [gap.keyword],
-                        'effort_score': min(100.0, 30.0 + (gap.difficulty * 0.6)),
-                        'impact_score': min(100.0, 40.0 + (gap.search_volume / 200.0)),
-                        'urgency_score': 60.0,
-                        'commercial_score': min(100.0, 50.0 + (gap.search_volume / 150.0)),
-                        'competition_score': min(100.0, float(gap.difficulty)),
-                        'relevance_score': 85.0,
-                        'confidence_score': 0.75,
-                        'evidences': [],
-                        'expires_at': _utcnow() + timedelta(days=lookback_days),
+                        "affected_entities": [gap.keyword],
+                        "effort_score": min(100.0, 30.0 + (gap.difficulty * 0.6)),
+                        "impact_score": min(100.0, 40.0 + (gap.search_volume / 200.0)),
+                        "urgency_score": 60.0,
+                        "commercial_score": min(100.0, 50.0 + (gap.search_volume / 150.0)),
+                        "competition_score": min(100.0, float(gap.difficulty)),
+                        "relevance_score": 85.0,
+                        "confidence_score": 0.75,
+                        "evidences": [],
+                        "expires_at": _utcnow() + timedelta(days=lookback_days),
                     },
                 )
-                cand['evidences'].append(
+                cand["evidences"].append(
                     {
-                        'source_domain': 'competitor',
-                        'source_id': gap.keyword,
-                        'finding_type': 'missing_keyword_gap',
-                        'metrics': {
-                            'keyword': gap.keyword,
-                            'volume': gap.search_volume,
-                            'difficulty': gap.difficulty,
-                            'best_competitor_pos': gap.best_competitor_position,
-                            'opportunity_score': gap.opportunity_score,
+                        "source_domain": "competitor",
+                        "source_id": gap.keyword,
+                        "finding_type": "missing_keyword_gap",
+                        "metrics": {
+                            "keyword": gap.keyword,
+                            "volume": gap.search_volume,
+                            "difficulty": gap.difficulty,
+                            "best_competitor_pos": gap.best_competitor_position,
+                            "opportunity_score": gap.opportunity_score,
                         },
                     }
                 )
-            elif gap.gap_type == 'weak_keywords':
-                dedupe_key = f'competitor:gap:weak:{gap.keyword.strip().lower()}'
+            elif gap.gap_type == "weak_keywords":
+                dedupe_key = f"competitor:gap:weak:{gap.keyword.strip().lower()}"
                 cand = candidates.setdefault(
                     dedupe_key,
                     {
-                        'kind': 'seo',
-                        'title': f'Strengthen search ranking for weak keyword "{gap.keyword}" (pos {gap.org_position})',
-                        'rationale': (
+                        "kind": "seo",
+                        "title": f'Strengthen search ranking for weak keyword "{gap.keyword}" (pos {gap.org_position})',
+                        "rationale": (
                             f'We rank at position {gap.org_position} for "{gap.keyword}" while competitors hold '
-                            f'position {gap.best_competitor_position}. Targeted on-page optimization can boost to page 1.'
+                            f"position {gap.best_competitor_position}. Targeted on-page optimization can boost to page 1."
                         ),
-                        'affected_entities': [gap.keyword],
-                        'effort_score': min(100.0, 20.0 + (gap.difficulty * 0.4)),
-                        'impact_score': min(100.0, 50.0 + (gap.search_volume / 250.0)),
-                        'urgency_score': 70.0,
-                        'commercial_score': min(100.0, 45.0 + (gap.search_volume / 200.0)),
-                        'competition_score': min(100.0, float(gap.difficulty)),
-                        'relevance_score': 90.0,
-                        'confidence_score': 0.80,
-                        'evidences': [],
-                        'expires_at': _utcnow() + timedelta(days=lookback_days),
+                        "affected_entities": [gap.keyword],
+                        "effort_score": min(100.0, 20.0 + (gap.difficulty * 0.4)),
+                        "impact_score": min(100.0, 50.0 + (gap.search_volume / 250.0)),
+                        "urgency_score": 70.0,
+                        "commercial_score": min(100.0, 45.0 + (gap.search_volume / 200.0)),
+                        "competition_score": min(100.0, float(gap.difficulty)),
+                        "relevance_score": 90.0,
+                        "confidence_score": 0.80,
+                        "evidences": [],
+                        "expires_at": _utcnow() + timedelta(days=lookback_days),
                     },
                 )
-                cand['evidences'].append(
+                cand["evidences"].append(
                     {
-                        'source_domain': 'competitor',
-                        'source_id': gap.keyword,
-                        'finding_type': 'weak_keyword_gap',
-                        'metrics': {
-                            'keyword': gap.keyword,
-                            'volume': gap.search_volume,
-                            'difficulty': gap.difficulty,
-                            'org_position': gap.org_position,
-                            'best_competitor_pos': gap.best_competitor_position,
-                            'opportunity_score': gap.opportunity_score,
+                        "source_domain": "competitor",
+                        "source_id": gap.keyword,
+                        "finding_type": "weak_keyword_gap",
+                        "metrics": {
+                            "keyword": gap.keyword,
+                            "volume": gap.search_volume,
+                            "difficulty": gap.difficulty,
+                            "org_position": gap.org_position,
+                            "best_competitor_pos": gap.best_competitor_position,
+                            "opportunity_score": gap.opportunity_score,
                         },
                     }
                 )
@@ -219,35 +219,35 @@ class FindingHarvester:
             competitor_service = CompetitorService(self.session)
             signals = await competitor_service.detect_market_signals(organization_id)
             for sig in signals:
-                dedupe_key = f'market:signal:{sig.entity_id}:{sig.signal_type}'
+                dedupe_key = f"market:signal:{sig.entity_id}:{sig.signal_type}"
                 cand = candidates.setdefault(
                     dedupe_key,
                     {
-                        'kind': 'competitor',
-                        'title': f'Respond to competitor movement: {sig.title}',
-                        'rationale': f'Market signal detected: {sig.description}.',
-                        'affected_entities': [sig.entity_id, sig.entity_type],
-                        'effort_score': 40.0,
-                        'impact_score': 65.0,
-                        'urgency_score': 80.0,
-                        'commercial_score': 65.0,
-                        'competition_score': 70.0,
-                        'relevance_score': 85.0,
-                        'confidence_score': 0.75,
-                        'evidences': [],
-                        'expires_at': _utcnow() + timedelta(days=14),
+                        "kind": "competitor",
+                        "title": f"Respond to competitor movement: {sig.title}",
+                        "rationale": f"Market signal detected: {sig.description}.",
+                        "affected_entities": [sig.entity_id, sig.entity_type],
+                        "effort_score": 40.0,
+                        "impact_score": 65.0,
+                        "urgency_score": 80.0,
+                        "commercial_score": 65.0,
+                        "competition_score": 70.0,
+                        "relevance_score": 85.0,
+                        "confidence_score": 0.75,
+                        "evidences": [],
+                        "expires_at": _utcnow() + timedelta(days=14),
                     },
                 )
-                cand['evidences'].append(
+                cand["evidences"].append(
                     {
-                        'source_domain': 'market',
-                        'source_id': str(sig.id),
-                        'finding_type': f'competitor_{sig.signal_type}',
-                        'metrics': {
-                            'signal_id': str(sig.id),
-                            'signal_type': sig.signal_type,
-                            'title': sig.title,
-                            'severity': sig.severity,
+                        "source_domain": "market",
+                        "source_id": str(sig.id),
+                        "finding_type": f"competitor_{sig.signal_type}",
+                        "metrics": {
+                            "signal_id": str(sig.id),
+                            "signal_type": sig.signal_type,
+                            "title": sig.title,
+                            "severity": sig.severity,
                         },
                     }
                 )
@@ -263,40 +263,40 @@ class FindingHarvester:
                 organization_id, min_composite_score=20.0, limit=20
             )
             for item in radar.items:
-                dedupe_key = f'trend:cluster:{item.cluster_id}'
+                dedupe_key = f"trend:cluster:{item.cluster_id}"
                 cand = candidates.setdefault(
                     dedupe_key,
                     {
-                        'kind': 'trend',
-                        'title': f'Capitalize on emerging trending topic: "{item.primary_topic}"',
-                        'rationale': (
+                        "kind": "trend",
+                        "title": f'Capitalize on emerging trending topic: "{item.primary_topic}"',
+                        "rationale": (
                             f'Trending topic "{item.primary_topic}" in {item.region}/{item.language} has momentum score {item.momentum_score} '
-                            f'and composite score {item.composite_score}. Early content capture offers high upside.'
+                            f"and composite score {item.composite_score}. Early content capture offers high upside."
                         ),
-                        'affected_entities': [item.primary_topic, item.region, item.language],
-                        'effort_score': 35.0,
-                        'impact_score': min(100.0, 40.0 + (item.momentum_score * 0.6)),
-                        'urgency_score': min(100.0, 50.0 + (item.momentum_score * 0.5)),
-                        'commercial_score': min(100.0, 30.0 + (item.commercial_intent_score * 0.7)),
-                        'competition_score': item.competition_score,
-                        'relevance_score': item.market_relevance_score,
-                        'confidence_score': item.confidence,
-                        'evidences': [],
-                        'expires_at': _utcnow() + timedelta(days=14),
+                        "affected_entities": [item.primary_topic, item.region, item.language],
+                        "effort_score": 35.0,
+                        "impact_score": min(100.0, 40.0 + (item.momentum_score * 0.6)),
+                        "urgency_score": min(100.0, 50.0 + (item.momentum_score * 0.5)),
+                        "commercial_score": min(100.0, 30.0 + (item.commercial_intent_score * 0.7)),
+                        "competition_score": item.competition_score,
+                        "relevance_score": item.market_relevance_score,
+                        "confidence_score": item.confidence,
+                        "evidences": [],
+                        "expires_at": _utcnow() + timedelta(days=14),
                     },
                 )
-                cand['evidences'].append(
+                cand["evidences"].append(
                     {
-                        'source_domain': 'trends',
-                        'source_id': str(item.cluster_id),
-                        'finding_type': 'trend_momentum_surge',
-                        'metrics': {
-                            'cluster_id': str(item.cluster_id),
-                            'topic': item.primary_topic,
-                            'composite_score': item.composite_score,
-                            'momentum_score': item.momentum_score,
-                            'region': item.region,
-                            'language': item.language,
+                        "source_domain": "trends",
+                        "source_id": str(item.cluster_id),
+                        "finding_type": "trend_momentum_surge",
+                        "metrics": {
+                            "cluster_id": str(item.cluster_id),
+                            "topic": item.primary_topic,
+                            "composite_score": item.composite_score,
+                            "momentum_score": item.momentum_score,
+                            "region": item.region,
+                            "language": item.language,
                         },
                     }
                 )

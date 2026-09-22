@@ -15,49 +15,49 @@ from pydantic import BaseModel, ConfigDict, Field
 class TrendSignalCreateRequest(BaseModel):
     """Payload to ingest a raw trend signal."""
 
-    model_config = ConfigDict(extra='ignore')
+    model_config = ConfigDict(extra="ignore")
 
-    topic: str = Field(..., min_length=1, max_length=255, description='The observed topic text')
+    topic: str = Field(..., min_length=1, max_length=255, description="The observed topic text")
     region: str = Field(
         ...,
         min_length=2,
         max_length=64,
-        description='Geographic market scope (e.g. US, GLOBAL, UK, EU)',
+        description="Geographic market scope (e.g. US, GLOBAL, UK, EU)",
     )
     language: str = Field(
         ...,
         min_length=2,
         max_length=16,
-        description='Language of the signal (e.g. en, de, fr, es, ar)',
+        description="Language of the signal (e.g. en, de, fr, es, ar)",
     )
     source: str = Field(
         ...,
         min_length=1,
         max_length=64,
-        description='Ingestion source (e.g. google_trends, social, news, industry_feed)',
+        description="Ingestion source (e.g. google_trends, social, news, industry_feed)",
     )
     raw_volume: float = Field(default=0.0, ge=0.0, description="Raw volume/index in source's units")
     audience: str | None = Field(
-        default=None, max_length=64, description='Audience segment if applicable'
+        default=None, max_length=64, description="Audience segment if applicable"
     )
     time_bucket: str | None = Field(
-        default=None, max_length=32, description='Optional time bucket (e.g. 2026-W38)'
+        default=None, max_length=32, description="Optional time bucket (e.g. 2026-W38)"
     )
     observed_at: datetime | None = Field(
-        default=None, description='Observation timestamp (defaults to current UTC)'
+        default=None, description="Observation timestamp (defaults to current UTC)"
     )
     raw_metadata: dict[str, Any] = Field(
-        default_factory=dict, description='Source metadata for traceability'
+        default_factory=dict, description="Source metadata for traceability"
     )
 
 
 class TrendSignalBatchIngestRequest(BaseModel):
     """Payload to ingest multiple trend signals in batch."""
 
-    model_config = ConfigDict(extra='ignore')
+    model_config = ConfigDict(extra="ignore")
 
     signals: list[TrendSignalCreateRequest] = Field(
-        ..., min_length=1, max_length=1000, description='List of signals to ingest'
+        ..., min_length=1, max_length=1000, description="List of signals to ingest"
     )
 
 
@@ -97,7 +97,7 @@ class TrendSignalListResponse(BaseModel):
 class TrendClusterCreateRequest(BaseModel):
     """Payload to create or register a topic cluster manually."""
 
-    model_config = ConfigDict(extra='ignore')
+    model_config = ConfigDict(extra="ignore")
 
     name: str = Field(..., min_length=1, max_length=255)
     primary_topic: str = Field(..., min_length=1, max_length=255)
@@ -110,7 +110,7 @@ class TrendClusterCreateRequest(BaseModel):
 class TrendClusterUpdateRequest(BaseModel):
     """Payload to update a topic cluster."""
 
-    model_config = ConfigDict(extra='ignore')
+    model_config = ConfigDict(extra="ignore")
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     primary_topic: str | None = Field(default=None, min_length=1, max_length=255)
@@ -172,7 +172,7 @@ class RadarItemResponse(BaseModel):
     region: str
     language: str
     aliases: list[str] = Field(default_factory=list)
-    status: str = 'active'
+    status: str = "active"
     is_watchlisted: bool = False
     watchlist_id: UUID | None = None
 
@@ -214,7 +214,7 @@ class TrendDrillDownResponse(BaseModel):
 class TrendWatchlistCreateRequest(BaseModel):
     """Payload to add a topic to the organization's watchlist."""
 
-    model_config = ConfigDict(extra='ignore')
+    model_config = ConfigDict(extra="ignore")
 
     topic_name: str = Field(..., min_length=1, max_length=255)
     cluster_id: UUID | None = None
@@ -228,7 +228,7 @@ class TrendWatchlistCreateRequest(BaseModel):
 class TrendWatchlistUpdateRequest(BaseModel):
     """Payload to update a watchlist item."""
 
-    model_config = ConfigDict(extra='ignore')
+    model_config = ConfigDict(extra="ignore")
 
     topic_name: str | None = Field(default=None, min_length=1, max_length=255)
     target_region: str | None = None
@@ -272,13 +272,13 @@ class TrendWatchlistListResponse(BaseModel):
 class TrendClusterAndScoreRequest(BaseModel):
     """Payload to trigger background or synchronous trend clustering & scoring."""
 
-    model_config = ConfigDict(extra='ignore')
+    model_config = ConfigDict(extra="ignore")
 
     time_bucket: str | None = Field(
-        default=None, description='Time bucket to process (e.g. 2026-W38)'
+        default=None, description="Time bucket to process (e.g. 2026-W38)"
     )
-    region: str | None = Field(default=None, description='Optional region filter')
-    language: str | None = Field(default=None, description='Optional language filter')
+    region: str | None = Field(default=None, description="Optional region filter")
+    language: str | None = Field(default=None, description="Optional language filter")
 
 
 class TrendClusterAndScoreResponse(BaseModel):
@@ -288,7 +288,7 @@ class TrendClusterAndScoreResponse(BaseModel):
     scores_calculated: int
     signals_clustered: int
     time_bucket: str
-    status: str = 'completed'
+    status: str = "completed"
 
 
 class TrendClusterResponse(BaseModel):

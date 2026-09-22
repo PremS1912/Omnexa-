@@ -22,31 +22,31 @@ def _utcnow() -> datetime:
 class ContentBriefModel(Base):
     """Content Brief guiding grounded content generation."""
 
-    __tablename__ = 'content_briefs'
+    __tablename__ = "content_briefs"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     opportunity_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('opportunities.id', ondelete='SET NULL'),
+        ForeignKey("opportunities.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     topic: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     target_audience: Mapped[str] = mapped_column(String(255), nullable=False)
-    target_intent: Mapped[str] = mapped_column(String(64), nullable=False, default='informational')
+    target_intent: Mapped[str] = mapped_column(String(64), nullable=False, default="informational")
     primary_keywords: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     secondary_keywords: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     competitor_urls: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     outline: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
-    tone: Mapped[str] = mapped_column(String(64), nullable=False, default='professional')
+    tone: Mapped[str] = mapped_column(String(64), nullable=False, default="professional")
     target_word_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1500)
     key_takeaways: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     internal_link_suggestions: Mapped[list[str]] = mapped_column(
@@ -56,7 +56,7 @@ class ContentBriefModel(Base):
         JSONB, nullable=False, default=list
     )
     soundness_flags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default='draft', index=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft", index=True)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=False), nullable=False, default=_utcnow
@@ -66,29 +66,29 @@ class ContentBriefModel(Base):
     )
 
     drafts: Mapped[list[ContentDraftModel]] = relationship(
-        'ContentDraftModel',
-        back_populates='brief',
-        cascade='all, delete-orphan',
-        order_by='ContentDraftModel.created_at.desc()',
+        "ContentDraftModel",
+        back_populates="brief",
+        cascade="all, delete-orphan",
+        order_by="ContentDraftModel.created_at.desc()",
     )
 
 
 class ContentDraftModel(Base):
     """Grounded content draft versioned and scored."""
 
-    __tablename__ = 'content_drafts'
+    __tablename__ = "content_drafts"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     brief_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('content_briefs.id', ondelete='CASCADE'),
+        ForeignKey("content_briefs.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -97,9 +97,9 @@ class ContentDraftModel(Base):
     body_markdown: Mapped[str] = mapped_column(Text, nullable=False)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     word_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default='draft', index=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft", index=True)
     grounding_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
-    grounded_status: Mapped[str] = mapped_column(String(32), nullable=False, default='ungrounded')
+    grounded_status: Mapped[str] = mapped_column(String(32), nullable=False, default="ungrounded")
     optimization_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     optimization_breakdown: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict
@@ -112,37 +112,37 @@ class ContentDraftModel(Base):
         DateTime(timezone=False), nullable=False, default=_utcnow, onupdate=_utcnow
     )
 
-    brief: Mapped[ContentBriefModel] = relationship('ContentBriefModel', back_populates='drafts')
+    brief: Mapped[ContentBriefModel] = relationship("ContentBriefModel", back_populates="drafts")
     citations: Mapped[list[ContentCitationModel]] = relationship(
-        'ContentCitationModel',
-        back_populates='draft',
-        cascade='all, delete-orphan',
-        order_by='ContentCitationModel.created_at.asc()',
+        "ContentCitationModel",
+        back_populates="draft",
+        cascade="all, delete-orphan",
+        order_by="ContentCitationModel.created_at.asc()",
     )
     approvals: Mapped[list[ContentApprovalModel]] = relationship(
-        'ContentApprovalModel',
-        back_populates='draft',
-        cascade='all, delete-orphan',
-        order_by='ContentApprovalModel.created_at.desc()',
+        "ContentApprovalModel",
+        back_populates="draft",
+        cascade="all, delete-orphan",
+        order_by="ContentApprovalModel.created_at.desc()",
     )
 
 
 class ContentCitationModel(Base):
     """Structural citation linking a factual claim in a draft to verified source evidence."""
 
-    __tablename__ = 'content_citations'
+    __tablename__ = "content_citations"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     draft_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('content_drafts.id', ondelete='CASCADE'),
+        ForeignKey("content_drafts.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -159,32 +159,32 @@ class ContentCitationModel(Base):
         DateTime(timezone=False), nullable=False, default=_utcnow
     )
 
-    draft: Mapped[ContentDraftModel] = relationship('ContentDraftModel', back_populates='citations')
+    draft: Mapped[ContentDraftModel] = relationship("ContentDraftModel", back_populates="citations")
 
 
 class ContentApprovalModel(Base):
     """Approval audit record enforcing per-item review before content action/publishing."""
 
-    __tablename__ = 'content_approvals'
+    __tablename__ = "content_approvals"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     draft_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('content_drafts.id', ondelete='CASCADE'),
+        ForeignKey("content_drafts.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     decision: Mapped[str] = mapped_column(String(32), nullable=False)
     decided_by: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('users.id', ondelete='SET NULL'),
+        ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -197,4 +197,4 @@ class ContentApprovalModel(Base):
         DateTime(timezone=False), nullable=False, default=_utcnow
     )
 
-    draft: Mapped[ContentDraftModel] = relationship('ContentDraftModel', back_populates='approvals')
+    draft: Mapped[ContentDraftModel] = relationship("ContentDraftModel", back_populates="approvals")

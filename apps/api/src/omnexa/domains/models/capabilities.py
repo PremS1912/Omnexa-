@@ -4,11 +4,11 @@ from typing import Any
 
 
 class Capability:
-    CHAT = 'chat'
-    STREAMING = 'streaming'
-    TOOLS = 'tools'
-    VISION = 'vision'
-    REASONING = 'reasoning'
+    CHAT = "chat"
+    STREAMING = "streaming"
+    TOOLS = "tools"
+    VISION = "vision"
+    REASONING = "reasoning"
 
     ALL = frozenset({CHAT, STREAMING, TOOLS, VISION, REASONING})
 

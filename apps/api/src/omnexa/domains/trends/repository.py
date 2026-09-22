@@ -49,7 +49,7 @@ class TrendRepository:
         if not time_bucket:
             now_dt = observed_at or _utcnow()
             year, week, _ = now_dt.isocalendar()
-            time_bucket = f'{year}-W{week:02d}'
+            time_bucket = f"{year}-W{week:02d}"
 
         signal = TrendSignalModel(
             organization_id=organization_id,
@@ -183,7 +183,7 @@ class TrendRepository:
         metadata_json: dict[str, Any] | None = None,
     ) -> TrendClusterModel:
         if not cluster_key:
-            cluster_key = primary_topic.lower().strip().replace(' ', '-')
+            cluster_key = primary_topic.lower().strip().replace(" ", "-")
 
         cluster = TrendClusterModel(
             organization_id=organization_id,
@@ -192,7 +192,7 @@ class TrendRepository:
             primary_topic=primary_topic.strip(),
             aliases=aliases or [],
             category=category.strip() if category else None,
-            status='active',
+            status="active",
             signal_count=0,
             latest_momentum_score=0.0,
             latest_composite_score=0.0,
@@ -259,7 +259,7 @@ class TrendRepository:
             TrendClusterModel.organization_id == organization_id,
         )
         res = await self.session.execute(stmt)
-        return bool(getattr(res, 'rowcount', 0))
+        return bool(getattr(res, "rowcount", 0))
 
     # =========================================================================
     # Scores & Radar
@@ -283,7 +283,7 @@ class TrendRepository:
         dimension_weights: dict[str, Any],
         sample_size: int,
         contributing_sources: list[str],
-        score_version: str = 'v1.0.0',
+        score_version: str = "v1.0.0",
     ) -> TrendScoreModel:
         stmt = select(TrendScoreModel).where(
             TrendScoreModel.organization_id == organization_id,
@@ -378,9 +378,9 @@ class TrendRepository:
         )
         if time_bucket:
             stmt = stmt.where(TrendScoreModel.time_bucket == time_bucket.strip())
-        if region and region.upper() != 'ALL':
+        if region and region.upper() != "ALL":
             stmt = stmt.where(TrendScoreModel.region == region.upper().strip())
-        if language and language.lower() != 'all':
+        if language and language.lower() != "all":
             stmt = stmt.where(TrendScoreModel.language == language.lower().strip())
         if category:
             stmt = stmt.where(TrendClusterModel.category == category.strip())
@@ -457,4 +457,4 @@ class TrendRepository:
             TrendWatchlistModel.organization_id == organization_id,
         )
         res = await self.session.execute(stmt)
-        return bool(getattr(res, 'rowcount', 0))
+        return bool(getattr(res, "rowcount", 0))

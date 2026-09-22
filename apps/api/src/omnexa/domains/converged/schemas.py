@@ -65,7 +65,7 @@ class ConvergedIntelligenceRunResponse(BaseModel):
 class ConvergedRecommendationDecisionRequest(BaseModel):
     """Request to approve or reject a strategic recommendation."""
 
-    decision: str = Field(pattern='^(approve|reject)$')
+    decision: str = Field(pattern="^(approve|reject)$")
     execute_action: bool = Field(default=True)
     rationale: str | None = None
 

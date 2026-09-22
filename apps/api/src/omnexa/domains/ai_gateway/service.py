@@ -59,14 +59,14 @@ class GatewayService:
         self, model_id: str, request: ChatCompletionRequest
     ) -> ChatCompletionResponse:
         if self._registry is None:
-            raise GatewayNotImplemented(provider='registry')
+            raise GatewayNotImplemented(provider="registry")
         try:
             model = await self._registry.resolve_by_canonical_id(model_id)
         except ModelNotRegistered as exc:
             raise GatewayNotImplemented(provider=model_id) from exc
         except ModelDisabled as exc:
             raise GatewayNotImplemented(provider=model_id) from exc
-        provider_name = model.name if hasattr(model, 'name') else None
+        provider_name = model.name if hasattr(model, "name") else None
         if provider_name is None:
             provider_name = str(model.provider_id)
         adapter = self.get_adapter(provider_name)
@@ -77,12 +77,12 @@ class GatewayService:
 
     async def resolve_and_stream(self, model_id: str, request: ChatCompletionRequest) -> Any:
         if self._registry is None:
-            raise GatewayNotImplemented(provider='registry')
+            raise GatewayNotImplemented(provider="registry")
         try:
             model = await self._registry.resolve_by_canonical_id(model_id)
         except (ModelNotRegistered, ModelDisabled) as exc:
             raise GatewayNotImplemented(provider=model_id) from exc
-        provider_name = model.name if hasattr(model, 'name') else None
+        provider_name = model.name if hasattr(model, "name") else None
         if provider_name is None:
             provider_name = str(model.provider_id)
         adapter = self.get_adapter(provider_name)
@@ -119,21 +119,21 @@ def create_gateway_service_from_config(
     service = GatewayService()
     for config in configs:
         adapter_config = config.config or {}
-        if config.provider == 'test':
+        if config.provider == "test":
             from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
 
             adapter: BaseProviderAdapter = TestProviderAdapter()
             service.register(adapter)
-        elif config.provider == 'ollama':
+        elif config.provider == "ollama":
             from omnexa.domains.ai_gateway.adapters import OllamaAdapter
 
-            base_url = adapter_config.get('base_url', 'http://localhost:11434')
+            base_url = adapter_config.get("base_url", "http://localhost:11434")
             service.register(OllamaAdapter(base_url=base_url))
-        elif config.provider in ('openai_compatible', 'vllm'):
+        elif config.provider in ("openai_compatible", "vllm"):
             from omnexa.domains.ai_gateway.adapters import OpenAICompatibleAdapter
 
-            base_url = adapter_config.get('base_url', 'http://localhost:8000/v1')
-            api_key = adapter_config.get('api_key', 'none')
+            base_url = adapter_config.get("base_url", "http://localhost:8000/v1")
+            api_key = adapter_config.get("api_key", "none")
             service.register(
                 OpenAICompatibleAdapter(
                     base_url=base_url,

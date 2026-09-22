@@ -28,13 +28,13 @@ from omnexa.domains.trends.schemas import (
 )
 from omnexa.domains.trends.service import TrendService
 
-router = APIRouter(prefix='/trends', tags=['Trend Intelligence'])
+router = APIRouter(prefix="/trends", tags=["Trend Intelligence"])
 
 
 # =============================================================================
 # Signals
 # =============================================================================
-@router.post('/signals', response_model=TrendSignalResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/signals", response_model=TrendSignalResponse, status_code=status.HTTP_201_CREATED)
 async def ingest_signal(
     payload: TrendSignalCreateRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -47,12 +47,12 @@ async def ingest_signal(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to ingest trend signal: {exc}',
+            detail=f"Failed to ingest trend signal: {exc}",
         ) from exc
 
 
 @router.post(
-    '/signals/batch',
+    "/signals/batch",
     response_model=list[TrendSignalResponse],
     status_code=status.HTTP_201_CREATED,
 )
@@ -68,11 +68,11 @@ async def batch_ingest_signals(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to batch ingest trend signals: {exc}',
+            detail=f"Failed to batch ingest trend signals: {exc}",
         ) from exc
 
 
-@router.get('/signals', response_model=TrendSignalListResponse)
+@router.get("/signals", response_model=TrendSignalListResponse)
 async def list_signals(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[TrendService, Depends(get_trend_service)],
@@ -103,18 +103,18 @@ async def list_signals(
 # =============================================================================
 # The Radar
 # =============================================================================
-@router.get('/radar', response_model=RadarViewResponse)
+@router.get("/radar", response_model=RadarViewResponse)
 async def get_radar(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[TrendService, Depends(get_trend_service)],
     user: Annotated[User, Depends(get_current_user)],
-    view_type: str = Query(default='global'),
+    view_type: str = Query(default="global"),
     region: str | None = Query(default=None),
     language: str | None = Query(default=None),
     industry: str | None = Query(default=None),
     audience: str | None = Query(default=None),
     time_bucket: str | None = Query(default=None),
-    min_score: float = Query(default=0.0, ge=0.0, le=100.0, alias='min_composite_score'),
+    min_score: float = Query(default=0.0, ge=0.0, le=100.0, alias="min_composite_score"),
     limit: int = Query(default=50, ge=1, le=100),
 ) -> RadarViewResponse:
     """The Global Trending Topics Radar with multi-dimension filtering."""
@@ -135,7 +135,7 @@ async def get_radar(
 # Clusters
 # =============================================================================
 @router.post(
-    '/clusters',
+    "/clusters",
     response_model=TrendClusterResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -151,16 +151,16 @@ async def create_cluster(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to create topic cluster: {exc}',
+            detail=f"Failed to create topic cluster: {exc}",
         ) from exc
 
 
-@router.get('/clusters', response_model=TrendClusterListResponse)
+@router.get("/clusters", response_model=TrendClusterListResponse)
 async def list_clusters(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[TrendService, Depends(get_trend_service)],
     user: Annotated[User, Depends(get_current_user)],
-    status_filter: str | None = Query(default=None, alias='status'),
+    status_filter: str | None = Query(default=None, alias="status"),
     category: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=50, ge=1, le=100),
@@ -175,7 +175,7 @@ async def list_clusters(
     )
 
 
-@router.get('/clusters/{cluster_id}', response_model=TrendClusterResponse)
+@router.get("/clusters/{cluster_id}", response_model=TrendClusterResponse)
 async def get_cluster(
     cluster_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -187,12 +187,12 @@ async def get_cluster(
     if not cluster:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Topic cluster not found',
+            detail="Topic cluster not found",
         )
     return cluster
 
 
-@router.patch('/clusters/{cluster_id}', response_model=TrendClusterResponse)
+@router.patch("/clusters/{cluster_id}", response_model=TrendClusterResponse)
 async def update_cluster(
     cluster_id: UUID,
     payload: TrendClusterUpdateRequest,
@@ -205,12 +205,12 @@ async def update_cluster(
     if not cluster:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Topic cluster not found',
+            detail="Topic cluster not found",
         )
     return cluster
 
 
-@router.delete('/clusters/{cluster_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/clusters/{cluster_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_cluster(
     cluster_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -222,12 +222,12 @@ async def delete_cluster(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Topic cluster not found',
+            detail="Topic cluster not found",
         )
 
 
 @router.get(
-    '/clusters/{cluster_id}/drilldown',
+    "/clusters/{cluster_id}/drilldown",
     response_model=TrendDrillDownResponse,
 )
 async def get_cluster_drilldown(
@@ -241,12 +241,12 @@ async def get_cluster_drilldown(
     if not res:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Topic cluster not found',
+            detail="Topic cluster not found",
         )
     return res
 
 
-@router.post('/cluster-and-score', response_model=TrendClusterAndScoreResponse)
+@router.post("/cluster-and-score", response_model=TrendClusterAndScoreResponse)
 async def cluster_and_score(
     payload: TrendClusterAndScoreRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -263,7 +263,7 @@ async def cluster_and_score(
 
 
 @router.post(
-    '/watchlist',
+    "/watchlist",
     response_model=TrendWatchlistResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -279,11 +279,11 @@ async def add_to_watchlist(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to add to watchlist: {exc}',
+            detail=f"Failed to add to watchlist: {exc}",
         ) from exc
 
 
-@router.get('/watchlist', response_model=TrendWatchlistListResponse)
+@router.get("/watchlist", response_model=TrendWatchlistListResponse)
 async def list_watchlist(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[TrendService, Depends(get_trend_service)],
@@ -294,7 +294,7 @@ async def list_watchlist(
     return await service.list_watchlist(organization_id, is_active=is_active)
 
 
-@router.patch('/watchlist/{item_id}', response_model=TrendWatchlistResponse)
+@router.patch("/watchlist/{item_id}", response_model=TrendWatchlistResponse)
 async def update_watchlist_item(
     item_id: UUID,
     payload: TrendWatchlistUpdateRequest,
@@ -307,12 +307,12 @@ async def update_watchlist_item(
     if not item:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Watchlist item not found',
+            detail="Watchlist item not found",
         )
     return item
 
 
-@router.delete('/watchlist/{item_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/watchlist/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_watchlist_item(
     item_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -324,5 +324,5 @@ async def delete_watchlist_item(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='Watchlist item not found',
+            detail="Watchlist item not found",
         )

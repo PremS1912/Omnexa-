@@ -273,7 +273,7 @@ class AdminRepository:
         organization_id: UUID,
         metric_name: str,
         quantity: float = 1.0,
-        unit: str = 'count',
+        unit: str = "count",
         user_id: UUID | None = None,
         metadata_json: dict[str, Any] | None = None,
     ) -> PlatformUsageRecordModel:
@@ -298,8 +298,8 @@ class AdminRepository:
         query = select(
             PlatformUsageRecordModel.metric_name,
             PlatformUsageRecordModel.unit,
-            func.sum(PlatformUsageRecordModel.quantity).label('total_quantity'),
-            func.count(PlatformUsageRecordModel.id).label('total_count'),
+            func.sum(PlatformUsageRecordModel.quantity).label("total_quantity"),
+            func.count(PlatformUsageRecordModel.id).label("total_count"),
         ).group_by(PlatformUsageRecordModel.metric_name, PlatformUsageRecordModel.unit)
 
         if organization_id is not None:
@@ -314,10 +314,10 @@ class AdminRepository:
         for row in result.all():
             items.append(
                 {
-                    'metric_name': row.metric_name,
-                    'unit': row.unit,
-                    'total_quantity': float(row.total_quantity or 0.0),
-                    'count': int(row.total_count or 0),
+                    "metric_name": row.metric_name,
+                    "unit": row.unit,
+                    "total_quantity": float(row.total_quantity or 0.0),
+                    "count": int(row.total_count or 0),
                 }
             )
         return items
@@ -344,25 +344,24 @@ class AdminRepository:
                 .where(OrganizationMembership.organization_id == organization_id)
             )
         else:
-            base_query = select(User, func.null().label('role'))
+            base_query = select(User, func.null().label("role"))
             count_query = select(func.count(User.id))
 
         total = (await self.session.execute(count_query)).scalar_one()
         rows = (
-            (await self.session.execute(base_query.order_by(User.email).offset(offset).limit(limit)))
-            .all()
-        )
+            await self.session.execute(base_query.order_by(User.email).offset(offset).limit(limit))
+        ).all()
         users = []
         for user, role in rows:
             users.append(
                 {
-                    'id': user.id,
-                    'email': user.email,
-                    'first_name': user.first_name,
-                    'last_name': user.last_name,
-                    'is_active': user.is_active,
-                    'created_at': user.created_at,
-                    'role': role,
+                    "id": user.id,
+                    "email": user.email,
+                    "first_name": user.first_name,
+                    "last_name": user.last_name,
+                    "is_active": user.is_active,
+                    "created_at": user.created_at,
+                    "role": role,
                 }
             )
         return users, total
@@ -378,11 +377,11 @@ class AdminRepository:
         if not user:
             return None
 
-        for field in ('first_name', 'last_name', 'is_active'):
+        for field in ("first_name", "last_name", "is_active"):
             if field in updates and updates[field] is not None:
                 setattr(user, field, updates[field])
 
-        if 'role' in updates and updates['role'] is not None and organization_id is not None:
+        if "role" in updates and updates["role"] is not None and organization_id is not None:
             m_res = await self.session.execute(
                 select(OrganizationMembership).where(
                     OrganizationMembership.user_id == user_id,
@@ -391,7 +390,7 @@ class AdminRepository:
             )
             membership = m_res.scalar_one_or_none()
             if membership:
-                membership.role = updates['role']
+                membership.role = updates["role"]
 
         await self.session.flush()
         return user
@@ -405,8 +404,10 @@ class AdminRepository:
         total = (await self.session.execute(count_query)).scalar_one()
 
         query = (
-            select(Organization, func.count(OrganizationMembership.id).label('member_count'))
-            .outerjoin(OrganizationMembership, OrganizationMembership.organization_id == Organization.id)
+            select(Organization, func.count(OrganizationMembership.id).label("member_count"))
+            .outerjoin(
+                OrganizationMembership, OrganizationMembership.organization_id == Organization.id
+            )
             .group_by(Organization.id)
             .order_by(Organization.name)
             .offset(offset)
@@ -417,11 +418,11 @@ class AdminRepository:
         for org, member_count in rows:
             orgs.append(
                 {
-                    'id': org.id,
-                    'name': org.name,
-                    'slug': org.slug,
-                    'created_at': org.created_at,
-                    'member_count': int(member_count or 0),
+                    "id": org.id,
+                    "name": org.name,
+                    "slug": org.slug,
+                    "created_at": org.created_at,
+                    "member_count": int(member_count or 0),
                 }
             )
         return orgs, total
@@ -437,9 +438,8 @@ class AdminRepository:
         org = result.scalar_one_or_none()
         if not org:
             return None
-        for field in ('name', 'slug'):
+        for field in ("name", "slug"):
             if field in updates and updates[field] is not None:
                 setattr(org, field, updates[field])
         await self.session.flush()
         return org
-

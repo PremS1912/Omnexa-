@@ -11,15 +11,15 @@ from omnexa.domains.integrations.service import IntegrationService
 
 
 async def get_organization_id(request: Request) -> UUID:
-    organization_id = getattr(request.state, 'organization_id', None)
+    organization_id = getattr(request.state, "organization_id", None)
     if isinstance(organization_id, UUID):
         return organization_id
     if isinstance(organization_id, str):
         try:
             return UUID(organization_id)
         except ValueError as exc:
-            raise ValueError('Organization context is invalid') from exc
-    raise ValueError('Organization context is required')
+            raise ValueError("Organization context is invalid") from exc
+    raise ValueError("Organization context is required")
 
 
 async def get_integration_service(

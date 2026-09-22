@@ -8,35 +8,35 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 class CrawlCreateRequest(BaseModel):
     """Payload to initiate a new SEO crawl."""
 
     target_domain: str = Field(
-        ..., min_length=1, max_length=255, description='Root domain or URL to crawl'
+        ..., min_length=1, max_length=255, description="Root domain or URL to crawl"
     )
     seed_urls: list[str] | None = Field(
-        default=None, description='Optional explicit seed URLs. Defaults to target_domain.'
+        default=None, description="Optional explicit seed URLs. Defaults to target_domain."
     )
-    max_pages: int = Field(default=100, ge=1, le=1000, description='Max pages to crawl')
-    max_depth: int = Field(default=5, ge=0, le=20, description='Max crawl depth from seeds')
+    max_pages: int = Field(default=100, ge=1, le=1000, description="Max pages to crawl")
+    max_depth: int = Field(default=5, ge=0, le=20, description="Max crawl depth from seeds")
     crawl_delay_ms: int = Field(
-        default=100, ge=0, le=5000, description='Delay between requests in ms'
+        default=100, ge=0, le=5000, description="Delay between requests in ms"
     )
-    max_concurrency: int = Field(default=4, ge=1, le=10, description='Max concurrent requests')
+    max_concurrency: int = Field(default=4, ge=1, le=10, description="Max concurrent requests")
     include_subdomains: bool = Field(
-        default=True, description='Whether to crawl subdomains of the target domain'
+        default=True, description="Whether to crawl subdomains of the target domain"
     )
     exclude_patterns: list[str] | None = Field(
-        default=None, description='Regex patterns of URL paths to exclude'
+        default=None, description="Regex patterns of URL paths to exclude"
     )
     fetch_sitemaps: bool = Field(
-        default=True, description='Whether to discover and seed from sitemap.xml'
+        default=True, description="Whether to discover and seed from sitemap.xml"
     )
     respect_robots: bool = Field(
-        default=True, description='Whether to respect robots.txt rules and crawl-delay'
+        default=True, description="Whether to respect robots.txt rules and crawl-delay"
     )
 
 
@@ -231,7 +231,7 @@ class SEOSiteSyncRequest(BaseModel):
     """Request payload to trigger external data sync."""
 
     days: int = Field(default=28, ge=1, le=365)
-    source: str = Field(default='all', pattern='^(all|gsc|ga)$')
+    source: str = Field(default="all", pattern="^(all|gsc|ga)$")
 
 
 class SEOSiteSyncResponse(BaseModel):

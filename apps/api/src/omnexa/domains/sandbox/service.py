@@ -24,12 +24,12 @@ from omnexa.domains.sandbox.schemas import (
 logger = logging.getLogger(__name__)
 
 _DEFAULT_LIMITS = {
-    'cpu_seconds': 30,
-    'memory_mb': 256,
-    'disk_mb': 64,
-    'wall_clock_seconds': 60,
-    'max_processes': 4,
-    'max_files': 100,
+    "cpu_seconds": 30,
+    "memory_mb": 256,
+    "disk_mb": 64,
+    "wall_clock_seconds": 60,
+    "max_processes": 4,
+    "max_files": 100,
 }
 
 
@@ -52,7 +52,7 @@ class SandboxService:
             organization_id=organization_id,
             code=data.code,
             resource_limits=data.resource_limits or _DEFAULT_LIMITS,
-            status='creating',
+            status="creating",
         )
         await self._runtime.create_session(
             str(organization_id),
@@ -73,14 +73,14 @@ class SandboxService:
         session = await self.repo.get_session(session_id)
         if session is None:
             raise SandboxNotRunning(session_id=str(session_id))
-        if session.status not in ('creating', 'running'):
+        if session.status not in ("creating", "running"):
             raise SandboxError(
-                code='sandbox.bad_state',
-                message=f'Cannot execute in session with status {session.status}',
+                code="sandbox.bad_state",
+                message=f"Cannot execute in session with status {session.status}",
             )
         if request.code:
             session.code = request.code[:100000]
-        session.status = 'running'
+        session.status = "running"
         session.started_at = datetime.now(UTC)
         await self.repo.update_session(session)
 
@@ -88,32 +88,32 @@ class SandboxService:
             result = await self._runtime.execute(
                 str(session_id), request.code, timeout=request.timeout
             )
-            session.stdout = result.get('stdout', '')
-            session.stderr = result.get('stderr', '')
-            session.exit_code = result.get('exit_code')
-            session.status = result.get('status', 'completed')
+            session.stdout = result.get("stdout", "")
+            session.stderr = result.get("stderr", "")
+            session.exit_code = result.get("exit_code")
+            session.status = result.get("status", "completed")
             session.finished_at = datetime.now(UTC)
             await self.repo.update_session(session)
             return result
         except SandboxTimeout:
-            session.status = 'timeout'
+            session.status = "timeout"
             session.finished_at = datetime.now(UTC)
             await self.repo.update_session(session)
             raise
         except Exception as exc:
-            logger.error(f'Sandbox execution error: {type(exc).__name__}: {exc}')
-            session.status = 'failed'
+            logger.error(f"Sandbox execution error: {type(exc).__name__}: {exc}")
+            session.status = "failed"
             session.stderr = str(exc)
             session.finished_at = datetime.now(UTC)
             await self.repo.update_session(session)
-            raise SandboxError(code='sandbox.execution_error', message=str(exc)) from exc
+            raise SandboxError(code="sandbox.execution_error", message=str(exc)) from exc
 
     async def cancel(self, session_id: UUID) -> bool:
         session = await self.repo.get_session(session_id)
         if session is None:
             return False
         result = await self._runtime.cancel(str(session_id))
-        session.status = 'cancelled'
+        session.status = "cancelled"
         session.finished_at = datetime.now(UTC)
         await self.repo.update_session(session)
         return result
@@ -124,7 +124,7 @@ class SandboxService:
             return False
         result = await self._runtime.destroy(str(session_id))
         if result:
-            session.status = 'destroyed'
+            session.status = "destroyed"
             session.finished_at = datetime.now(UTC)
             await self.repo.update_session(session)
         return result

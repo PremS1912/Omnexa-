@@ -29,7 +29,7 @@ from omnexa.domains.auth.models import (
 _hasher = PasswordHasher()
 _serializer = URLSafeTimedSerializer(
     settings.auth_access_token_secret,
-    salt='auth-access-token',
+    salt="auth-access-token",
 )
 
 
@@ -64,11 +64,11 @@ def create_access_token(user_id: UUID, org_id: UUID, family_id: UUID) -> str:
     now = datetime.now(UTC)
     expiry = now + timedelta(minutes=settings.auth_access_token_expiry_minutes)
     payload = {
-        'sub': str(user_id),
-        'org': str(org_id),
-        'fam': str(family_id),
-        'iat': int(now.timestamp()),
-        'exp': int(expiry.timestamp()),
+        "sub": str(user_id),
+        "org": str(org_id),
+        "fam": str(family_id),
+        "iat": int(now.timestamp()),
+        "exp": int(expiry.timestamp()),
     }
     return _serializer.dumps(payload)
 
@@ -125,7 +125,7 @@ class AuthService:
             .join(OrganizationMembership)
             .where(
                 OrganizationMembership.user_id == user_id,
-                OrganizationMembership.role == 'owner',
+                OrganizationMembership.role == "owner",
             )
         )
         return result.scalar_one_or_none()
@@ -148,11 +148,11 @@ class AuthService:
         await self.session.flush()
 
         return {
-            'access_token': access_token,
-            'refresh_token': refresh_token,
-            'token_type': 'Bearer',
-            'expires_in': settings.auth_access_token_expiry_minutes * 60,
-            'family_id': str(family_id),
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "Bearer",
+            "expires_in": settings.auth_access_token_expiry_minutes * 60,
+            "family_id": str(family_id),
         }
 
     async def refresh_token(self, token: str) -> dict[str, Any] | None:
@@ -242,7 +242,7 @@ class OrganizationService:
         membership = OrganizationMembership(
             user_id=owner_id,
             organization_id=org.id,
-            role='owner',
+            role="owner",
         )
         self.session.add(membership)
         await self.session.flush()
@@ -281,5 +281,5 @@ class OrganizationService:
         membership = await self.get_membership(user_id, organization_id)
         if membership is None:
             return False
-        role_hierarchy = {'owner': 3, 'admin': 2, 'member': 1}
+        role_hierarchy = {"owner": 3, "admin": 2, "member": 1}
         return role_hierarchy.get(membership.role, 0) >= role_hierarchy.get(required_role, 0)

@@ -18,7 +18,7 @@ def _utcnow() -> datetime:
 
 
 class IntegrationDefinition(Base):
-    __tablename__ = 'integration_definitions'
+    __tablename__ = "integration_definitions"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     key: Mapped[str] = mapped_column(String(100), nullable=False, unique=True, index=True)
@@ -37,29 +37,29 @@ class IntegrationDefinition(Base):
         DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow
     )
 
-    connections: Mapped[list['IntegrationConnection']] = relationship(
-        back_populates='definition', cascade='all, delete-orphan'
+    connections: Mapped[list["IntegrationConnection"]] = relationship(
+        back_populates="definition", cascade="all, delete-orphan"
     )
 
 
 class IntegrationConnection(Base):
-    __tablename__ = 'integration_connections'
+    __tablename__ = "integration_connections"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     definition_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('integration_definitions.id', ondelete='RESTRICT'),
+        ForeignKey("integration_definitions.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    status: Mapped[str] = mapped_column(String(50), nullable=False, default='pending')
+    status: Mapped[str] = mapped_column(String(50), nullable=False, default="pending")
     encrypted_credentials: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, default=dict
     )
@@ -75,29 +75,29 @@ class IntegrationConnection(Base):
     )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    definition: Mapped[IntegrationDefinition] = relationship(back_populates='connections')
+    definition: Mapped[IntegrationDefinition] = relationship(back_populates="connections")
 
 
 class IntegrationOAuthState(Base):
-    __tablename__ = 'integration_oauth_states'
+    __tablename__ = "integration_oauth_states"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     connection_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('integration_connections.id', ondelete='CASCADE'),
+        ForeignKey("integration_connections.id", ondelete="CASCADE"),
         nullable=False,
         unique=True,
         index=True,
     )
     definition_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('integration_definitions.id', ondelete='CASCADE'),
+        ForeignKey("integration_definitions.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -113,27 +113,27 @@ class IntegrationOAuthState(Base):
 
 
 class IntegrationActionApproval(Base):
-    __tablename__ = 'integration_action_approvals'
+    __tablename__ = "integration_action_approvals"
     __table_args__ = (
-        UniqueConstraint('organization_id', 'id', name='uq_integration_approvals_org_id'),
+        UniqueConstraint("organization_id", "id", name="uq_integration_approvals_org_id"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     connection_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('integration_connections.id', ondelete='CASCADE'),
+        ForeignKey("integration_connections.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     action_key: Mapped[str] = mapped_column(String(255), nullable=False)
     arguments_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    status: Mapped[str] = mapped_column(String(50), nullable=False, default='pending')
+    status: Mapped[str] = mapped_column(String(50), nullable=False, default="pending")
     approved_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -143,25 +143,25 @@ class IntegrationActionApproval(Base):
 
 
 class IntegrationActionIdempotency(Base):
-    __tablename__ = 'integration_action_idempotency'
+    __tablename__ = "integration_action_idempotency"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False)
     connection_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('integration_connections.id', ondelete='CASCADE'),
+        ForeignKey("integration_connections.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     action_key: Mapped[str] = mapped_column(String(255), nullable=False)
     arguments_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    status: Mapped[str] = mapped_column(String(50), nullable=False, default='completed')
+    status: Mapped[str] = mapped_column(String(50), nullable=False, default="completed")
     result_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error_code: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -171,26 +171,26 @@ class IntegrationActionIdempotency(Base):
 
     __table_args__ = (
         UniqueConstraint(
-            'organization_id',
-            'idempotency_key',
-            name='uq_integration_idempotency_org_key',
+            "organization_id",
+            "idempotency_key",
+            name="uq_integration_idempotency_org_key",
         ),
     )
 
 
 class IntegrationAuditRecord(Base):
-    __tablename__ = 'integration_audit_records'
+    __tablename__ = "integration_audit_records"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     connection_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('integration_connections.id', ondelete='SET NULL'),
+        ForeignKey("integration_connections.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -207,24 +207,24 @@ class IntegrationAuditRecord(Base):
 
 
 class IntegrationWebhookEvent(Base):
-    __tablename__ = 'integration_webhook_events'
+    __tablename__ = "integration_webhook_events"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     definition_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('integration_definitions.id', ondelete='CASCADE'),
+        ForeignKey("integration_definitions.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     connection_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('integration_connections.id', ondelete='CASCADE'),
+        ForeignKey("integration_connections.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -232,7 +232,7 @@ class IntegrationWebhookEvent(Base):
     event_type: Mapped[str] = mapped_column(String(255), nullable=False)
     normalized_event: Mapped[dict[str, Any]] = mapped_column(JSONB(), nullable=False, default=dict)
     payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    status: Mapped[str] = mapped_column(String(50), nullable=False, default='received')
+    status: Mapped[str] = mapped_column(String(50), nullable=False, default="received")
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
@@ -240,8 +240,8 @@ class IntegrationWebhookEvent(Base):
 
     __table_args__ = (
         UniqueConstraint(
-            'organization_id',
-            'provider_event_id',
-            name='uq_integration_webhooks_org_event',
+            "organization_id",
+            "provider_event_id",
+            name="uq_integration_webhooks_org_event",
         ),
     )

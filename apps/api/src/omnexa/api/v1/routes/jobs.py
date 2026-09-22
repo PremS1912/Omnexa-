@@ -26,20 +26,20 @@ class JobCreateResponse(BaseModel):
     status: JobStatus
 
 
-@router.get('', response_model=JobListResponse)
+@router.get("", response_model=JobListResponse)
 async def list_jobs(
     request: Request,
     user: User = Depends(get_current_user),
-    cursor: str | None = Query(None, description='Pagination cursor'),
-    limit: int = Query(20, ge=1, le=100, description='Maximum items to return'),
-    status: JobStatus | None = Query(None, description='Filter by job status'),
-    type: str | None = Query(None, description='Filter by job type'),
+    cursor: str | None = Query(None, description="Pagination cursor"),
+    limit: int = Query(20, ge=1, le=100, description="Maximum items to return"),
+    status: JobStatus | None = Query(None, description="Filter by job status"),
+    type: str | None = Query(None, description="Filter by job type"),
     service: JobsService = Depends(get_jobs_service),
 ) -> JobListResponse:
     """List jobs with pagination and filtering."""
-    org_id = getattr(request.state, 'organization_id', None)
+    org_id = getattr(request.state, "organization_id", None)
     if org_id is None:
-        raise HTTPException(status_code=401, detail='Authentication required')
+        raise HTTPException(status_code=401, detail="Authentication required")
 
     jobs = await service.list_jobs(
         organization_id=uuid.UUID(org_id),
@@ -62,7 +62,7 @@ async def list_jobs(
     )
 
 
-@router.post('', response_model=JobCreateResponse, status_code=202)
+@router.post("", response_model=JobCreateResponse, status_code=202)
 async def create_job(
     request: Request,
     user: User = Depends(get_current_user),
@@ -70,18 +70,18 @@ async def create_job(
     service: JobsService = Depends(get_jobs_service),
 ) -> JobCreateResponse:
     """Create a new job."""
-    org_id = getattr(request.state, 'organization_id', None)
+    org_id = getattr(request.state, "organization_id", None)
     if org_id is None:
-        raise HTTPException(status_code=401, detail='Authentication required')
+        raise HTTPException(status_code=401, detail="Authentication required")
 
     response = await service.create_job(
         organization_id=uuid.UUID(org_id),
-        job_create=job_create or JobCreate(type='', payload={}),
+        job_create=job_create or JobCreate(type="", payload={}),
     )
     return JobCreateResponse(job_id=response.id, status=response.status)
 
 
-@router.get('/{job_id}', response_model=JobResponse)
+@router.get("/{job_id}", response_model=JobResponse)
 async def get_job(
     request: Request,
     job_id: uuid.UUID,
@@ -89,14 +89,14 @@ async def get_job(
     service: JobsService = Depends(get_jobs_service),
 ) -> JobResponse:
     """Get a job by ID."""
-    org_id = getattr(request.state, 'organization_id', None)
+    org_id = getattr(request.state, "organization_id", None)
     if org_id is None:
-        raise HTTPException(status_code=401, detail='Authentication required')
+        raise HTTPException(status_code=401, detail="Authentication required")
 
     job = await service.get_job(
         organization_id=uuid.UUID(org_id),
         job_id=job_id,
     )
     if job is None:
-        raise HTTPException(status_code=404, detail='Job not found')
+        raise HTTPException(status_code=404, detail="Job not found")
     return job

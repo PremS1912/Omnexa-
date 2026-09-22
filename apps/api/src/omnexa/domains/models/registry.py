@@ -70,11 +70,11 @@ class RegistryService:
 
     def has_capability(self, model: ModelResponse, capability: str) -> bool:
         direct_attrs = {
-            'chat': model.supports_chat,
-            'streaming': model.supports_streaming,
-            'tools': model.supports_tools,
-            'vision': model.supports_vision,
-            'reasoning': model.supports_reasoning,
+            "chat": model.supports_chat,
+            "streaming": model.supports_streaming,
+            "tools": model.supports_tools,
+            "vision": model.supports_vision,
+            "reasoning": model.supports_reasoning,
         }
         if capability in direct_attrs:
             return direct_attrs[capability]

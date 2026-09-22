@@ -24,7 +24,7 @@ from omnexa.domains.jobs.schemas import JobStatus
 
 
 class JobModel(Base):
-    __tablename__ = 'jobs'
+    __tablename__ = "jobs"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     organization_id: Mapped[UUID | None] = mapped_column(
@@ -51,9 +51,9 @@ class JobModel(Base):
 
     __table_args__ = (
         UniqueConstraint(
-            'organization_id',
-            'idempotency_key',
-            name='uq_jobs_organization_idempotency_key',
+            "organization_id",
+            "idempotency_key",
+            name="uq_jobs_organization_idempotency_key",
         ),
     )
 
@@ -112,7 +112,7 @@ class JobsRepository:
             .where(
                 JobModel.id == job_id,
                 JobModel.claim_token == claim_token,
-                JobModel.status == 'running',
+                JobModel.status == "running",
                 JobModel.cancel_requested.is_(False),
                 JobModel.lease_until > now,
             )
@@ -134,7 +134,7 @@ class JobsRepository:
             .where(
                 JobModel.id == job_id,
                 JobModel.claim_token == claim_token,
-                JobModel.status == 'running',
+                JobModel.status == "running",
                 JobModel.cancel_requested.is_(False),
                 JobModel.lease_until >= now,
             )
@@ -161,14 +161,14 @@ class JobsRepository:
             .where(
                 JobModel.id == job_id,
                 JobModel.claim_token == claim_token,
-                JobModel.status == 'running',
+                JobModel.status == "running",
             )
             .with_for_update()
         )
         job = result.scalar_one_or_none()
         if job is None:
             return False
-        job.status = 'cancelled'
+        job.status = "cancelled"
         job.cancel_requested = True
         job.completed_at = now
         job.claim_token = None
@@ -191,7 +191,7 @@ class JobsRepository:
             .where(
                 JobModel.id == job_id,
                 JobModel.claim_token == claim_token,
-                JobModel.status == 'running',
+                JobModel.status == "running",
                 JobModel.cancel_requested.is_(False),
             )
             .with_for_update()
@@ -199,7 +199,7 @@ class JobsRepository:
         job = result.scalar_one_or_none()
         if job is None:
             return False
-        job.status = 'queued'
+        job.status = "queued"
         job.claim_token = None
         job.claimed_at = None
         job.lease_until = None
@@ -257,8 +257,8 @@ class JobsRepository:
             select(JobModel)
             .where(
                 or_(
-                    JobModel.status == 'queued',
-                    (JobModel.status == 'running')
+                    JobModel.status == "queued",
+                    (JobModel.status == "running")
                     & or_(JobModel.lease_until < now, JobModel.lease_until.is_(None)),
                 ),
                 JobModel.cancel_requested.is_(False),
@@ -272,7 +272,7 @@ class JobsRepository:
         job = result.scalar_one_or_none()
         if job is None:
             return None
-        job.status = 'running'
+        job.status = "running"
         job.claim_token = str(uuid4())
         job.claimed_at = now
         job.lease_until = now + timedelta(seconds=lease_seconds)
@@ -289,7 +289,7 @@ class JobsRepository:
         now: datetime | None = None,
     ) -> JobModel:
         now = now or datetime.now(UTC).replace(tzinfo=None)
-        job.status = 'completed'
+        job.status = "completed"
         job.result = result
         job.error = None
         job.last_error = None
@@ -316,13 +316,13 @@ class JobsRepository:
         job.updated_at = now
         max_attempts = job.max_attempts or 3
         if not retryable or (job.attempts or 0) >= max_attempts:
-            job.status = 'failed'
+            job.status = "failed"
             job.completed_at = now
             job.claim_token = None
             job.claimed_at = None
             job.lease_until = None
         else:
-            job.status = 'queued'
+            job.status = "queued"
             job.claim_token = None
             job.claimed_at = None
             job.lease_until = None
@@ -333,10 +333,10 @@ class JobsRepository:
 
     async def cancel(self, job: JobModel, *, now: datetime | None = None) -> JobModel:
         now = now or datetime.now(UTC).replace(tzinfo=None)
-        if job.status not in {'queued', 'running'}:
+        if job.status not in {"queued", "running"}:
             return job
         job.cancel_requested = True
-        job.status = 'cancelled'
+        job.status = "cancelled"
         job.completed_at = now
         job.claim_token = None
         job.claimed_at = None
@@ -350,7 +350,7 @@ class JobsRepository:
         result = await self.session.execute(
             select(JobModel)
             .where(
-                JobModel.status == 'running',
+                JobModel.status == "running",
                 or_(JobModel.lease_until < now, JobModel.lease_until.is_(None)),
                 JobModel.cancel_requested.is_(False),
             )
@@ -358,7 +358,7 @@ class JobsRepository:
         )
         jobs = list(result.scalars().all())
         for job in jobs:
-            job.status = 'queued'
+            job.status = "queued"
             job.claim_token = None
             job.claimed_at = None
             job.lease_until = None

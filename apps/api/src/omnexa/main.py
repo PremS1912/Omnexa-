@@ -46,8 +46,8 @@ from omnexa.middleware import (
 
 register_proof_providers()
 
-if sys.platform == 'win32':
-    policy_cls = getattr(asyncio, 'WindowsSelectorEventLoopPolicy', None)
+if sys.platform == "win32":
+    policy_cls = getattr(asyncio, "WindowsSelectorEventLoopPolicy", None)
     if policy_cls is not None:
         asyncio.set_event_loop_policy(policy_cls())
 
@@ -58,27 +58,27 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan handler."""
     configure_logging()
-    logger.info('Application starting', environment=settings.app_env)
+    logger.info("Application starting", environment=settings.app_env)
 
     yield
 
-    logger.info('Application shutting down')
+    logger.info("Application shutting down")
     await close_db()
 
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     app = FastAPI(
-        title='OMNEXA API',
-        version='0.1.0',
-        description='AI-powered growth operating system API',
-        docs_url='/docs' if settings.app_env != 'production' else None,
-        redoc_url='/redoc' if settings.app_env != 'production' else None,
+        title="OMNEXA API",
+        version="0.1.0",
+        description="AI-powered growth operating system API",
+        docs_url="/docs" if settings.app_env != "production" else None,
+        redoc_url="/redoc" if settings.app_env != "production" else None,
         lifespan=lifespan,
     )
 
-    if settings.app_env == 'production':
-        app.add_middleware(TrustedHostMiddleware, allowed_hosts=['api.omnexa.invalid'])
+    if settings.app_env == "production":
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=["api.omnexa.invalid"])
 
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
@@ -87,14 +87,14 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=['*'],
-        allow_headers=['*'],
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
 
     app.include_router(health.router)
-    app.include_router(api_router, prefix='/api/v1')
+    app.include_router(api_router, prefix="/api/v1")
 
     @app.exception_handler(InsufficientPermission)
     async def insufficient_permission_handler(
@@ -103,11 +103,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=403,
             content={
-                'type': 'https://omnexa.invalid/problems/forbidden',
-                'title': 'Forbidden',
-                'status': 403,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/forbidden",
+                "title": "Forbidden",
+                "status": 403,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -118,11 +118,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=401,
             content={
-                'type': 'https://omnexa.invalid/problems/unauthorized',
-                'title': 'Unauthorized',
-                'status': 401,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/unauthorized",
+                "title": "Unauthorized",
+                "status": 401,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -131,11 +131,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=409,
             content={
-                'type': 'https://omnexa.invalid/problems/conflict',
-                'title': 'Conflict',
-                'status': 409,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/conflict",
+                "title": "Conflict",
+                "status": 409,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -144,11 +144,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=404,
             content={
-                'type': 'https://omnexa.invalid/problems/not-found',
-                'title': 'Not Found',
-                'status': 404,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/not-found",
+                "title": "Not Found",
+                "status": 404,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -157,11 +157,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=403,
             content={
-                'type': 'https://omnexa.invalid/problems/forbidden',
-                'title': 'Forbidden',
-                'status': 403,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/forbidden",
+                "title": "Forbidden",
+                "status": 403,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -172,11 +172,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=422,
             content={
-                'type': 'https://omnexa.invalid/problems/validation-failed',
-                'title': 'Validation Failed',
-                'status': 422,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/validation-failed",
+                "title": "Validation Failed",
+                "status": 422,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -185,11 +185,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=409,
             content={
-                'type': 'https://omnexa.invalid/problems/conflict',
-                'title': 'Conflict',
-                'status': 409,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/conflict",
+                "title": "Conflict",
+                "status": 409,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -198,11 +198,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=400,
             content={
-                'type': 'https://omnexa.invalid/problems/agent-error',
-                'title': 'Agent error',
-                'status': 400,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/agent-error",
+                "title": "Agent error",
+                "status": 400,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -211,7 +211,7 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=exc.status_code,
             content=exc.as_problem(request=request),
-            media_type='application/problem+json',
+            media_type="application/problem+json",
         )
 
     @app.exception_handler(RecommendationNotFound)
@@ -221,11 +221,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=404,
             content={
-                'type': 'https://omnexa.invalid/problems/not-found',
-                'title': 'Recommendation Not Found',
-                'status': 404,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/not-found",
+                "title": "Recommendation Not Found",
+                "status": 404,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -234,11 +234,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=404,
             content={
-                'type': 'https://omnexa.invalid/problems/not-found',
-                'title': 'Run Not Found',
-                'status': 404,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/not-found",
+                "title": "Run Not Found",
+                "status": 404,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -249,11 +249,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=409,
             content={
-                'type': 'https://omnexa.invalid/problems/conflict',
-                'title': 'Recommendation Already Decided',
-                'status': 409,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/conflict",
+                "title": "Recommendation Already Decided",
+                "status": 409,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -264,11 +264,11 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=400,
             content={
-                'type': 'https://omnexa.invalid/problems/converged-error',
-                'title': 'Converged Intelligence Error',
-                'status': 400,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/converged-error",
+                "title": "Converged Intelligence Error",
+                "status": 400,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
@@ -277,29 +277,29 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=500,
             content={
-                'type': 'https://omnexa.invalid/problems/domain-error',
-                'title': 'Domain error',
-                'status': 500,
-                'code': exc.code,
-                'detail': exc.message,
+                "type": "https://omnexa.invalid/problems/domain-error",
+                "title": "Domain error",
+                "status": 500,
+                "code": exc.code,
+                "detail": exc.message,
             },
         )
 
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         try:
-            logger.exception('Unhandled exception', path=request.url.path)
+            logger.exception("Unhandled exception", path=request.url.path)
         except Exception:
             pass
         return JSONResponse(
             status_code=500,
             content={
-                'type': 'https://omnexa.invalid/problems/internal-error',
-                'title': 'Internal server error',
-                'status': 500,
-                'code': 'internal_error',
-                'detail': 'An unexpected error occurred',
-                'instance': str(request.url),
+                "type": "https://omnexa.invalid/problems/internal-error",
+                "title": "Internal server error",
+                "status": 500,
+                "code": "internal_error",
+                "detail": "An unexpected error occurred",
+                "instance": str(request.url),
             },
         )
 

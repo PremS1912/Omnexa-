@@ -16,7 +16,7 @@ def _utcnow() -> datetime:
 
 
 class Tool(Base):
-    __tablename__ = 'tools'
+    __tablename__ = "tools"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
@@ -27,15 +27,15 @@ class Tool(Base):
     output_schema = mapped_column(JSONB(), nullable=True)
     tool_category = mapped_column(String(50), nullable=True)
     required_permission = mapped_column(String(255), nullable=True)
-    is_destructive = mapped_column(Boolean(), nullable=False, server_default='false')
-    is_external = mapped_column(Boolean(), nullable=False, server_default='false')
-    is_enabled = mapped_column(Boolean(), nullable=False, server_default='true')
+    is_destructive = mapped_column(Boolean(), nullable=False, server_default="false")
+    is_external = mapped_column(Boolean(), nullable=False, server_default="false")
+    is_enabled = mapped_column(Boolean(), nullable=False, server_default="true")
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
 class ToolExecution(Base):
-    __tablename__ = 'tool_executions'
+    __tablename__ = "tool_executions"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
@@ -43,7 +43,7 @@ class ToolExecution(Base):
     agent_id = mapped_column(PGUUID(as_uuid=True), nullable=True)
     actor_user_id = mapped_column(PGUUID(as_uuid=True), nullable=True)
     input_arguments = mapped_column(JSONB(), nullable=True)
-    status = mapped_column(String(20), nullable=False, server_default='ok')
+    status = mapped_column(String(20), nullable=False, server_default="ok")
     output_content = mapped_column(JSONB(), nullable=True)
     duration_ms = mapped_column(Integer(), nullable=True)
     approved_by = mapped_column(PGUUID(as_uuid=True), nullable=True)

@@ -15,8 +15,8 @@ def _add_correlation_id(
     logger: Any, log_method: str, event_dict: MutableMapping[str, Any]
 ) -> MutableMapping[str, Any]:
     """Add correlation ID to log event if not already present."""
-    if 'correlation_id' not in event_dict:
-        event_dict['correlation_id'] = get_correlation_id()
+    if "correlation_id" not in event_dict:
+        event_dict["correlation_id"] = get_correlation_id()
     return event_dict
 
 
@@ -25,7 +25,7 @@ def configure_logging() -> None:
     log_level = getattr(logging, settings.log_level.upper(), logging.INFO)
 
     logging.basicConfig(
-        format='%(message)s',
+        format="%(message)s",
         stream=sys.stdout,
         level=log_level,
     )
@@ -37,7 +37,7 @@ def configure_logging() -> None:
             structlog.processors.add_log_level,
             structlog.processors.StackInfoRenderer(),
             structlog.dev.set_exc_info,
-            structlog.processors.TimeStamper(fmt='iso', utc=True),
+            structlog.processors.TimeStamper(fmt="iso", utc=True),
             structlog.processors.JSONRenderer(),
         ],
         wrapper_class=structlog.make_filtering_bound_logger(log_level),

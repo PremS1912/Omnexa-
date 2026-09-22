@@ -29,7 +29,7 @@ class ProviderResponse(BaseModel):
     display_name: str
     description: str | None = None
     is_active: bool
-    metadata: dict[str, Any] | None = Field(default=None, alias='metadata_json')
+    metadata: dict[str, Any] | None = Field(default=None, alias="metadata_json")
     created_at: datetime
     updated_at: datetime
 
@@ -67,7 +67,7 @@ class ModelResponse(BaseModel):
     supports_tools: bool
     supports_vision: bool
     supports_reasoning: bool
-    capabilities: dict[str, Any] | None = Field(default=None, alias='capabilities_json')
+    capabilities: dict[str, Any] | None = Field(default=None, alias="capabilities_json")
     input_modalities: list[str] | None = None
     output_modalities: list[str] | None = None
     created_at: datetime

@@ -185,7 +185,7 @@ class ExecuteToolRequest(BaseModel):
 class ExecuteToolResponse(BaseModel):
     status: str
     content: dict[str, Any] | None = None
-    summary: str = ''
+    summary: str = ""
     truncated: bool = False
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -203,8 +203,8 @@ class SandboxExecuteRequest(BaseModel):
 
 class SandboxExecuteResponse(BaseModel):
     status: str
-    stdout: str = ''
-    stderr: str = ''
+    stdout: str = ""
+    stderr: str = ""
     exit_code: int | None = None
     truncated: bool = False
     duration_ms: int | None = None

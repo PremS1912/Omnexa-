@@ -9,23 +9,23 @@ produce a schema that matches the ORM models.
 import sqlalchemy as sa
 from alembic import op
 
-revision = '0008'
-down_revision = '0007'
+revision = "0008"
+down_revision = "0007"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
     op.add_column(
-        'integration_oauth_states',
-        sa.Column('pkce', sa.Boolean(), nullable=False, server_default=sa.text('false')),
+        "integration_oauth_states",
+        sa.Column("pkce", sa.Boolean(), nullable=False, server_default=sa.text("false")),
     )
     op.add_column(
-        'integration_oauth_states',
-        sa.Column('pkce_verifier', sa.String(length=128), nullable=True),
+        "integration_oauth_states",
+        sa.Column("pkce_verifier", sa.String(length=128), nullable=True),
     )
 
 
 def downgrade() -> None:
-    op.drop_column('integration_oauth_states', 'pkce_verifier')
-    op.drop_column('integration_oauth_states', 'pkce')
+    op.drop_column("integration_oauth_states", "pkce_verifier")
+    op.drop_column("integration_oauth_states", "pkce")

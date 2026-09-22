@@ -29,7 +29,7 @@ from omnexa.domains.routing.schemas import (
 )
 from omnexa.domains.routing.service import RoutingService
 
-router = APIRouter(prefix='/routing', tags=['Model Routing'])
+router = APIRouter(prefix="/routing", tags=["Model Routing"])
 
 
 # =============================================================================
@@ -38,7 +38,7 @@ router = APIRouter(prefix='/routing', tags=['Model Routing'])
 
 
 @router.post(
-    '/policies',
+    "/policies",
     response_model=ModelRoutingPolicyRead,
     status_code=status.HTTP_201_CREATED,
 )
@@ -58,12 +58,12 @@ async def create_policy(
         ) from exc
 
 
-@router.get('/policies', response_model=ModelRoutingPolicyListResponse)
+@router.get("/policies", response_model=ModelRoutingPolicyListResponse)
 async def list_policies(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[RoutingService, Depends(get_routing_service)],
     user: Annotated[User, Depends(get_current_user)],
-    is_active: Annotated[bool | None, Query(description='Filter by active status')] = None,
+    is_active: Annotated[bool | None, Query(description="Filter by active status")] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> ModelRoutingPolicyListResponse:
@@ -73,7 +73,7 @@ async def list_policies(
     )
 
 
-@router.get('/policies/{policy_id}', response_model=ModelRoutingPolicyRead)
+@router.get("/policies/{policy_id}", response_model=ModelRoutingPolicyRead)
 async def get_policy(
     policy_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -90,7 +90,7 @@ async def get_policy(
         ) from exc
 
 
-@router.put('/policies/{policy_id}', response_model=ModelRoutingPolicyRead)
+@router.put("/policies/{policy_id}", response_model=ModelRoutingPolicyRead)
 async def update_policy(
     policy_id: UUID,
     payload: ModelRoutingPolicyUpdate,
@@ -108,7 +108,7 @@ async def update_policy(
         ) from exc
 
 
-@router.delete('/policies/{policy_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/policies/{policy_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_policy(
     policy_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -131,7 +131,7 @@ async def delete_policy(
 
 
 @router.post(
-    '/policies/{policy_id}/rules',
+    "/policies/{policy_id}/rules",
     response_model=RoutingRuleRead,
     status_code=status.HTTP_201_CREATED,
 )
@@ -153,7 +153,7 @@ async def add_rule_to_policy(
 
 
 @router.put(
-    '/policies/{policy_id}/rules/{rule_id}',
+    "/policies/{policy_id}/rules/{rule_id}",
     response_model=RoutingRuleRead,
 )
 async def update_rule(
@@ -175,7 +175,7 @@ async def update_rule(
 
 
 @router.delete(
-    '/policies/{policy_id}/rules/{rule_id}',
+    "/policies/{policy_id}/rules/{rule_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_rule(
@@ -200,7 +200,7 @@ async def delete_rule(
 # =============================================================================
 
 
-@router.post('/resolve', response_model=RoutingDecisionResponse)
+@router.post("/resolve", response_model=RoutingDecisionResponse)
 async def resolve_route(
     payload: RoutingDecisionRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -232,13 +232,13 @@ async def resolve_route(
 # =============================================================================
 
 
-@router.get('/audit-records', response_model=RoutingAuditRecordListResponse)
+@router.get("/audit-records", response_model=RoutingAuditRecordListResponse)
 async def list_audit_records(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[RoutingService, Depends(get_routing_service)],
     user: Annotated[User, Depends(get_current_user)],
-    requested_role: Annotated[str | None, Query(description='Filter by role')] = None,
-    policy_id: Annotated[UUID | None, Query(description='Filter by policy ID')] = None,
+    requested_role: Annotated[str | None, Query(description="Filter by role")] = None,
+    policy_id: Annotated[UUID | None, Query(description="Filter by policy ID")] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> RoutingAuditRecordListResponse:

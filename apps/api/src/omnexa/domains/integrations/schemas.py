@@ -9,31 +9,31 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class AuthenticationType(str, Enum):
-    OAUTH2 = 'oauth2'
-    API_KEY = 'api_key'
-    BASIC = 'basic'
-    CUSTOM = 'custom'
+    OAUTH2 = "oauth2"
+    API_KEY = "api_key"
+    BASIC = "basic"
+    CUSTOM = "custom"
 
 
 class RiskClass(str, Enum):
-    READ = 'read'
-    WRITE = 'write'
-    DESTRUCTIVE = 'destructive'
-    EXTERNAL = 'external'
+    READ = "read"
+    WRITE = "write"
+    DESTRUCTIVE = "destructive"
+    EXTERNAL = "external"
 
 
 class ConnectionStatus(str, Enum):
-    PENDING = 'pending'
-    ACTIVE = 'active'
-    NEEDS_REAUTHORIZATION = 'needs_reauthorization'
-    REVOKED = 'revoked'
+    PENDING = "pending"
+    ACTIVE = "active"
+    NEEDS_REAUTHORIZATION = "needs_reauthorization"
+    REVOKED = "revoked"
 
 
 class ApprovalStatus(str, Enum):
-    PENDING = 'pending'
-    APPROVED = 'approved'
-    REJECTED = 'rejected'
-    EXPIRED = 'expired'
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    EXPIRED = "expired"
 
 
 class IntegrationDefinitionResponse(BaseModel):

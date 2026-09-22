@@ -74,12 +74,12 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
         </div>
       )}
 
-        <form
-          onSubmit={(e) => {
-            void handleSubmit(e);
-          }}
-          className="space-y-4"
-        >
+      <form
+        onSubmit={(e) => {
+          void handleSubmit(e);
+        }}
+        className="space-y-4"
+      >
         {mode === 'register' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -175,7 +175,13 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
           disabled={loading}
           className="w-full mt-2 py-2.5 px-4 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50 text-sm"
         >
-          {loading ? (mode === 'login' ? 'Signing in...' : 'Creating account...') : mode === 'login' ? 'Sign In' : 'Create Account'}
+          {loading
+            ? mode === 'login'
+              ? 'Signing in...'
+              : 'Creating account...'
+            : mode === 'login'
+              ? 'Sign In'
+              : 'Create Account'}
         </button>
       </form>
 

@@ -20,12 +20,12 @@ def _utcnow() -> datetime:
 class FeatureFlagModel(Base):
     """Dynamic feature flags scoped globally or per-organization."""
 
-    __tablename__ = 'feature_flags'
+    __tablename__ = "feature_flags"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=True,
         index=True,
     )
@@ -45,18 +45,18 @@ class FeatureFlagModel(Base):
 class AdminAuditLogModel(Base):
     """Immutable audit records for all administrative and platform actions."""
 
-    __tablename__ = 'admin_audit_logs'
+    __tablename__ = "admin_audit_logs"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=True,
         index=True,
     )
     actor_user_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('users.id', ondelete='SET NULL'),
+        ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -74,12 +74,12 @@ class AdminAuditLogModel(Base):
 class SystemSettingModel(Base):
     """Platform / organization dynamic system configuration."""
 
-    __tablename__ = 'system_settings'
+    __tablename__ = "system_settings"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=True,
         index=True,
     )
@@ -98,24 +98,24 @@ class SystemSettingModel(Base):
 class PlatformUsageRecordModel(Base):
     """Aggregate or itemized usage metrics across the platform."""
 
-    __tablename__ = 'platform_usage_records'
+    __tablename__ = "platform_usage_records"
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     user_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('users.id', ondelete='SET NULL'),
+        ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
     metric_name: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     quantity: Mapped[float] = mapped_column(Float(), nullable=False, default=1.0)
-    unit: Mapped[str] = mapped_column(String(64), nullable=False, default='count')
+    unit: Mapped[str] = mapped_column(String(64), nullable=False, default="count")
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB(), nullable=False, default=dict)
     recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=False), nullable=False, default=_utcnow, index=True

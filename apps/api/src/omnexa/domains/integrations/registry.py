@@ -86,9 +86,9 @@ class IntegrationRegistry:
         adapter: ProviderAdapter,
     ) -> None:
         if definition.key != adapter.key:
-            raise ValueError('Provider key must match integration definition')
+            raise ValueError("Provider key must match integration definition")
         if definition.key in self._definitions:
-            raise ValueError(f'Integration already registered: {definition.key}')
+            raise ValueError(f"Integration already registered: {definition.key}")
         self._definitions[definition.key] = definition
         self._adapters[definition.key] = adapter
 
@@ -96,13 +96,13 @@ class IntegrationRegistry:
         try:
             return self._definitions[key]
         except KeyError as exc:
-            raise KeyError(f'Unknown integration: {key}') from exc
+            raise KeyError(f"Unknown integration: {key}") from exc
 
     def get_adapter(self, key: str) -> ProviderAdapter:
         try:
             return self._adapters[key]
         except KeyError as exc:
-            raise KeyError(f'Unknown integration provider: {key}') from exc
+            raise KeyError(f"Unknown integration provider: {key}") from exc
 
     def list_definitions(self) -> list[IntegrationDefinition]:
         return list(self._definitions.values())
@@ -112,7 +112,7 @@ class IntegrationRegistry:
         try:
             return definition.actions[action_key]
         except KeyError as exc:
-            raise KeyError(f'Unknown action: {integration_key}.{action_key}') from exc
+            raise KeyError(f"Unknown action: {integration_key}.{action_key}") from exc
 
 
 registry = IntegrationRegistry()

@@ -25,7 +25,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._buckets.clear()
 
     async def dispatch(self, request: Request, call_next: Any) -> Any:
-        client_ip = request.client.host if request.client else 'unknown'
+        client_ip = request.client.host if request.client else "unknown"
         key = (client_ip, request.url.path)
 
         count, window_start = self._buckets[key]
@@ -42,12 +42,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=429,
                 content={
-                    'type': 'https://omnexa.invalid/problems/rate-limited',
-                    'title': 'Rate limit exceeded',
-                    'status': 429,
-                    'code': 'rate_limited',
-                    'detail': f'Rate limit exceeded: {self.max_requests} requests per {self.window_seconds}s',
-                    'instance': str(request.url),
+                    "type": "https://omnexa.invalid/problems/rate-limited",
+                    "title": "Rate limit exceeded",
+                    "status": 429,
+                    "code": "rate_limited",
+                    "detail": f"Rate limit exceeded: {self.max_requests} requests per {self.window_seconds}s",
+                    "instance": str(request.url),
                 },
             )
 

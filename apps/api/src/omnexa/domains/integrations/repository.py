@@ -117,7 +117,7 @@ class IntegrationRepository:
         revoked_at: datetime,
     ) -> IntegrationConnection:
         connection = await self.get_connection(organization_id, connection_id)
-        connection.status = 'revoked'
+        connection.status = "revoked"
         connection.revoked_at = revoked_at
         await self.session.flush()
         return connection
@@ -193,7 +193,7 @@ class IntegrationRepository:
                 IntegrationActionApproval.connection_id == connection_id,
                 IntegrationActionApproval.action_key == action_key,
                 IntegrationActionApproval.arguments_hash == arguments_hash,
-                IntegrationActionApproval.status == 'approved',
+                IntegrationActionApproval.status == "approved",
                 IntegrationActionApproval.expires_at > datetime.now(UTC).replace(tzinfo=None),
             )
             .order_by(IntegrationActionApproval.created_at.desc())
@@ -278,6 +278,6 @@ class IntegrationRepository:
         return result.scalar_one_or_none()
 
     async def mark_webhook_processed(self, event: IntegrationWebhookEvent) -> None:
-        event.status = 'processed'
+        event.status = "processed"
         event.processed_at = datetime.now(UTC).replace(tzinfo=None)
         await self.session.flush()

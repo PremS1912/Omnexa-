@@ -16,7 +16,7 @@ def _utcnow() -> datetime:
 
 
 class AgentDefinition(Base):
-    __tablename__ = 'agent_definitions'
+    __tablename__ = "agent_definitions"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
@@ -24,30 +24,30 @@ class AgentDefinition(Base):
     purpose = mapped_column(Text(), nullable=True)
     system_instructions = mapped_column(Text(), nullable=True)
     allowed_tools = mapped_column(JSONB(), nullable=True, server_default="'[]'")
-    max_steps = mapped_column(Integer(), nullable=False, server_default='10')
-    max_wall_clock_seconds = mapped_column(Integer(), nullable=False, server_default='300')
-    max_tokens = mapped_column(Integer(), nullable=False, server_default='16000')
-    max_tool_calls = mapped_column(Integer(), nullable=False, server_default='20')
-    max_cost = mapped_column(Numeric(10, 2), nullable=False, server_default='10.00')
+    max_steps = mapped_column(Integer(), nullable=False, server_default="10")
+    max_wall_clock_seconds = mapped_column(Integer(), nullable=False, server_default="300")
+    max_tokens = mapped_column(Integer(), nullable=False, server_default="16000")
+    max_tool_calls = mapped_column(Integer(), nullable=False, server_default="20")
+    max_cost = mapped_column(Numeric(10, 2), nullable=False, server_default="10.00")
     completion_criteria = mapped_column(Text(), nullable=True)
-    version = mapped_column(Integer(), nullable=False, server_default='1')
+    version = mapped_column(Integer(), nullable=False, server_default="1")
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
 class AgentRun(Base):
-    __tablename__ = 'agent_runs'
+    __tablename__ = "agent_runs"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
     agent_definition_id = mapped_column(PGUUID(as_uuid=True), nullable=False)
     goal = mapped_column(Text(), nullable=True)
-    status = mapped_column(String(20), nullable=False, server_default='running')
-    current_step = mapped_column(Integer(), nullable=False, server_default='0')
-    total_steps = mapped_column(Integer(), nullable=False, server_default='0')
-    tokens_used = mapped_column(Integer(), nullable=False, server_default='0')
-    tool_calls_made = mapped_column(Integer(), nullable=False, server_default='0')
-    cost_estimate = mapped_column(Numeric(10, 2), nullable=False, server_default='0.00')
+    status = mapped_column(String(20), nullable=False, server_default="running")
+    current_step = mapped_column(Integer(), nullable=False, server_default="0")
+    total_steps = mapped_column(Integer(), nullable=False, server_default="0")
+    tokens_used = mapped_column(Integer(), nullable=False, server_default="0")
+    tool_calls_made = mapped_column(Integer(), nullable=False, server_default="0")
+    cost_estimate = mapped_column(Numeric(10, 2), nullable=False, server_default="0.00")
     started_at = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at = mapped_column(DateTime(timezone=True), nullable=True)
     created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
@@ -55,7 +55,7 @@ class AgentRun(Base):
 
 
 class AgentStep(Base):
-    __tablename__ = 'agent_steps'
+    __tablename__ = "agent_steps"
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     agent_run_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)

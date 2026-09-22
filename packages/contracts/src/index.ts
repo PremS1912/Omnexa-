@@ -8,181 +8,61 @@
 
 
 export type paths = {
-  "/healthz": {
-    /**
-     * Healthz
-     * @description Liveness check - process is running.
-     */
-    get: operations["healthz_healthz_get"];
+  "/api/v1/admin/audit-logs": {
+    /** List admin audit logs */
+    get: operations["list_admin_audit_logs_api_v1_admin_audit_logs_get"];
   };
-  "/readyz": {
-    /**
-     * Readyz
-     * @description Readiness check - database and dependencies available.
-     */
-    get: operations["readyz_readyz_get"];
+  "/api/v1/admin/feature-flags": {
+    /** List feature flags */
+    get: operations["list_feature_flags_api_v1_admin_feature_flags_get"];
+    /** Create feature flag */
+    post: operations["create_feature_flag_api_v1_admin_feature_flags_post"];
   };
-  "/api/v1/auth/register": {
-    /** Register */
-    post: operations["register_api_v1_auth_register_post"];
+  "/api/v1/admin/feature-flags/{flag_id}": {
+    /** Get feature flag by ID */
+    get: operations["get_feature_flag_api_v1_admin_feature_flags__flag_id__get"];
+    /** Delete feature flag */
+    delete: operations["delete_feature_flag_api_v1_admin_feature_flags__flag_id__delete"];
+    /** Update feature flag */
+    patch: operations["update_feature_flag_api_v1_admin_feature_flags__flag_id__patch"];
   };
-  "/api/v1/auth/login": {
-    /** Login */
-    post: operations["login_api_v1_auth_login_post"];
+  "/api/v1/admin/health-overview": {
+    /** Get platform system health overview */
+    get: operations["get_system_health_overview_api_v1_admin_health_overview_get"];
   };
-  "/api/v1/auth/logout": {
-    /** Logout */
-    post: operations["logout_api_v1_auth_logout_post"];
+  "/api/v1/admin/organizations": {
+    /** List organizations (admin) */
+    get: operations["list_admin_organizations_api_v1_admin_organizations_get"];
   };
-  "/api/v1/auth/me": {
-    /** Get Me */
-    get: operations["get_me_api_v1_auth_me_get"];
+  "/api/v1/admin/organizations/{org_id}": {
+    /** Update organization (admin) */
+    patch: operations["update_admin_organization_api_v1_admin_organizations__org_id__patch"];
   };
-  "/api/v1/organizations": {
-    /** Create Organization */
-    post: operations["create_organization_api_v1_organizations_post"];
+  "/api/v1/admin/settings": {
+    /** List system settings */
+    get: operations["list_system_settings_api_v1_admin_settings_get"];
+    /** Set system configuration */
+    post: operations["set_system_setting_api_v1_admin_settings_post"];
   };
-  "/api/v1/organizations/me": {
-    /** Get My Organizations */
-    get: operations["get_my_organizations_api_v1_organizations_me_get"];
+  "/api/v1/admin/settings/{key}": {
+    /** Get system setting by key */
+    get: operations["get_system_setting_api_v1_admin_settings__key__get"];
   };
-  "/api/v1/jobs": {
-    /**
-     * List Jobs
-     * @description List jobs with pagination and filtering.
-     */
-    get: operations["list_jobs_api_v1_jobs_get"];
-    /**
-     * Create Job
-     * @description Create a new job.
-     */
-    post: operations["create_job_api_v1_jobs_post"];
+  "/api/v1/admin/usage": {
+    /** Record platform usage event */
+    post: operations["record_platform_usage_api_v1_admin_usage_post"];
   };
-  "/api/v1/jobs/{job_id}": {
-    /**
-     * Get Job
-     * @description Get a job by ID.
-     */
-    get: operations["get_job_api_v1_jobs__job_id__get"];
+  "/api/v1/admin/usage/summary": {
+    /** Get platform usage summary */
+    get: operations["get_platform_usage_summary_api_v1_admin_usage_summary_get"];
   };
-  "/api/v1/projects": {
-    /** List Projects */
-    get: operations["list_projects_api_v1_projects_get"];
-    /** Create Project */
-    post: operations["create_project_api_v1_projects_post"];
+  "/api/v1/admin/users": {
+    /** List users (admin) */
+    get: operations["list_admin_users_api_v1_admin_users_get"];
   };
-  "/api/v1/projects/{project_id}": {
-    /** Get Project */
-    get: operations["get_project_api_v1_projects__project_id__get"];
-  };
-  "/api/v1/conversations": {
-    /** List Conversations */
-    get: operations["list_conversations_api_v1_conversations_get"];
-    /** Create Conversation */
-    post: operations["create_conversation_api_v1_conversations_post"];
-  };
-  "/api/v1/conversations/{conversation_id}": {
-    /** Get Conversation */
-    get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
-  };
-  "/api/v1/conversations/chat/stream": {
-    /**
-     * Chat Stream
-     * @description SSE streaming chat endpoint.
-     */
-    post: operations["chat_stream_api_v1_conversations_chat_stream_post"];
-  };
-  "/api/v1/messages": {
-    /** List Messages */
-    get: operations["list_messages_api_v1_messages_get"];
-    /** Create Message */
-    post: operations["create_message_api_v1_messages_post"];
-  };
-  "/api/v1/messages/{message_id}": {
-    /** Get Message */
-    get: operations["get_message_api_v1_messages__message_id__get"];
-  };
-  "/api/v1/gateway/chat": {
-    /**
-     * Gateway Chat
-     * @description Send a chat completion request through the gateway.
-     */
-    post: operations["gateway_chat_api_v1_gateway_chat_post"];
-  };
-  "/api/v1/gateway/chat/{provider}/stream": {
-    /**
-     * Gateway Chat Stream
-     * @description Stream chat completion from a specific provider.
-     */
-    post: operations["gateway_chat_stream_api_v1_gateway_chat__provider__stream_post"];
-  };
-  "/api/v1/providers": {
-    /** List Providers */
-    get: operations["list_providers_api_v1_providers_get"];
-    /** Create Provider */
-    post: operations["create_provider_api_v1_providers_post"];
-  };
-  "/api/v1/providers/{provider_id}": {
-    /** Get Provider */
-    get: operations["get_provider_api_v1_providers__provider_id__get"];
-    /** Update Provider */
-    patch: operations["update_provider_api_v1_providers__provider_id__patch"];
-  };
-  "/api/v1/models": {
-    /** List Models */
-    get: operations["list_models_api_v1_models_get"];
-    /** Create Model */
-    post: operations["create_model_api_v1_models_post"];
-  };
-  "/api/v1/models/{model_id}": {
-    /** Get Model */
-    get: operations["get_model_api_v1_models__model_id__get"];
-    /** Update Model */
-    patch: operations["update_model_api_v1_models__model_id__patch"];
-  };
-  "/api/v1/models/canonical/{canonical_id}": {
-    /** Resolve Model */
-    get: operations["resolve_model_api_v1_models_canonical__canonical_id__get"];
-  };
-  "/api/v1/tools": {
-    /** List Tools */
-    get: operations["list_tools_api_v1_tools_get"];
-    /** Create Tool */
-    post: operations["create_tool_api_v1_tools_post"];
-  };
-  "/api/v1/tools/{tool_id}": {
-    /** Get Tool */
-    get: operations["get_tool_api_v1_tools__tool_id__get"];
-    /** Update Tool */
-    patch: operations["update_tool_api_v1_tools__tool_id__patch"];
-  };
-  "/api/v1/tools/execute": {
-    /** Execute Tool */
-    post: operations["execute_tool_api_v1_tools_execute_post"];
-  };
-  "/api/v1/tools/execute/by-name": {
-    /** Execute Tool By Name */
-    post: operations["execute_tool_by_name_api_v1_tools_execute_by_name_post"];
-  };
-  "/api/v1/sandbox/sessions": {
-    /** List Sessions */
-    get: operations["list_sessions_api_v1_sandbox_sessions_get"];
-    /** Create Session */
-    post: operations["create_session_api_v1_sandbox_sessions_post"];
-  };
-  "/api/v1/sandbox/sessions/{session_id}": {
-    /** Get Session */
-    get: operations["get_session_api_v1_sandbox_sessions__session_id__get"];
-    /** Destroy Session */
-    delete: operations["destroy_session_api_v1_sandbox_sessions__session_id__delete"];
-  };
-  "/api/v1/sandbox/sessions/{session_id}/execute": {
-    /** Execute Session */
-    post: operations["execute_session_api_v1_sandbox_sessions__session_id__execute_post"];
-  };
-  "/api/v1/sandbox/sessions/{session_id}/cancel": {
-    /** Cancel Session */
-    post: operations["cancel_session_api_v1_sandbox_sessions__session_id__cancel_post"];
+  "/api/v1/admin/users/{user_id}": {
+    /** Update user (admin) */
+    patch: operations["update_admin_user_api_v1_admin_users__user_id__patch"];
   };
   "/api/v1/agents": {
     /** List Agents */
@@ -198,13 +78,13 @@ export type paths = {
     /** Get Run */
     get: operations["get_run_api_v1_agents_runs__run_id__get"];
   };
-  "/api/v1/agents/runs/{run_id}/resume": {
-    /** Resume Run */
-    post: operations["resume_run_api_v1_agents_runs__run_id__resume_post"];
-  };
   "/api/v1/agents/runs/{run_id}/cancel": {
     /** Cancel Run */
     post: operations["cancel_run_api_v1_agents_runs__run_id__cancel_post"];
+  };
+  "/api/v1/agents/runs/{run_id}/resume": {
+    /** Resume Run */
+    post: operations["resume_run_api_v1_agents_runs__run_id__resume_post"];
   };
   "/api/v1/agents/runs/{run_id}/steps": {
     /** Get Steps */
@@ -220,198 +100,21 @@ export type paths = {
     /** Create Run */
     post: operations["create_run_api_v1_agents__agent_id__runs_post"];
   };
-  "/api/v1/integrations": {
-    /** List Integrations */
-    get: operations["list_integrations_api_v1_integrations_get"];
+  "/api/v1/auth/login": {
+    /** Login */
+    post: operations["login_api_v1_auth_login_post"];
   };
-  "/api/v1/integrations/{integration_key}/oauth/start": {
-    /** Start Oauth */
-    post: operations["start_oauth_api_v1_integrations__integration_key__oauth_start_post"];
+  "/api/v1/auth/logout": {
+    /** Logout */
+    post: operations["logout_api_v1_auth_logout_post"];
   };
-  "/api/v1/integrations/oauth/callback": {
-    /** Oauth Callback */
-    get: operations["oauth_callback_api_v1_integrations_oauth_callback_get"];
+  "/api/v1/auth/me": {
+    /** Get Me */
+    get: operations["get_me_api_v1_auth_me_get"];
   };
-  "/api/v1/integrations/connections": {
-    /** List Connections */
-    get: operations["list_connections_api_v1_integrations_connections_get"];
-  };
-  "/api/v1/integrations/connections/{connection_id}": {
-    /** Get Connection */
-    get: operations["get_connection_api_v1_integrations_connections__connection_id__get"];
-    /** Revoke Connection */
-    delete: operations["revoke_connection_api_v1_integrations_connections__connection_id__delete"];
-  };
-  "/api/v1/integrations/approvals": {
-    /** Create Approval */
-    post: operations["create_approval_api_v1_integrations_approvals_post"];
-  };
-  "/api/v1/integrations/approvals/{approval_id}": {
-    /** Decide Approval */
-    post: operations["decide_approval_api_v1_integrations_approvals__approval_id__post"];
-  };
-  "/api/v1/integrations/connections/{connection_id}/actions/{action_key}": {
-    /** Enqueue Action */
-    post: operations["enqueue_action_api_v1_integrations_connections__connection_id__actions__action_key__post"];
-  };
-  "/api/v1/integrations/audit": {
-    /** List Audit */
-    get: operations["list_audit_api_v1_integrations_audit_get"];
-  };
-  "/api/v1/webhooks/{integration_key}": {
-    /** Receive Webhook */
-    post: operations["receive_webhook_api_v1_webhooks__integration_key__post"];
-  };
-  "/api/v1/seo/crawls": {
-    /**
-     * List Crawls
-     * @description List historical website crawls for the current organization.
-     */
-    get: operations["list_crawls_api_v1_seo_crawls_get"];
-    /**
-     * Create Crawl
-     * @description Trigger a new SEO website crawl and technical analysis.
-     */
-    post: operations["create_crawl_api_v1_seo_crawls_post"];
-  };
-  "/api/v1/seo/crawls/{crawl_id}": {
-    /**
-     * Get Crawl
-     * @description Retrieve summary and status for a specific crawl.
-     */
-    get: operations["get_crawl_api_v1_seo_crawls__crawl_id__get"];
-    /**
-     * Delete Crawl
-     * @description Delete a crawl and all associated pages, links, and issues.
-     */
-    delete: operations["delete_crawl_api_v1_seo_crawls__crawl_id__delete"];
-  };
-  "/api/v1/seo/crawls/{crawl_id}/cancel": {
-    /**
-     * Cancel Crawl
-     * @description Cancel an ongoing crawl execution.
-     */
-    post: operations["cancel_crawl_api_v1_seo_crawls__crawl_id__cancel_post"];
-  };
-  "/api/v1/seo/crawls/{crawl_id}/pages": {
-    /**
-     * List Crawl Pages
-     * @description List structured PageRecords discovered in a crawl.
-     */
-    get: operations["list_crawl_pages_api_v1_seo_crawls__crawl_id__pages_get"];
-  };
-  "/api/v1/seo/crawls/{crawl_id}/pages/{page_id}": {
-    /**
-     * Get Crawl Page
-     * @description Retrieve detailed PageRecord analysis for a single URL.
-     */
-    get: operations["get_crawl_page_api_v1_seo_crawls__crawl_id__pages__page_id__get"];
-  };
-  "/api/v1/seo/crawls/{crawl_id}/links": {
-    /**
-     * List Crawl Links
-     * @description List internal and external links discovered during the crawl.
-     */
-    get: operations["list_crawl_links_api_v1_seo_crawls__crawl_id__links_get"];
-  };
-  "/api/v1/seo/crawls/{crawl_id}/issues": {
-    /**
-     * List Crawl Issues
-     * @description List technical SEO issues identified by declarative rules.
-     */
-    get: operations["list_crawl_issues_api_v1_seo_crawls__crawl_id__issues_get"];
-  };
-  "/api/v1/seo/crawls/{crawl_id}/graph": {
-    /**
-     * Get Crawl Graph
-     * @description Retrieve internal link graph topology, orphan pages, and depth distribution.
-     */
-    get: operations["get_crawl_graph_api_v1_seo_crawls__crawl_id__graph_get"];
-  };
-  "/api/v1/seo/compare": {
-    /**
-     * Compare Crawls
-     * @description Compare two crawl executions to track SEO regressions, fixes, and score changes.
-     */
-    get: operations["compare_crawls_api_v1_seo_compare_get"];
-  };
-  "/api/v1/seo/sites": {
-    /**
-     * List Sites
-     * @description List registered SEO site connections for this organization.
-     */
-    get: operations["list_sites_api_v1_seo_sites_get"];
-    /**
-     * Create Site
-     * @description Register and link a site domain to Search Console / GA4.
-     */
-    post: operations["create_site_api_v1_seo_sites_post"];
-  };
-  "/api/v1/seo/sites/{site_id}": {
-    /**
-     * Get Site
-     * @description Get details for a registered SEO site connection.
-     */
-    get: operations["get_site_api_v1_seo_sites__site_id__get"];
-    /**
-     * Delete Site
-     * @description Delete an SEO site connection.
-     */
-    delete: operations["delete_site_api_v1_seo_sites__site_id__delete"];
-    /**
-     * Update Site
-     * @description Update configurations or linked connections for an SEO site.
-     */
-    patch: operations["update_site_api_v1_seo_sites__site_id__patch"];
-  };
-  "/api/v1/seo/sites/{site_id}/sync": {
-    /**
-     * Sync Site
-     * @description Trigger background synchronization of Google Search Console and/or Analytics metrics.
-     */
-    post: operations["sync_site_api_v1_seo_sites__site_id__sync_post"];
-  };
-  "/api/v1/seo/sites/{site_id}/performance": {
-    /**
-     * Get Site Performance
-     * @description Get aggregated performance metrics and daily timeseries for a site.
-     */
-    get: operations["get_site_performance_api_v1_seo_sites__site_id__performance_get"];
-  };
-  "/api/v1/seo/sites/{site_id}/queries": {
-    /**
-     * Get Site Queries
-     * @description Get top performing search queries ranked by clicks and impressions.
-     */
-    get: operations["get_site_queries_api_v1_seo_sites__site_id__queries_get"];
-  };
-  "/api/v1/seo/sites/{site_id}/landing-pages": {
-    /**
-     * Get Site Landing Pages
-     * @description Get top landing pages combining organic search and analytics performance.
-     */
-    get: operations["get_site_landing_pages_api_v1_seo_sites__site_id__landing_pages_get"];
-  };
-  "/api/v1/seo/sites/{site_id}/page-intelligence": {
-    /**
-     * Get Page Intelligence
-     * @description Get joined intelligence cross-referencing crawler issues with live performance signals.
-     */
-    get: operations["get_page_intelligence_api_v1_seo_sites__site_id__page_intelligence_get"];
-  };
-  "/api/v1/seo/sites/{site_id}/inspect-url": {
-    /**
-     * Inspect Url
-     * @description Inspect index status and Google canonical for a URL live via Search Console.
-     */
-    post: operations["inspect_url_api_v1_seo_sites__site_id__inspect_url_post"];
-  };
-  "/api/v1/seo/observations": {
-    /**
-     * List Observations
-     * @description Query raw normalized metric observations across all entities, sources, and dates.
-     */
-    get: operations["list_observations_api_v1_seo_observations_get"];
+  "/api/v1/auth/register": {
+    /** Register */
+    post: operations["register_api_v1_auth_register_post"];
   };
   "/api/v1/competitors": {
     /**
@@ -425,19 +128,19 @@ export type paths = {
      */
     post: operations["create_competitor_api_v1_competitors_post"];
   };
-  "/api/v1/competitors/keyword-gaps": {
-    /**
-     * Get Keyword Gaps
-     * @description Analyze keyword gaps between the organization and tracked competitors.
-     */
-    get: operations["get_keyword_gaps_api_v1_competitors_keyword_gaps_get"];
-  };
   "/api/v1/competitors/benchmark": {
     /**
      * Get Competitor Benchmark
      * @description Retrieve comparative benchmarking matrix across organization and competitors.
      */
     get: operations["get_competitor_benchmark_api_v1_competitors_benchmark_get"];
+  };
+  "/api/v1/competitors/keyword-gaps": {
+    /**
+     * Get Keyword Gaps
+     * @description Analyze keyword gaps between the organization and tracked competitors.
+     */
+    get: operations["get_keyword_gaps_api_v1_competitors_keyword_gaps_get"];
   };
   "/api/v1/competitors/{competitor_id}": {
     /**
@@ -456,6 +159,13 @@ export type paths = {
      */
     patch: operations["update_competitor_api_v1_competitors__competitor_id__patch"];
   };
+  "/api/v1/competitors/{competitor_id}/content-gaps": {
+    /**
+     * Get Content Gaps
+     * @description Identify content and topical gaps between organization and competitor.
+     */
+    get: operations["get_content_gaps_api_v1_competitors__competitor_id__content_gaps_get"];
+  };
   "/api/v1/competitors/{competitor_id}/rankings": {
     /**
      * List Competitor Rankings
@@ -467,234 +177,6 @@ export type paths = {
      * @description Ingest keyword rankings for a competitor.
      */
     post: operations["record_competitor_rankings_api_v1_competitors__competitor_id__rankings_post"];
-  };
-  "/api/v1/competitors/{competitor_id}/content-gaps": {
-    /**
-     * Get Content Gaps
-     * @description Identify content and topical gaps between organization and competitor.
-     */
-    get: operations["get_content_gaps_api_v1_competitors__competitor_id__content_gaps_get"];
-  };
-  "/api/v1/markets": {
-    /**
-     * List Markets
-     * @description List defined target markets for the organization.
-     */
-    get: operations["list_markets_api_v1_markets_get"];
-    /**
-     * Create Market
-     * @description Create a new target market definition.
-     */
-    post: operations["create_market_api_v1_markets_post"];
-  };
-  "/api/v1/markets/signals": {
-    /**
-     * List All Market Signals
-     * @description List market signals across all markets.
-     */
-    get: operations["list_all_market_signals_api_v1_markets_signals_get"];
-  };
-  "/api/v1/markets/detect-signals": {
-    /**
-     * Detect Market Signals
-     * @description Trigger automated market signal and movement detection.
-     */
-    post: operations["detect_market_signals_api_v1_markets_detect_signals_post"];
-  };
-  "/api/v1/markets/{market_id}": {
-    /**
-     * Get Market
-     * @description Get single market definition.
-     */
-    get: operations["get_market_api_v1_markets__market_id__get"];
-    /**
-     * Delete Market
-     * @description Delete a market definition.
-     */
-    delete: operations["delete_market_api_v1_markets__market_id__delete"];
-    /**
-     * Update Market
-     * @description Update a market definition.
-     */
-    patch: operations["update_market_api_v1_markets__market_id__patch"];
-  };
-  "/api/v1/markets/{market_id}/share-of-voice": {
-    /**
-     * Get Market Share Of Voice
-     * @description Calculate and retrieve Share of Voice across tracked competitors in this market.
-     */
-    get: operations["get_market_share_of_voice_api_v1_markets__market_id__share_of_voice_get"];
-  };
-  "/api/v1/markets/{market_id}/signals": {
-    /**
-     * List Market Signals For Market
-     * @description List signals detected for a specific market.
-     */
-    get: operations["list_market_signals_for_market_api_v1_markets__market_id__signals_get"];
-  };
-  "/api/v1/trends/signals": {
-    /**
-     * List Signals
-     * @description List raw ingested trend signals.
-     */
-    get: operations["list_signals_api_v1_trends_signals_get"];
-    /**
-     * Ingest Signal
-     * @description Ingest a normalized trend signal.
-     */
-    post: operations["ingest_signal_api_v1_trends_signals_post"];
-  };
-  "/api/v1/trends/signals/batch": {
-    /**
-     * Batch Ingest Signals
-     * @description Ingest multiple trend signals in batch.
-     */
-    post: operations["batch_ingest_signals_api_v1_trends_signals_batch_post"];
-  };
-  "/api/v1/trends/radar": {
-    /**
-     * Get Radar
-     * @description The Global Trending Topics Radar with multi-dimension filtering.
-     */
-    get: operations["get_radar_api_v1_trends_radar_get"];
-  };
-  "/api/v1/trends/clusters": {
-    /**
-     * List Clusters
-     * @description List topic clusters for the organization.
-     */
-    get: operations["list_clusters_api_v1_trends_clusters_get"];
-    /**
-     * Create Cluster
-     * @description Manually register a topic cluster.
-     */
-    post: operations["create_cluster_api_v1_trends_clusters_post"];
-  };
-  "/api/v1/trends/clusters/{cluster_id}": {
-    /**
-     * Get Cluster
-     * @description Get topic cluster details.
-     */
-    get: operations["get_cluster_api_v1_trends_clusters__cluster_id__get"];
-    /**
-     * Delete Cluster
-     * @description Delete a topic cluster.
-     */
-    delete: operations["delete_cluster_api_v1_trends_clusters__cluster_id__delete"];
-    /**
-     * Update Cluster
-     * @description Update topic cluster aliases, category, or status.
-     */
-    patch: operations["update_cluster_api_v1_trends_clusters__cluster_id__patch"];
-  };
-  "/api/v1/trends/clusters/{cluster_id}/drilldown": {
-    /**
-     * Get Cluster Drilldown
-     * @description Explainability drill-down for a trend topic cluster.
-     */
-    get: operations["get_cluster_drilldown_api_v1_trends_clusters__cluster_id__drilldown_get"];
-  };
-  "/api/v1/trends/cluster-and-score": {
-    /**
-     * Cluster And Score
-     * @description Execute clustering of unassigned signals and calculate multidimensional scores.
-     */
-    post: operations["cluster_and_score_api_v1_trends_cluster_and_score_post"];
-  };
-  "/api/v1/trends/watchlist": {
-    /**
-     * List Watchlist
-     * @description List tracked topics in the organization's watchlist.
-     */
-    get: operations["list_watchlist_api_v1_trends_watchlist_get"];
-    /**
-     * Add To Watchlist
-     * @description Add a topic to the organization's watchlist.
-     */
-    post: operations["add_to_watchlist_api_v1_trends_watchlist_post"];
-  };
-  "/api/v1/trends/watchlist/{item_id}": {
-    /**
-     * Delete Watchlist Item
-     * @description Remove an item from the watchlist.
-     */
-    delete: operations["delete_watchlist_item_api_v1_trends_watchlist__item_id__delete"];
-    /**
-     * Update Watchlist Item
-     * @description Update a watchlist item.
-     */
-    patch: operations["update_watchlist_item_api_v1_trends_watchlist__item_id__patch"];
-  };
-  "/api/v1/opportunities/daily-brief": {
-    /**
-     * Get Daily Brief
-     * @description Get or compile the deterministic Daily Brief.
-     */
-    get: operations["get_daily_brief_api_v1_opportunities_daily_brief_get"];
-  };
-  "/api/v1/opportunities/briefs/history": {
-    /**
-     * List Daily Briefs
-     * @description List historical daily briefs.
-     */
-    get: operations["list_daily_briefs_api_v1_opportunities_briefs_history_get"];
-  };
-  "/api/v1/opportunities/generate": {
-    /**
-     * Generate Opportunities
-     * @description Harvest findings across domains, score deterministically, and persist candidates.
-     */
-    post: operations["generate_opportunities_api_v1_opportunities_generate_post"];
-  };
-  "/api/v1/opportunities/decay": {
-    /**
-     * Decay Opportunities
-     * @description Evaluate staleness, apply decay factor, and retire expired candidates.
-     */
-    post: operations["decay_opportunities_api_v1_opportunities_decay_post"];
-  };
-  "/api/v1/opportunities": {
-    /**
-     * List Opportunities
-     * @description List opportunities for an organization.
-     */
-    get: operations["list_opportunities_api_v1_opportunities_get"];
-    /**
-     * Create Opportunity
-     * @description Propose or manually create a candidate opportunity.
-     */
-    post: operations["create_opportunity_api_v1_opportunities_post"];
-  };
-  "/api/v1/opportunities/{opportunity_id}": {
-    /**
-     * Get Opportunity
-     * @description Get opportunity details with linked evidences, decisions, and outcomes.
-     */
-    get: operations["get_opportunity_api_v1_opportunities__opportunity_id__get"];
-    /**
-     * Delete Opportunity
-     * @description Delete an opportunity.
-     */
-    delete: operations["delete_opportunity_api_v1_opportunities__opportunity_id__delete"];
-    /**
-     * Update Opportunity
-     * @description Update opportunity attributes.
-     */
-    patch: operations["update_opportunity_api_v1_opportunities__opportunity_id__patch"];
-  };
-  "/api/v1/opportunities/{opportunity_id}/decisions": {
-    /**
-     * Record Decision
-     * @description Record an approve, dismiss, or defer decision.
-     */
-    post: operations["record_decision_api_v1_opportunities__opportunity_id__decisions_post"];
-  };
-  "/api/v1/opportunities/{opportunity_id}/outcomes": {
-    /**
-     * Record Outcome
-     * @description Record post-execution measured results and impact delta.
-     */
-    post: operations["record_outcome_api_v1_opportunities__opportunity_id__outcomes_post"];
   };
   "/api/v1/content/briefs": {
     /**
@@ -801,6 +283,339 @@ export type paths = {
      */
     post: operations["evaluate_optimization_api_v1_content_optimization_evaluate_post"];
   };
+  "/api/v1/conversations": {
+    /** List Conversations */
+    get: operations["list_conversations_api_v1_conversations_get"];
+    /** Create Conversation */
+    post: operations["create_conversation_api_v1_conversations_post"];
+  };
+  "/api/v1/conversations/chat/stream": {
+    /**
+     * Chat Stream
+     * @description SSE streaming chat endpoint.
+     */
+    post: operations["chat_stream_api_v1_conversations_chat_stream_post"];
+  };
+  "/api/v1/conversations/{conversation_id}": {
+    /** Get Conversation */
+    get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
+  };
+  "/api/v1/gateway/chat": {
+    /**
+     * Gateway Chat
+     * @description Send a chat completion request through the gateway.
+     */
+    post: operations["gateway_chat_api_v1_gateway_chat_post"];
+  };
+  "/api/v1/gateway/chat/{provider}/stream": {
+    /**
+     * Gateway Chat Stream
+     * @description Stream chat completion from a specific provider.
+     */
+    post: operations["gateway_chat_stream_api_v1_gateway_chat__provider__stream_post"];
+  };
+  "/api/v1/healthz": {
+    /**
+     * Healthz
+     * @description Liveness check - process is running.
+     */
+    get: operations["healthz_api_v1_healthz_get"];
+  };
+  "/api/v1/integrations": {
+    /** List Integrations */
+    get: operations["list_integrations_api_v1_integrations_get"];
+  };
+  "/api/v1/integrations/approvals": {
+    /** Create Approval */
+    post: operations["create_approval_api_v1_integrations_approvals_post"];
+  };
+  "/api/v1/integrations/approvals/{approval_id}": {
+    /** Decide Approval */
+    post: operations["decide_approval_api_v1_integrations_approvals__approval_id__post"];
+  };
+  "/api/v1/integrations/audit": {
+    /** List Audit */
+    get: operations["list_audit_api_v1_integrations_audit_get"];
+  };
+  "/api/v1/integrations/connections": {
+    /** List Connections */
+    get: operations["list_connections_api_v1_integrations_connections_get"];
+  };
+  "/api/v1/integrations/connections/{connection_id}": {
+    /** Get Connection */
+    get: operations["get_connection_api_v1_integrations_connections__connection_id__get"];
+    /** Revoke Connection */
+    delete: operations["revoke_connection_api_v1_integrations_connections__connection_id__delete"];
+  };
+  "/api/v1/integrations/connections/{connection_id}/actions/{action_key}": {
+    /** Enqueue Action */
+    post: operations["enqueue_action_api_v1_integrations_connections__connection_id__actions__action_key__post"];
+  };
+  "/api/v1/integrations/oauth/callback": {
+    /** Oauth Callback */
+    get: operations["oauth_callback_api_v1_integrations_oauth_callback_get"];
+  };
+  "/api/v1/integrations/{integration_key}/oauth/start": {
+    /** Start Oauth */
+    post: operations["start_oauth_api_v1_integrations__integration_key__oauth_start_post"];
+  };
+  "/api/v1/intelligence/converged/recommendations": {
+    /**
+     * List Strategic Recommendations
+     * @description List synthesized strategic recommendations across all domains.
+     */
+    get: operations["list_strategic_recommendations_api_v1_intelligence_converged_recommendations_get"];
+  };
+  "/api/v1/intelligence/converged/recommendations/{recommendation_id}": {
+    /**
+     * Get Strategic Recommendation Detail
+     * @description Get details for a strategic recommendation.
+     */
+    get: operations["get_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__get"];
+  };
+  "/api/v1/intelligence/converged/recommendations/{recommendation_id}/decide": {
+    /**
+     * Approve or Reject Strategic Recommendation
+     * @description Approve or reject a recommendation and optionally trigger downstream workflow/brief.
+     */
+    post: operations["decide_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__decide_post"];
+  };
+  "/api/v1/intelligence/converged/runs": {
+    /**
+     * List Converged Intelligence Runs
+     * @description List historical converged intelligence runs.
+     */
+    get: operations["list_converged_runs_api_v1_intelligence_converged_runs_get"];
+    /**
+     * Trigger Converged Intelligence Analysis Run
+     * @description Execute the multi-domain autonomous intelligence synthesis loop.
+     */
+    post: operations["trigger_converged_run_api_v1_intelligence_converged_runs_post"];
+  };
+  "/api/v1/intelligence/converged/runs/{run_id}": {
+    /**
+     * Get Converged Run Detail
+     * @description Get details of a converged intelligence run.
+     */
+    get: operations["get_converged_run_api_v1_intelligence_converged_runs__run_id__get"];
+  };
+  "/api/v1/jobs": {
+    /**
+     * List Jobs
+     * @description List jobs with pagination and filtering.
+     */
+    get: operations["list_jobs_api_v1_jobs_get"];
+    /**
+     * Create Job
+     * @description Create a new job.
+     */
+    post: operations["create_job_api_v1_jobs_post"];
+  };
+  "/api/v1/jobs/{job_id}": {
+    /**
+     * Get Job
+     * @description Get a job by ID.
+     */
+    get: operations["get_job_api_v1_jobs__job_id__get"];
+  };
+  "/api/v1/markets": {
+    /**
+     * List Markets
+     * @description List defined target markets for the organization.
+     */
+    get: operations["list_markets_api_v1_markets_get"];
+    /**
+     * Create Market
+     * @description Create a new target market definition.
+     */
+    post: operations["create_market_api_v1_markets_post"];
+  };
+  "/api/v1/markets/detect-signals": {
+    /**
+     * Detect Market Signals
+     * @description Trigger automated market signal and movement detection.
+     */
+    post: operations["detect_market_signals_api_v1_markets_detect_signals_post"];
+  };
+  "/api/v1/markets/signals": {
+    /**
+     * List All Market Signals
+     * @description List market signals across all markets.
+     */
+    get: operations["list_all_market_signals_api_v1_markets_signals_get"];
+  };
+  "/api/v1/markets/{market_id}": {
+    /**
+     * Get Market
+     * @description Get single market definition.
+     */
+    get: operations["get_market_api_v1_markets__market_id__get"];
+    /**
+     * Delete Market
+     * @description Delete a market definition.
+     */
+    delete: operations["delete_market_api_v1_markets__market_id__delete"];
+    /**
+     * Update Market
+     * @description Update a market definition.
+     */
+    patch: operations["update_market_api_v1_markets__market_id__patch"];
+  };
+  "/api/v1/markets/{market_id}/share-of-voice": {
+    /**
+     * Get Market Share Of Voice
+     * @description Calculate and retrieve Share of Voice across tracked competitors in this market.
+     */
+    get: operations["get_market_share_of_voice_api_v1_markets__market_id__share_of_voice_get"];
+  };
+  "/api/v1/markets/{market_id}/signals": {
+    /**
+     * List Market Signals For Market
+     * @description List signals detected for a specific market.
+     */
+    get: operations["list_market_signals_for_market_api_v1_markets__market_id__signals_get"];
+  };
+  "/api/v1/messages": {
+    /** List Messages */
+    get: operations["list_messages_api_v1_messages_get"];
+    /** Create Message */
+    post: operations["create_message_api_v1_messages_post"];
+  };
+  "/api/v1/messages/{message_id}": {
+    /** Get Message */
+    get: operations["get_message_api_v1_messages__message_id__get"];
+  };
+  "/api/v1/models": {
+    /** List Models */
+    get: operations["list_models_api_v1_models_get"];
+    /** Create Model */
+    post: operations["create_model_api_v1_models_post"];
+  };
+  "/api/v1/models/canonical/{canonical_id}": {
+    /** Resolve Model */
+    get: operations["resolve_model_api_v1_models_canonical__canonical_id__get"];
+  };
+  "/api/v1/models/{model_id}": {
+    /** Get Model */
+    get: operations["get_model_api_v1_models__model_id__get"];
+    /** Update Model */
+    patch: operations["update_model_api_v1_models__model_id__patch"];
+  };
+  "/api/v1/opportunities": {
+    /**
+     * List Opportunities
+     * @description List opportunities for an organization.
+     */
+    get: operations["list_opportunities_api_v1_opportunities_get"];
+    /**
+     * Create Opportunity
+     * @description Propose or manually create a candidate opportunity.
+     */
+    post: operations["create_opportunity_api_v1_opportunities_post"];
+  };
+  "/api/v1/opportunities/briefs/history": {
+    /**
+     * List Daily Briefs
+     * @description List historical daily briefs.
+     */
+    get: operations["list_daily_briefs_api_v1_opportunities_briefs_history_get"];
+  };
+  "/api/v1/opportunities/daily-brief": {
+    /**
+     * Get Daily Brief
+     * @description Get or compile the deterministic Daily Brief.
+     */
+    get: operations["get_daily_brief_api_v1_opportunities_daily_brief_get"];
+  };
+  "/api/v1/opportunities/decay": {
+    /**
+     * Decay Opportunities
+     * @description Evaluate staleness, apply decay factor, and retire expired candidates.
+     */
+    post: operations["decay_opportunities_api_v1_opportunities_decay_post"];
+  };
+  "/api/v1/opportunities/generate": {
+    /**
+     * Generate Opportunities
+     * @description Harvest findings across domains, score deterministically, and persist candidates.
+     */
+    post: operations["generate_opportunities_api_v1_opportunities_generate_post"];
+  };
+  "/api/v1/opportunities/{opportunity_id}": {
+    /**
+     * Get Opportunity
+     * @description Get opportunity details with linked evidences, decisions, and outcomes.
+     */
+    get: operations["get_opportunity_api_v1_opportunities__opportunity_id__get"];
+    /**
+     * Delete Opportunity
+     * @description Delete an opportunity.
+     */
+    delete: operations["delete_opportunity_api_v1_opportunities__opportunity_id__delete"];
+    /**
+     * Update Opportunity
+     * @description Update opportunity attributes.
+     */
+    patch: operations["update_opportunity_api_v1_opportunities__opportunity_id__patch"];
+  };
+  "/api/v1/opportunities/{opportunity_id}/decisions": {
+    /**
+     * Record Decision
+     * @description Record an approve, dismiss, or defer decision.
+     */
+    post: operations["record_decision_api_v1_opportunities__opportunity_id__decisions_post"];
+  };
+  "/api/v1/opportunities/{opportunity_id}/outcomes": {
+    /**
+     * Record Outcome
+     * @description Record post-execution measured results and impact delta.
+     */
+    post: operations["record_outcome_api_v1_opportunities__opportunity_id__outcomes_post"];
+  };
+  "/api/v1/organizations": {
+    /** Create Organization */
+    post: operations["create_organization_api_v1_organizations_post"];
+  };
+  "/api/v1/organizations/me": {
+    /** Get My Organizations */
+    get: operations["get_my_organizations_api_v1_organizations_me_get"];
+  };
+  "/api/v1/projects": {
+    /** List Projects */
+    get: operations["list_projects_api_v1_projects_get"];
+    /** Create Project */
+    post: operations["create_project_api_v1_projects_post"];
+  };
+  "/api/v1/projects/{project_id}": {
+    /** Get Project */
+    get: operations["get_project_api_v1_projects__project_id__get"];
+  };
+  "/api/v1/providers": {
+    /** List Providers */
+    get: operations["list_providers_api_v1_providers_get"];
+    /** Create Provider */
+    post: operations["create_provider_api_v1_providers_post"];
+  };
+  "/api/v1/providers/{provider_id}": {
+    /** Get Provider */
+    get: operations["get_provider_api_v1_providers__provider_id__get"];
+    /** Update Provider */
+    patch: operations["update_provider_api_v1_providers__provider_id__patch"];
+  };
+  "/api/v1/readyz": {
+    /**
+     * Readyz
+     * @description Readiness check - database and dependencies available.
+     */
+    get: operations["readyz_api_v1_readyz_get"];
+  };
+  "/api/v1/routing/audit-records": {
+    /**
+     * List Audit Records
+     * @description List model routing audit records with rationale and decision factors.
+     */
+    get: operations["list_audit_records_api_v1_routing_audit_records_get"];
+  };
   "/api/v1/routing/policies": {
     /**
      * List Policies
@@ -856,108 +671,314 @@ export type paths = {
      */
     post: operations["resolve_route_api_v1_routing_resolve_post"];
   };
-  "/api/v1/routing/audit-records": {
+  "/api/v1/sandbox/sessions": {
+    /** List Sessions */
+    get: operations["list_sessions_api_v1_sandbox_sessions_get"];
+    /** Create Session */
+    post: operations["create_session_api_v1_sandbox_sessions_post"];
+  };
+  "/api/v1/sandbox/sessions/{session_id}": {
+    /** Get Session */
+    get: operations["get_session_api_v1_sandbox_sessions__session_id__get"];
+    /** Destroy Session */
+    delete: operations["destroy_session_api_v1_sandbox_sessions__session_id__delete"];
+  };
+  "/api/v1/sandbox/sessions/{session_id}/cancel": {
+    /** Cancel Session */
+    post: operations["cancel_session_api_v1_sandbox_sessions__session_id__cancel_post"];
+  };
+  "/api/v1/sandbox/sessions/{session_id}/execute": {
+    /** Execute Session */
+    post: operations["execute_session_api_v1_sandbox_sessions__session_id__execute_post"];
+  };
+  "/api/v1/seo/compare": {
     /**
-     * List Audit Records
-     * @description List model routing audit records with rationale and decision factors.
+     * Compare Crawls
+     * @description Compare two crawl executions to track SEO regressions, fixes, and score changes.
      */
-    get: operations["list_audit_records_api_v1_routing_audit_records_get"];
+    get: operations["compare_crawls_api_v1_seo_compare_get"];
   };
-  "/api/v1/admin/feature-flags": {
-    /** List feature flags */
-    get: operations["list_feature_flags_api_v1_admin_feature_flags_get"];
-    /** Create feature flag */
-    post: operations["create_feature_flag_api_v1_admin_feature_flags_post"];
-  };
-  "/api/v1/admin/feature-flags/{flag_id}": {
-    /** Get feature flag by ID */
-    get: operations["get_feature_flag_api_v1_admin_feature_flags__flag_id__get"];
-    /** Delete feature flag */
-    delete: operations["delete_feature_flag_api_v1_admin_feature_flags__flag_id__delete"];
-    /** Update feature flag */
-    patch: operations["update_feature_flag_api_v1_admin_feature_flags__flag_id__patch"];
-  };
-  "/api/v1/admin/settings": {
-    /** List system settings */
-    get: operations["list_system_settings_api_v1_admin_settings_get"];
-    /** Set system configuration */
-    post: operations["set_system_setting_api_v1_admin_settings_post"];
-  };
-  "/api/v1/admin/settings/{key}": {
-    /** Get system setting by key */
-    get: operations["get_system_setting_api_v1_admin_settings__key__get"];
-  };
-  "/api/v1/admin/audit-logs": {
-    /** List admin audit logs */
-    get: operations["list_admin_audit_logs_api_v1_admin_audit_logs_get"];
-  };
-  "/api/v1/admin/usage": {
-    /** Record platform usage event */
-    post: operations["record_platform_usage_api_v1_admin_usage_post"];
-  };
-  "/api/v1/admin/usage/summary": {
-    /** Get platform usage summary */
-    get: operations["get_platform_usage_summary_api_v1_admin_usage_summary_get"];
-  };
-  "/api/v1/admin/users": {
-    /** List users (admin) */
-    get: operations["list_admin_users_api_v1_admin_users_get"];
-  };
-  "/api/v1/admin/users/{user_id}": {
-    /** Update user (admin) */
-    patch: operations["update_admin_user_api_v1_admin_users__user_id__patch"];
-  };
-  "/api/v1/admin/organizations": {
-    /** List organizations (admin) */
-    get: operations["list_admin_organizations_api_v1_admin_organizations_get"];
-  };
-  "/api/v1/admin/organizations/{org_id}": {
-    /** Update organization (admin) */
-    patch: operations["update_admin_organization_api_v1_admin_organizations__org_id__patch"];
-  };
-  "/api/v1/admin/health-overview": {
-    /** Get platform system health overview */
-    get: operations["get_system_health_overview_api_v1_admin_health_overview_get"];
-  };
-  "/api/v1/intelligence/converged/runs": {
+  "/api/v1/seo/crawls": {
     /**
-     * List Converged Intelligence Runs
-     * @description List historical converged intelligence runs.
+     * List Crawls
+     * @description List historical website crawls for the current organization.
      */
-    get: operations["list_converged_runs_api_v1_intelligence_converged_runs_get"];
+    get: operations["list_crawls_api_v1_seo_crawls_get"];
     /**
-     * Trigger Converged Intelligence Analysis Run
-     * @description Execute the multi-domain autonomous intelligence synthesis loop.
+     * Create Crawl
+     * @description Trigger a new SEO website crawl and technical analysis.
      */
-    post: operations["trigger_converged_run_api_v1_intelligence_converged_runs_post"];
+    post: operations["create_crawl_api_v1_seo_crawls_post"];
   };
-  "/api/v1/intelligence/converged/runs/{run_id}": {
+  "/api/v1/seo/crawls/{crawl_id}": {
     /**
-     * Get Converged Run Detail
-     * @description Get details of a converged intelligence run.
+     * Get Crawl
+     * @description Retrieve summary and status for a specific crawl.
      */
-    get: operations["get_converged_run_api_v1_intelligence_converged_runs__run_id__get"];
+    get: operations["get_crawl_api_v1_seo_crawls__crawl_id__get"];
+    /**
+     * Delete Crawl
+     * @description Delete a crawl and all associated pages, links, and issues.
+     */
+    delete: operations["delete_crawl_api_v1_seo_crawls__crawl_id__delete"];
   };
-  "/api/v1/intelligence/converged/recommendations": {
+  "/api/v1/seo/crawls/{crawl_id}/cancel": {
     /**
-     * List Strategic Recommendations
-     * @description List synthesized strategic recommendations across all domains.
+     * Cancel Crawl
+     * @description Cancel an ongoing crawl execution.
      */
-    get: operations["list_strategic_recommendations_api_v1_intelligence_converged_recommendations_get"];
+    post: operations["cancel_crawl_api_v1_seo_crawls__crawl_id__cancel_post"];
   };
-  "/api/v1/intelligence/converged/recommendations/{recommendation_id}": {
+  "/api/v1/seo/crawls/{crawl_id}/graph": {
     /**
-     * Get Strategic Recommendation Detail
-     * @description Get details for a strategic recommendation.
+     * Get Crawl Graph
+     * @description Retrieve internal link graph topology, orphan pages, and depth distribution.
      */
-    get: operations["get_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__get"];
+    get: operations["get_crawl_graph_api_v1_seo_crawls__crawl_id__graph_get"];
   };
-  "/api/v1/intelligence/converged/recommendations/{recommendation_id}/decide": {
+  "/api/v1/seo/crawls/{crawl_id}/issues": {
     /**
-     * Approve or Reject Strategic Recommendation
-     * @description Approve or reject a recommendation and optionally trigger downstream workflow/brief.
+     * List Crawl Issues
+     * @description List technical SEO issues identified by declarative rules.
      */
-    post: operations["decide_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__decide_post"];
+    get: operations["list_crawl_issues_api_v1_seo_crawls__crawl_id__issues_get"];
+  };
+  "/api/v1/seo/crawls/{crawl_id}/links": {
+    /**
+     * List Crawl Links
+     * @description List internal and external links discovered during the crawl.
+     */
+    get: operations["list_crawl_links_api_v1_seo_crawls__crawl_id__links_get"];
+  };
+  "/api/v1/seo/crawls/{crawl_id}/pages": {
+    /**
+     * List Crawl Pages
+     * @description List structured PageRecords discovered in a crawl.
+     */
+    get: operations["list_crawl_pages_api_v1_seo_crawls__crawl_id__pages_get"];
+  };
+  "/api/v1/seo/crawls/{crawl_id}/pages/{page_id}": {
+    /**
+     * Get Crawl Page
+     * @description Retrieve detailed PageRecord analysis for a single URL.
+     */
+    get: operations["get_crawl_page_api_v1_seo_crawls__crawl_id__pages__page_id__get"];
+  };
+  "/api/v1/seo/observations": {
+    /**
+     * List Observations
+     * @description Query raw normalized metric observations across all entities, sources, and dates.
+     */
+    get: operations["list_observations_api_v1_seo_observations_get"];
+  };
+  "/api/v1/seo/sites": {
+    /**
+     * List Sites
+     * @description List registered SEO site connections for this organization.
+     */
+    get: operations["list_sites_api_v1_seo_sites_get"];
+    /**
+     * Create Site
+     * @description Register and link a site domain to Search Console / GA4.
+     */
+    post: operations["create_site_api_v1_seo_sites_post"];
+  };
+  "/api/v1/seo/sites/{site_id}": {
+    /**
+     * Get Site
+     * @description Get details for a registered SEO site connection.
+     */
+    get: operations["get_site_api_v1_seo_sites__site_id__get"];
+    /**
+     * Delete Site
+     * @description Delete an SEO site connection.
+     */
+    delete: operations["delete_site_api_v1_seo_sites__site_id__delete"];
+    /**
+     * Update Site
+     * @description Update configurations or linked connections for an SEO site.
+     */
+    patch: operations["update_site_api_v1_seo_sites__site_id__patch"];
+  };
+  "/api/v1/seo/sites/{site_id}/inspect-url": {
+    /**
+     * Inspect Url
+     * @description Inspect index status and Google canonical for a URL live via Search Console.
+     */
+    post: operations["inspect_url_api_v1_seo_sites__site_id__inspect_url_post"];
+  };
+  "/api/v1/seo/sites/{site_id}/landing-pages": {
+    /**
+     * Get Site Landing Pages
+     * @description Get top landing pages combining organic search and analytics performance.
+     */
+    get: operations["get_site_landing_pages_api_v1_seo_sites__site_id__landing_pages_get"];
+  };
+  "/api/v1/seo/sites/{site_id}/page-intelligence": {
+    /**
+     * Get Page Intelligence
+     * @description Get joined intelligence cross-referencing crawler issues with live performance signals.
+     */
+    get: operations["get_page_intelligence_api_v1_seo_sites__site_id__page_intelligence_get"];
+  };
+  "/api/v1/seo/sites/{site_id}/performance": {
+    /**
+     * Get Site Performance
+     * @description Get aggregated performance metrics and daily timeseries for a site.
+     */
+    get: operations["get_site_performance_api_v1_seo_sites__site_id__performance_get"];
+  };
+  "/api/v1/seo/sites/{site_id}/queries": {
+    /**
+     * Get Site Queries
+     * @description Get top performing search queries ranked by clicks and impressions.
+     */
+    get: operations["get_site_queries_api_v1_seo_sites__site_id__queries_get"];
+  };
+  "/api/v1/seo/sites/{site_id}/sync": {
+    /**
+     * Sync Site
+     * @description Trigger background synchronization of Google Search Console and/or Analytics metrics.
+     */
+    post: operations["sync_site_api_v1_seo_sites__site_id__sync_post"];
+  };
+  "/api/v1/tools": {
+    /** List Tools */
+    get: operations["list_tools_api_v1_tools_get"];
+    /** Create Tool */
+    post: operations["create_tool_api_v1_tools_post"];
+  };
+  "/api/v1/tools/execute": {
+    /** Execute Tool */
+    post: operations["execute_tool_api_v1_tools_execute_post"];
+  };
+  "/api/v1/tools/execute/by-name": {
+    /** Execute Tool By Name */
+    post: operations["execute_tool_by_name_api_v1_tools_execute_by_name_post"];
+  };
+  "/api/v1/tools/{tool_id}": {
+    /** Get Tool */
+    get: operations["get_tool_api_v1_tools__tool_id__get"];
+    /** Update Tool */
+    patch: operations["update_tool_api_v1_tools__tool_id__patch"];
+  };
+  "/api/v1/trends/cluster-and-score": {
+    /**
+     * Cluster And Score
+     * @description Execute clustering of unassigned signals and calculate multidimensional scores.
+     */
+    post: operations["cluster_and_score_api_v1_trends_cluster_and_score_post"];
+  };
+  "/api/v1/trends/clusters": {
+    /**
+     * List Clusters
+     * @description List topic clusters for the organization.
+     */
+    get: operations["list_clusters_api_v1_trends_clusters_get"];
+    /**
+     * Create Cluster
+     * @description Manually register a topic cluster.
+     */
+    post: operations["create_cluster_api_v1_trends_clusters_post"];
+  };
+  "/api/v1/trends/clusters/{cluster_id}": {
+    /**
+     * Get Cluster
+     * @description Get topic cluster details.
+     */
+    get: operations["get_cluster_api_v1_trends_clusters__cluster_id__get"];
+    /**
+     * Delete Cluster
+     * @description Delete a topic cluster.
+     */
+    delete: operations["delete_cluster_api_v1_trends_clusters__cluster_id__delete"];
+    /**
+     * Update Cluster
+     * @description Update topic cluster aliases, category, or status.
+     */
+    patch: operations["update_cluster_api_v1_trends_clusters__cluster_id__patch"];
+  };
+  "/api/v1/trends/clusters/{cluster_id}/drilldown": {
+    /**
+     * Get Cluster Drilldown
+     * @description Explainability drill-down for a trend topic cluster.
+     */
+    get: operations["get_cluster_drilldown_api_v1_trends_clusters__cluster_id__drilldown_get"];
+  };
+  "/api/v1/trends/radar": {
+    /**
+     * Get Radar
+     * @description The Global Trending Topics Radar with multi-dimension filtering.
+     */
+    get: operations["get_radar_api_v1_trends_radar_get"];
+  };
+  "/api/v1/trends/signals": {
+    /**
+     * List Signals
+     * @description List raw ingested trend signals.
+     */
+    get: operations["list_signals_api_v1_trends_signals_get"];
+    /**
+     * Ingest Signal
+     * @description Ingest a normalized trend signal.
+     */
+    post: operations["ingest_signal_api_v1_trends_signals_post"];
+  };
+  "/api/v1/trends/signals/batch": {
+    /**
+     * Batch Ingest Signals
+     * @description Ingest multiple trend signals in batch.
+     */
+    post: operations["batch_ingest_signals_api_v1_trends_signals_batch_post"];
+  };
+  "/api/v1/trends/watchlist": {
+    /**
+     * List Watchlist
+     * @description List tracked topics in the organization's watchlist.
+     */
+    get: operations["list_watchlist_api_v1_trends_watchlist_get"];
+    /**
+     * Add To Watchlist
+     * @description Add a topic to the organization's watchlist.
+     */
+    post: operations["add_to_watchlist_api_v1_trends_watchlist_post"];
+  };
+  "/api/v1/trends/watchlist/{item_id}": {
+    /**
+     * Delete Watchlist Item
+     * @description Remove an item from the watchlist.
+     */
+    delete: operations["delete_watchlist_item_api_v1_trends_watchlist__item_id__delete"];
+    /**
+     * Update Watchlist Item
+     * @description Update a watchlist item.
+     */
+    patch: operations["update_watchlist_item_api_v1_trends_watchlist__item_id__patch"];
+  };
+  "/api/v1/webhooks/{integration_key}": {
+    /** Receive Webhook */
+    post: operations["receive_webhook_api_v1_webhooks__integration_key__post"];
+  };
+  "/api/v1/workflows/approvals": {
+    /**
+     * List Approvals
+     * @description List human approval requests for workflows.
+     */
+    get: operations["list_approvals_api_v1_workflows_approvals_get"];
+  };
+  "/api/v1/workflows/approvals/{approval_id}": {
+    /**
+     * Get Approval
+     * @description Get details of a workflow approval request.
+     */
+    get: operations["get_approval_api_v1_workflows_approvals__approval_id__get"];
+  };
+  "/api/v1/workflows/approvals/{approval_id}/decide": {
+    /**
+     * Decide Approval
+     * @description Approve or reject a pending workflow approval request.
+     */
+    post: operations["decide_approval_api_v1_workflows_approvals__approval_id__decide_post"];
   };
   "/api/v1/workflows/definitions": {
     /**
@@ -1002,13 +1023,6 @@ export type paths = {
      */
     post: operations["trigger_event_api_v1_workflows_events_trigger_post"];
   };
-  "/api/v1/workflows/schedules/evaluate": {
-    /**
-     * Evaluate Schedules
-     * @description Evaluate and trigger schedule-based workflows.
-     */
-    post: operations["evaluate_schedules_api_v1_workflows_schedules_evaluate_post"];
-  };
   "/api/v1/workflows/runs": {
     /**
      * List Runs
@@ -1030,40 +1044,26 @@ export type paths = {
      */
     post: operations["cancel_run_api_v1_workflows_runs__run_id__cancel_post"];
   };
-  "/api/v1/workflows/approvals": {
+  "/api/v1/workflows/schedules/evaluate": {
     /**
-     * List Approvals
-     * @description List human approval requests for workflows.
+     * Evaluate Schedules
+     * @description Evaluate and trigger schedule-based workflows.
      */
-    get: operations["list_approvals_api_v1_workflows_approvals_get"];
+    post: operations["evaluate_schedules_api_v1_workflows_schedules_evaluate_post"];
   };
-  "/api/v1/workflows/approvals/{approval_id}": {
-    /**
-     * Get Approval
-     * @description Get details of a workflow approval request.
-     */
-    get: operations["get_approval_api_v1_workflows_approvals__approval_id__get"];
-  };
-  "/api/v1/workflows/approvals/{approval_id}/decide": {
-    /**
-     * Decide Approval
-     * @description Approve or reject a pending workflow approval request.
-     */
-    post: operations["decide_approval_api_v1_workflows_approvals__approval_id__decide_post"];
-  };
-  "/api/v1/healthz": {
+  "/healthz": {
     /**
      * Healthz
      * @description Liveness check - process is running.
      */
-    get: operations["healthz_api_v1_healthz_get"];
+    get: operations["healthz_healthz_get"];
   };
-  "/api/v1/readyz": {
+  "/readyz": {
     /**
      * Readyz
      * @description Readiness check - database and dependencies available.
      */
-    get: operations["readyz_api_v1_readyz_get"];
+    get: operations["readyz_readyz_get"];
   };
 };
 
@@ -1073,12 +1073,12 @@ export type components = {
   schemas: {
     /** ActionExecuteRequest */
     ActionExecuteRequest: {
+      /** Approval Id */
+      approval_id?: string | null;
       /** Arguments */
       arguments?: {
         [key: string]: unknown;
       };
-      /** Approval Id */
-      approval_id?: string | null;
       /** Idempotency Key */
       idempotency_key?: string | null;
     };
@@ -1091,34 +1091,34 @@ export type components = {
     };
     /** AdminAuditLogRead */
     AdminAuditLogRead: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Organization Id */
-      organization_id?: string | null;
-      /** Actor User Id */
-      actor_user_id?: string | null;
-      /** Actor Email */
-      actor_email?: string | null;
       /** Action */
       action: string;
-      /** Target Type */
-      target_type: string;
-      /** Target Id */
-      target_id?: string | null;
-      /** Details */
-      details: {
-        [key: string]: unknown;
-      };
-      /** Ip Address */
-      ip_address?: string | null;
+      /** Actor Email */
+      actor_email?: string | null;
+      /** Actor User Id */
+      actor_user_id?: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Ip Address */
+      ip_address?: string | null;
+      /** Organization Id */
+      organization_id?: string | null;
+      /** Target Id */
+      target_id?: string | null;
+      /** Target Type */
+      target_type: string;
     };
     /** AdminOrganizationListResponse */
     AdminOrganizationListResponse: {
@@ -1130,24 +1130,24 @@ export type components = {
     /** AdminOrganizationSummary */
     AdminOrganizationSummary: {
       /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Name */
-      name: string;
-      /** Slug */
-      slug: string;
-      /**
        * Created At
        * Format: date-time
        */
       created_at: string;
       /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
        * Member Count
        * @default 0
        */
       member_count?: number;
+      /** Name */
+      name: string;
+      /** Slug */
+      slug: string;
     };
     /** AdminOrganizationUpdateRequest */
     AdminOrganizationUpdateRequest: {
@@ -1166,23 +1166,23 @@ export type components = {
     /** AdminUserSummary */
     AdminUserSummary: {
       /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Email */
-      email: string;
-      /** First Name */
-      first_name?: string | null;
-      /** Last Name */
-      last_name?: string | null;
-      /** Is Active */
-      is_active: boolean;
-      /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Email */
+      email: string;
+      /** First Name */
+      first_name?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Last Name */
+      last_name?: string | null;
       /** Role */
       role?: string | null;
     };
@@ -1190,36 +1190,32 @@ export type components = {
     AdminUserUpdateRequest: {
       /** First Name */
       first_name?: string | null;
-      /** Last Name */
-      last_name?: string | null;
       /** Is Active */
       is_active?: boolean | null;
+      /** Last Name */
+      last_name?: string | null;
       /** Role */
       role?: string | null;
     };
     /** AgentDefinitionCreate */
     AgentDefinitionCreate: {
-      /** Name */
-      name: string;
-      /** Purpose */
-      purpose?: string | null;
-      /** System Instructions */
-      system_instructions?: string | null;
       /**
        * Allowed Tools
        * @default []
        */
       allowed_tools?: string[];
+      /** Completion Criteria */
+      completion_criteria?: string | null;
+      /**
+       * Max Cost
+       * @default 10
+       */
+      max_cost?: number;
       /**
        * Max Steps
        * @default 10
        */
       max_steps?: number;
-      /**
-       * Max Wall Clock Seconds
-       * @default 300
-       */
-      max_wall_clock_seconds?: number;
       /**
        * Max Tokens
        * @default 16000
@@ -1231,80 +1227,84 @@ export type components = {
        */
       max_tool_calls?: number;
       /**
-       * Max Cost
-       * @default 10
+       * Max Wall Clock Seconds
+       * @default 300
        */
-      max_cost?: number;
-      /** Completion Criteria */
-      completion_criteria?: string | null;
-    };
-    /** AgentDefinitionResponse */
-    AgentDefinitionResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
+      max_wall_clock_seconds?: number;
       /** Name */
       name: string;
       /** Purpose */
       purpose?: string | null;
       /** System Instructions */
       system_instructions?: string | null;
+    };
+    /** AgentDefinitionResponse */
+    AgentDefinitionResponse: {
       /** Allowed Tools */
       allowed_tools: string[];
-      /** Max Steps */
-      max_steps: number;
-      /** Max Wall Clock Seconds */
-      max_wall_clock_seconds: number;
-      /** Max Tokens */
-      max_tokens: number;
-      /** Max Tool Calls */
-      max_tool_calls: number;
-      /** Max Cost */
-      max_cost: number;
       /** Completion Criteria */
       completion_criteria?: string | null;
-      /** Version */
-      version: number;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
       /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Max Cost */
+      max_cost: number;
+      /** Max Steps */
+      max_steps: number;
+      /** Max Tokens */
+      max_tokens: number;
+      /** Max Tool Calls */
+      max_tool_calls: number;
+      /** Max Wall Clock Seconds */
+      max_wall_clock_seconds: number;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Purpose */
+      purpose?: string | null;
+      /** System Instructions */
+      system_instructions?: string | null;
+      /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
+      /** Version */
+      version: number;
     };
     /** AgentDefinitionUpdate */
     AgentDefinitionUpdate: {
+      /** Allowed Tools */
+      allowed_tools?: string[] | null;
+      /** Completion Criteria */
+      completion_criteria?: string | null;
+      /** Max Cost */
+      max_cost?: number | null;
+      /** Max Steps */
+      max_steps?: number | null;
+      /** Max Tokens */
+      max_tokens?: number | null;
+      /** Max Tool Calls */
+      max_tool_calls?: number | null;
+      /** Max Wall Clock Seconds */
+      max_wall_clock_seconds?: number | null;
       /** Name */
       name?: string | null;
       /** Purpose */
       purpose?: string | null;
       /** System Instructions */
       system_instructions?: string | null;
-      /** Allowed Tools */
-      allowed_tools?: string[] | null;
-      /** Max Steps */
-      max_steps?: number | null;
-      /** Max Wall Clock Seconds */
-      max_wall_clock_seconds?: number | null;
-      /** Max Tokens */
-      max_tokens?: number | null;
-      /** Max Tool Calls */
-      max_tool_calls?: number | null;
-      /** Max Cost */
-      max_cost?: number | null;
-      /** Completion Criteria */
-      completion_criteria?: string | null;
     };
     /** AgentRunCreate */
     AgentRunCreate: {
@@ -1314,6 +1314,24 @@ export type components = {
     /** AgentRunResponse */
     AgentRunResponse: {
       /**
+       * Agent Definition Id
+       * Format: uuid
+       */
+      agent_definition_id: string;
+      /** Cost Estimate */
+      cost_estimate: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Current Step */
+      current_step: number;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Goal */
+      goal?: string | null;
+      /**
        * Id
        * Format: uuid
        */
@@ -1323,34 +1341,16 @@ export type components = {
        * Format: uuid
        */
       organization_id: string;
-      /**
-       * Agent Definition Id
-       * Format: uuid
-       */
-      agent_definition_id: string;
-      /** Goal */
-      goal?: string | null;
+      /** Started At */
+      started_at?: string | null;
       /** Status */
       status: string;
-      /** Current Step */
-      current_step: number;
-      /** Total Steps */
-      total_steps: number;
       /** Tokens Used */
       tokens_used: number;
       /** Tool Calls Made */
       tool_calls_made: number;
-      /** Cost Estimate */
-      cost_estimate: number;
-      /** Started At */
-      started_at?: string | null;
-      /** Finished At */
-      finished_at?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Total Steps */
+      total_steps: number;
       /**
        * Updated At
        * Format: date-time
@@ -1359,20 +1359,29 @@ export type components = {
     };
     /** AgentStepResponse */
     AgentStepResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
+      /** Action */
+      action: string;
       /**
        * Agent Run Id
        * Format: uuid
        */
       agent_run_id: string;
-      /** Step Index */
-      step_index: number;
-      /** Action */
-      action: string;
+      /** Budget Check */
+      budget_check?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Duration Ms */
+      duration_ms?: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
       /** Input */
       input?: {
         [key: string]: unknown;
@@ -1381,6 +1390,8 @@ export type components = {
       output?: {
         [key: string]: unknown;
       } | null;
+      /** Step Index */
+      step_index: number;
       /** Tool Call */
       tool_call?: {
         [key: string]: unknown;
@@ -1389,31 +1400,20 @@ export type components = {
       tool_result?: {
         [key: string]: unknown;
       } | null;
-      /** Budget Check */
-      budget_check?: {
-        [key: string]: unknown;
-      } | null;
-      /** Duration Ms */
-      duration_ms?: number | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
     };
     /** ApprovalCreate */
     ApprovalCreate: {
-      /**
-       * Connection Id
-       * Format: uuid
-       */
-      connection_id: string;
       /** Action Key */
       action_key: string;
       /** Arguments */
       arguments?: {
         [key: string]: unknown;
       };
+      /**
+       * Connection Id
+       * Format: uuid
+       */
+      connection_id: string;
       /**
        * Expires In Seconds
        * @default 300
@@ -1427,6 +1427,29 @@ export type components = {
     };
     /** ApprovalResponse */
     ApprovalResponse: {
+      /** Action Key */
+      action_key: string;
+      /** Approved At */
+      approved_at?: string | null;
+      /** Approved By */
+      approved_by?: string | null;
+      /** Arguments Hash */
+      arguments_hash: string;
+      /**
+       * Connection Id
+       * Format: uuid
+       */
+      connection_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
       /**
        * Id
        * Format: uuid
@@ -1437,30 +1460,7 @@ export type components = {
        * Format: uuid
        */
       organization_id: string;
-      /**
-       * Connection Id
-       * Format: uuid
-       */
-      connection_id: string;
-      /** Action Key */
-      action_key: string;
-      /** Arguments Hash */
-      arguments_hash: string;
       status: components["schemas"]["ApprovalStatus"];
-      /** Approved By */
-      approved_by?: string | null;
-      /** Approved At */
-      approved_at?: string | null;
-      /**
-       * Expires At
-       * Format: date-time
-       */
-      expires_at: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
     };
     /**
      * ApprovalStatus
@@ -1469,6 +1469,23 @@ export type components = {
     ApprovalStatus: "pending" | "approved" | "rejected" | "expired";
     /** AuditRecordResponse */
     AuditRecordResponse: {
+      /** Action Key */
+      action_key: string;
+      /** Actor User Id */
+      actor_user_id?: string | null;
+      /** Arguments Hash */
+      arguments_hash?: string | null;
+      /** Connection Id */
+      connection_id?: string | null;
+      /** Correlation Id */
+      correlation_id?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error Code */
+      error_code?: string | null;
       /**
        * Id
        * Format: uuid
@@ -1479,27 +1496,10 @@ export type components = {
        * Format: uuid
        */
       organization_id: string;
-      /** Connection Id */
-      connection_id?: string | null;
-      /** Actor User Id */
-      actor_user_id?: string | null;
-      /** Action Key */
-      action_key: string;
-      /** Status */
-      status: string;
-      /** Arguments Hash */
-      arguments_hash?: string | null;
       /** Result Hash */
       result_hash?: string | null;
-      /** Error Code */
-      error_code?: string | null;
-      /** Correlation Id */
-      correlation_id?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Status */
+      status: string;
     };
     /**
      * AuthenticationType
@@ -1513,83 +1513,83 @@ export type components = {
     ClaimGroundingResult: {
       /** Claim Text */
       claim_text: string;
-      /** Is Grounded */
-      is_grounded: boolean;
-      /** Evidence Found */
-      evidence_found?: string | null;
-      /** Source Domain */
-      source_domain?: string | null;
-      /** Source Id */
-      source_id?: string | null;
       /**
        * Confidence Score
        * @default 1
        */
       confidence_score?: number;
+      /** Evidence Found */
+      evidence_found?: string | null;
       /** Feedback */
       feedback?: string | null;
+      /** Is Grounded */
+      is_grounded: boolean;
+      /** Source Domain */
+      source_domain?: string | null;
+      /** Source Id */
+      source_id?: string | null;
     };
     /**
      * CompetitorBenchmarkItem
      * @description Comparative benchmarking metrics for a domain.
      */
     CompetitorBenchmarkItem: {
-      /** Domain */
-      domain: string;
-      /** Name */
-      name: string;
-      /** Is Organization */
-      is_organization: boolean;
-      /** Competitor Id */
-      competitor_id?: string | null;
-      /** Seo Technical Score */
-      seo_technical_score?: number | null;
+      /** Authority Score */
+      authority_score?: number | null;
+      /** Average Position */
+      average_position?: number | null;
       /** Average Response Time Ms */
       average_response_time_ms?: number | null;
+      /** Competitor Id */
+      competitor_id?: string | null;
+      /** Domain */
+      domain: string;
+      /** Estimated Monthly Traffic */
+      estimated_monthly_traffic: number;
+      /** Is Organization */
+      is_organization: boolean;
+      /** Name */
+      name: string;
+      /** Seo Technical Score */
+      seo_technical_score?: number | null;
       /** Total Indexed Pages */
       total_indexed_pages?: number | null;
       /** Total Organic Keywords */
       total_organic_keywords: number;
-      /** Estimated Monthly Traffic */
-      estimated_monthly_traffic: number;
-      /** Average Position */
-      average_position?: number | null;
-      /** Authority Score */
-      authority_score?: number | null;
     };
     /**
      * CompetitorBenchmarkResponse
      * @description Multi-competitor benchmarking comparison response.
      */
     CompetitorBenchmarkResponse: {
-      /** Organization Domain */
-      organization_domain: string;
       /** Benchmark Items */
       benchmark_items: components["schemas"]["CompetitorBenchmarkItem"][];
+      /** Organization Domain */
+      organization_domain: string;
     };
     /**
      * CompetitorCreateRequest
      * @description Payload to register a competitor for tracking.
      */
     CompetitorCreateRequest: {
+      /** Description */
+      description?: string | null;
       /**
        * Domain
        * @description Domain without protocol or path (e.g. competitor.com)
        */
       domain: string;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
       /**
        * Name
        * @description Competitor display name
        */
       name: string;
-      /** Description */
-      description?: string | null;
       /** Target Markets */
       target_markets?: string[];
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
     };
     /**
      * CompetitorKeywordRankingCreateRequest
@@ -1604,6 +1604,16 @@ export type components = {
      * @description Single keyword ranking input.
      */
     CompetitorKeywordRankingItem: {
+      /**
+       * Confidence
+       * @default 1
+       */
+      confidence?: number;
+      /**
+       * Difficulty
+       * @default 0
+       */
+      difficulty?: number;
       /** Keyword */
       keyword: string;
       /** Position */
@@ -1614,24 +1624,14 @@ export type components = {
        */
       search_volume?: number;
       /**
-       * Difficulty
-       * @default 0
-       */
-      difficulty?: number;
-      /** Url */
-      url?: string | null;
-      /** Time Bucket */
-      time_bucket: string;
-      /**
        * Source
        * @default serp
        */
       source?: string;
-      /**
-       * Confidence
-       * @default 1
-       */
-      confidence?: number;
+      /** Time Bucket */
+      time_bucket: string;
+      /** Url */
+      url?: string | null;
     };
     /**
      * CompetitorKeywordRankingListResponse
@@ -1649,34 +1649,10 @@ export type components = {
      */
     CompetitorKeywordRankingResponse: {
       /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
        * Competitor Id
        * Format: uuid
        */
       competitor_id: string;
-      /** Keyword */
-      keyword: string;
-      /** Position */
-      position: number;
-      /** Search Volume */
-      search_volume: number;
-      /** Difficulty */
-      difficulty: number;
-      /** Url */
-      url?: string | null;
-      /** Time Bucket */
-      time_bucket: string;
-      /** Source */
-      source: string;
       /** Confidence */
       confidence: number;
       /**
@@ -1684,6 +1660,30 @@ export type components = {
        * Format: date-time
        */
       created_at: string;
+      /** Difficulty */
+      difficulty: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Keyword */
+      keyword: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Position */
+      position: number;
+      /** Search Volume */
+      search_volume: number;
+      /** Source */
+      source: string;
+      /** Time Bucket */
+      time_bucket: string;
+      /** Url */
+      url?: string | null;
     };
     /**
      * CompetitorListResponse
@@ -1692,12 +1692,12 @@ export type components = {
     CompetitorListResponse: {
       /** Items */
       items: components["schemas"]["CompetitorResponse"][];
-      /** Total */
-      total: number;
-      /** Page */
-      page: number;
       /** Limit */
       limit: number;
+      /** Page */
+      page: number;
+      /** Total */
+      total: number;
     };
     /**
      * CompetitorResponse
@@ -1705,40 +1705,40 @@ export type components = {
      */
     CompetitorResponse: {
       /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /** Domain */
+      domain: string;
+      /**
        * Id
        * Format: uuid
        */
       id: string;
+      /** Latest Crawl Id */
+      latest_crawl_id?: string | null;
+      /** Metadata Json */
+      metadata_json: {
+        [key: string]: unknown;
+      };
+      /** Metrics Summary */
+      metrics_summary: {
+        [key: string]: unknown;
+      };
+      /** Name */
+      name: string;
       /**
        * Organization Id
        * Format: uuid
        */
       organization_id: string;
-      /** Domain */
-      domain: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-      /** Target Markets */
-      target_markets: string[];
       /** Status */
       status: string;
-      /** Latest Crawl Id */
-      latest_crawl_id?: string | null;
-      /** Metrics Summary */
-      metrics_summary: {
-        [key: string]: unknown;
-      };
-      /** Metadata Json */
-      metadata_json: {
-        [key: string]: unknown;
-      };
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Target Markets */
+      target_markets: string[];
       /**
        * Updated At
        * Format: date-time
@@ -1750,31 +1750,31 @@ export type components = {
      * @description Payload to update an existing competitor.
      */
     CompetitorUpdateRequest: {
-      /** Name */
-      name?: string | null;
       /** Description */
       description?: string | null;
-      /** Target Markets */
-      target_markets?: string[] | null;
-      /** Status */
-      status?: string | null;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
       } | null;
+      /** Name */
+      name?: string | null;
+      /** Status */
+      status?: string | null;
+      /** Target Markets */
+      target_markets?: string[] | null;
     };
     /** ComponentHealth */
     ComponentHealth: {
-      /** Name */
-      name: string;
-      /** Status */
-      status: string;
-      /** Latency Ms */
-      latency_ms?: number | null;
       /** Details */
       details?: {
         [key: string]: unknown;
       };
+      /** Latency Ms */
+      latency_ms?: number | null;
+      /** Name */
+      name: string;
+      /** Status */
+      status: string;
     };
     /** ConnectionCreate */
     ConnectionCreate: {
@@ -1786,31 +1786,31 @@ export type components = {
     /** ConnectionResponse */
     ConnectionResponse: {
       /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Expires At */
+      expires_at?: string | null;
+      /**
        * Id
        * Format: uuid
        */
       id: string;
+      /** Integration Key */
+      integration_key: string;
+      /** Name */
+      name: string;
       /**
        * Organization Id
        * Format: uuid
        */
       organization_id: string;
-      /** Integration Key */
-      integration_key: string;
-      /** Name */
-      name: string;
-      status: components["schemas"]["ConnectionStatus"];
       /** Provider Account Id */
       provider_account_id?: string | null;
       /** Scopes */
       scopes: string[];
-      /** Expires At */
-      expires_at?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      status: components["schemas"]["ConnectionStatus"];
       /**
        * Updated At
        * Format: date-time
@@ -1833,11 +1833,6 @@ export type components = {
        */
       decision: string;
       /**
-       * Reason
-       * @description Reason or notes for the decision
-       */
-      reason?: string | null;
-      /**
        * Feedback Notes
        * @description Detailed feedback or required edits
        */
@@ -1849,6 +1844,11 @@ export type components = {
       metadata?: {
         [key: string]: unknown;
       };
+      /**
+       * Reason
+       * @description Reason or notes for the decision
+       */
+      reason?: string | null;
     };
     /**
      * ContentApprovalResponse
@@ -1856,90 +1856,73 @@ export type components = {
      */
     ContentApprovalResponse: {
       /**
-       * Id
-       * Format: uuid
+       * Created At
+       * Format: date-time
        */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
-       * Draft Id
-       * Format: uuid
-       */
-      draft_id: string;
-      /** Decision */
-      decision: string;
-      /** Decided By */
-      decided_by?: string | null;
-      /** Reason */
-      reason?: string | null;
-      /** Feedback Notes */
-      feedback_notes?: string | null;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
+      created_at: string;
       /**
        * Decided At
        * Format: date-time
        */
       decided_at: string;
+      /** Decided By */
+      decided_by?: string | null;
+      /** Decision */
+      decision: string;
       /**
-       * Created At
-       * Format: date-time
+       * Draft Id
+       * Format: uuid
        */
-      created_at: string;
+      draft_id: string;
+      /** Feedback Notes */
+      feedback_notes?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Reason */
+      reason?: string | null;
     };
     /**
      * ContentBriefCreate
      * @description Payload to create a content brief.
      */
     ContentBriefCreate: {
+      /** Competitor Urls */
+      competitor_urls?: string[];
+      /** External Link Suggestions */
+      external_link_suggestions?: string[];
+      /** Internal Link Suggestions */
+      internal_link_suggestions?: string[];
+      /** Key Takeaways */
+      key_takeaways?: string[];
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      };
       /**
        * Opportunity Id
        * @description Optional opportunity ID this brief was spawned from
        */
       opportunity_id?: string | null;
-      /** Title */
-      title: string;
-      /** Topic */
-      topic: string;
-      /** Target Audience */
-      target_audience: string;
-      /**
-       * Target Intent
-       * @default informational
-       */
-      target_intent?: string;
-      /** Primary Keywords */
-      primary_keywords?: string[];
-      /** Secondary Keywords */
-      secondary_keywords?: string[];
-      /** Competitor Urls */
-      competitor_urls?: string[];
       /** Outline */
       outline?: {
           [key: string]: unknown;
         }[];
-      /**
-       * Tone
-       * @default professional
-       */
-      tone?: string;
-      /**
-       * Target Word Count
-       * @default 1500
-       */
-      target_word_count?: number;
-      /** Key Takeaways */
-      key_takeaways?: string[];
-      /** Internal Link Suggestions */
-      internal_link_suggestions?: string[];
-      /** External Link Suggestions */
-      external_link_suggestions?: string[];
+      /** Primary Keywords */
+      primary_keywords?: string[];
+      /** Secondary Keywords */
+      secondary_keywords?: string[];
       /** Soundness Flags */
       soundness_flags?: string[];
       /**
@@ -1947,10 +1930,27 @@ export type components = {
        * @default draft
        */
       status?: string;
-      /** Metadata */
-      metadata?: {
-        [key: string]: unknown;
-      };
+      /** Target Audience */
+      target_audience: string;
+      /**
+       * Target Intent
+       * @default informational
+       */
+      target_intent?: string;
+      /**
+       * Target Word Count
+       * @default 1500
+       */
+      target_word_count?: number;
+      /** Title */
+      title: string;
+      /**
+       * Tone
+       * @default professional
+       */
+      tone?: string;
+      /** Topic */
+      topic: string;
     };
     /**
      * ContentBriefListResponse
@@ -1959,73 +1959,73 @@ export type components = {
     ContentBriefListResponse: {
       /** Items */
       items: components["schemas"]["ContentBriefResponse"][];
-      /** Total */
-      total: number;
-      /** Page */
-      page: number;
       /** Limit */
       limit: number;
+      /** Page */
+      page: number;
       /** Pages */
       pages: number;
+      /** Total */
+      total: number;
     };
     /**
      * ContentBriefResponse
      * @description Content brief representation.
      */
     ContentBriefResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Opportunity Id */
-      opportunity_id?: string | null;
-      /** Title */
-      title: string;
-      /** Topic */
-      topic: string;
-      /** Target Audience */
-      target_audience: string;
-      /** Target Intent */
-      target_intent: string;
-      /** Primary Keywords */
-      primary_keywords?: string[];
-      /** Secondary Keywords */
-      secondary_keywords?: string[];
       /** Competitor Urls */
       competitor_urls?: string[];
-      /** Outline */
-      outline?: {
-          [key: string]: unknown;
-        }[];
-      /** Tone */
-      tone: string;
-      /** Target Word Count */
-      target_word_count: number;
-      /** Key Takeaways */
-      key_takeaways?: string[];
-      /** Internal Link Suggestions */
-      internal_link_suggestions?: string[];
-      /** External Link Suggestions */
-      external_link_suggestions?: string[];
-      /** Soundness Flags */
-      soundness_flags?: string[];
-      /** Status */
-      status: string;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** External Link Suggestions */
+      external_link_suggestions?: string[];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Internal Link Suggestions */
+      internal_link_suggestions?: string[];
+      /** Key Takeaways */
+      key_takeaways?: string[];
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** Opportunity Id */
+      opportunity_id?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Outline */
+      outline?: {
+          [key: string]: unknown;
+        }[];
+      /** Primary Keywords */
+      primary_keywords?: string[];
+      /** Secondary Keywords */
+      secondary_keywords?: string[];
+      /** Soundness Flags */
+      soundness_flags?: string[];
+      /** Status */
+      status: string;
+      /** Target Audience */
+      target_audience: string;
+      /** Target Intent */
+      target_intent: string;
+      /** Target Word Count */
+      target_word_count: number;
+      /** Title */
+      title: string;
+      /** Tone */
+      tone: string;
+      /** Topic */
+      topic: string;
       /**
        * Updated At
        * Format: date-time
@@ -2037,42 +2037,42 @@ export type components = {
      * @description Payload to update a content brief.
      */
     ContentBriefUpdate: {
-      /** Title */
-      title?: string | null;
-      /** Topic */
-      topic?: string | null;
-      /** Target Audience */
-      target_audience?: string | null;
-      /** Target Intent */
-      target_intent?: string | null;
-      /** Primary Keywords */
-      primary_keywords?: string[] | null;
-      /** Secondary Keywords */
-      secondary_keywords?: string[] | null;
       /** Competitor Urls */
       competitor_urls?: string[] | null;
-      /** Outline */
-      outline?: {
-          [key: string]: unknown;
-        }[] | null;
-      /** Tone */
-      tone?: string | null;
-      /** Target Word Count */
-      target_word_count?: number | null;
-      /** Key Takeaways */
-      key_takeaways?: string[] | null;
-      /** Internal Link Suggestions */
-      internal_link_suggestions?: string[] | null;
       /** External Link Suggestions */
       external_link_suggestions?: string[] | null;
-      /** Soundness Flags */
-      soundness_flags?: string[] | null;
-      /** Status */
-      status?: string | null;
+      /** Internal Link Suggestions */
+      internal_link_suggestions?: string[] | null;
+      /** Key Takeaways */
+      key_takeaways?: string[] | null;
       /** Metadata */
       metadata?: {
         [key: string]: unknown;
       } | null;
+      /** Outline */
+      outline?: {
+          [key: string]: unknown;
+        }[] | null;
+      /** Primary Keywords */
+      primary_keywords?: string[] | null;
+      /** Secondary Keywords */
+      secondary_keywords?: string[] | null;
+      /** Soundness Flags */
+      soundness_flags?: string[] | null;
+      /** Status */
+      status?: string | null;
+      /** Target Audience */
+      target_audience?: string | null;
+      /** Target Intent */
+      target_intent?: string | null;
+      /** Target Word Count */
+      target_word_count?: number | null;
+      /** Title */
+      title?: string | null;
+      /** Tone */
+      tone?: string | null;
+      /** Topic */
+      topic?: string | null;
     };
     /**
      * ContentCitationCreate
@@ -2080,10 +2080,36 @@ export type components = {
      */
     ContentCitationCreate: {
       /**
+       * Anchor Location
+       * @description Section heading or paragraph anchor
+       */
+      anchor_location?: string | null;
+      /**
+       * Claim Text
+       * @description Exact factual claim made in the content draft
+       */
+      claim_text: string;
+      /**
+       * Confidence Score
+       * @default 1
+       */
+      confidence_score?: number;
+      /**
+       * Is Verified
+       * @description Whether citation is verified against source
+       * @default true
+       */
+      is_verified?: boolean;
+      /**
        * Source Domain
        * @description seo, competitor, market, trends, rag, opportunity, external
        */
       source_domain: string;
+      /**
+       * Source Excerpt
+       * @description Exact excerpt or data evidence from the source
+       */
+      source_excerpt: string;
       /**
        * Source Id
        * @description ID or identifier of the source record
@@ -2099,69 +2125,16 @@ export type components = {
        * @description URL of the source where applicable
        */
       source_url?: string | null;
-      /**
-       * Source Excerpt
-       * @description Exact excerpt or data evidence from the source
-       */
-      source_excerpt: string;
-      /**
-       * Claim Text
-       * @description Exact factual claim made in the content draft
-       */
-      claim_text: string;
-      /**
-       * Anchor Location
-       * @description Section heading or paragraph anchor
-       */
-      anchor_location?: string | null;
-      /**
-       * Is Verified
-       * @description Whether citation is verified against source
-       * @default true
-       */
-      is_verified?: boolean;
-      /**
-       * Confidence Score
-       * @default 1
-       */
-      confidence_score?: number;
     };
     /**
      * ContentCitationResponse
      * @description Structural citation linked to a content draft.
      */
     ContentCitationResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
-       * Draft Id
-       * Format: uuid
-       */
-      draft_id: string;
-      /** Source Domain */
-      source_domain: string;
-      /** Source Id */
-      source_id?: string | null;
-      /** Source Title */
-      source_title: string;
-      /** Source Url */
-      source_url?: string | null;
-      /** Source Excerpt */
-      source_excerpt: string;
-      /** Claim Text */
-      claim_text: string;
       /** Anchor Location */
       anchor_location?: string | null;
-      /** Is Verified */
-      is_verified: boolean;
+      /** Claim Text */
+      claim_text: string;
       /** Confidence Score */
       confidence_score: number;
       /**
@@ -2169,36 +2142,63 @@ export type components = {
        * Format: date-time
        */
       created_at: string;
+      /**
+       * Draft Id
+       * Format: uuid
+       */
+      draft_id: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Verified */
+      is_verified: boolean;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Source Domain */
+      source_domain: string;
+      /** Source Excerpt */
+      source_excerpt: string;
+      /** Source Id */
+      source_id?: string | null;
+      /** Source Title */
+      source_title: string;
+      /** Source Url */
+      source_url?: string | null;
     };
     /**
      * ContentDraftCreate
      * @description Payload to create a content draft.
      */
     ContentDraftCreate: {
+      /** Body Markdown */
+      body_markdown: string;
       /**
        * Brief Id
        * Format: uuid
        */
       brief_id: string;
-      /** Title */
-      title: string;
-      /** Body Markdown */
-      body_markdown: string;
-      /** Summary */
-      summary?: string | null;
-      /** Version */
-      version?: number | null;
-      /**
-       * Status
-       * @default draft
-       */
-      status?: string;
       /** Citations */
       citations?: components["schemas"]["ContentCitationCreate"][];
       /** Metadata */
       metadata?: {
         [key: string]: unknown;
       };
+      /**
+       * Status
+       * @default draft
+       */
+      status?: string;
+      /** Summary */
+      summary?: string | null;
+      /** Title */
+      title: string;
+      /** Version */
+      version?: number | null;
     };
     /**
      * ContentDraftListResponse
@@ -2207,111 +2207,109 @@ export type components = {
     ContentDraftListResponse: {
       /** Items */
       items: components["schemas"]["ContentDraftResponse"][];
-      /** Total */
-      total: number;
-      /** Page */
-      page: number;
       /** Limit */
       limit: number;
+      /** Page */
+      page: number;
       /** Pages */
       pages: number;
+      /** Total */
+      total: number;
     };
     /**
      * ContentDraftResponse
      * @description Content draft representation.
      */
     ContentDraftResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
+      /** Approvals */
+      approvals?: components["schemas"]["ContentApprovalResponse"][];
+      /** Body Markdown */
+      body_markdown: string;
       /**
        * Brief Id
        * Format: uuid
        */
       brief_id: string;
-      /** Version */
-      version: number;
-      /** Title */
-      title: string;
-      /** Body Markdown */
-      body_markdown: string;
-      /** Summary */
-      summary?: string | null;
-      /** Word Count */
-      word_count: number;
-      /** Status */
-      status: string;
-      /** Grounding Score */
-      grounding_score: number;
-      /** Grounded Status */
-      grounded_status: string;
-      /** Optimization Score */
-      optimization_score: number;
-      /** Optimization Breakdown */
-      optimization_breakdown?: {
-        [key: string]: unknown;
-      };
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
+      /** Citations */
+      citations?: components["schemas"]["ContentCitationResponse"][];
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Grounded Status */
+      grounded_status: string;
+      /** Grounding Score */
+      grounding_score: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** Optimization Breakdown */
+      optimization_breakdown?: {
+        [key: string]: unknown;
+      };
+      /** Optimization Score */
+      optimization_score: number;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Status */
+      status: string;
+      /** Summary */
+      summary?: string | null;
+      /** Title */
+      title: string;
       /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
-      /** Citations */
-      citations?: components["schemas"]["ContentCitationResponse"][];
-      /** Approvals */
-      approvals?: components["schemas"]["ContentApprovalResponse"][];
+      /** Version */
+      version: number;
+      /** Word Count */
+      word_count: number;
     };
     /**
      * ContentDraftUpdate
      * @description Payload to update a content draft.
      */
     ContentDraftUpdate: {
-      /** Title */
-      title?: string | null;
       /** Body Markdown */
       body_markdown?: string | null;
-      /** Summary */
-      summary?: string | null;
-      /** Status */
-      status?: string | null;
       /** Metadata */
       metadata?: {
         [key: string]: unknown;
       } | null;
+      /** Status */
+      status?: string | null;
+      /** Summary */
+      summary?: string | null;
+      /** Title */
+      title?: string | null;
     };
     /**
      * ContentGapAnalysisResponse
      * @description Response payload for content gap analysis.
      */
     ContentGapAnalysisResponse: {
-      /** Total Gaps Found */
-      total_gaps_found: number;
       /** Content Gaps */
       content_gaps: components["schemas"]["ContentGapItem"][];
+      /** Total Gaps Found */
+      total_gaps_found: number;
     };
     /**
      * ContentGapItem
      * @description Identified content or topic missing compared to competitors.
      */
     ContentGapItem: {
-      /** Topic */
-      topic: string;
       /** Competitor Domains */
       competitor_domains: string[];
       /** Competitor Sample Urls */
@@ -2329,16 +2327,18 @@ export type components = {
       gap_severity?: string;
       /** Recommended Action */
       recommended_action: string;
+      /** Topic */
+      topic: string;
     };
     /**
      * ContentOptimizationRequest
      * @description Request payload to analyze and optimize SEO & quality dimensions.
      */
     ContentOptimizationRequest: {
-      /** Draft Id */
-      draft_id?: string | null;
       /** Body Markdown */
       body_markdown?: string | null;
+      /** Draft Id */
+      draft_id?: string | null;
       /** Primary Keywords */
       primary_keywords?: string[];
       /** Secondary Keywords */
@@ -2359,24 +2359,24 @@ export type components = {
      * @description Detailed optimization and SEO scoring breakdown.
      */
     ContentOptimizationResponse: {
-      /** Overall Score */
-      overall_score: number;
-      /** Readability Score */
-      readability_score: number;
-      /** Keyword Score */
-      keyword_score: number;
-      /** Structure Score */
-      structure_score: number;
-      /** Intent Score */
-      intent_score: number;
-      /** Citation Score */
-      citation_score: number;
       /** Breakdown */
       breakdown?: {
         [key: string]: unknown;
       };
+      /** Citation Score */
+      citation_score: number;
+      /** Intent Score */
+      intent_score: number;
+      /** Keyword Score */
+      keyword_score: number;
+      /** Overall Score */
+      overall_score: number;
+      /** Readability Score */
+      readability_score: number;
       /** Recommendations */
       recommendations?: string[];
+      /** Structure Score */
+      structure_score: number;
     };
     /**
      * ConvergedIntelligenceRunRequest
@@ -2384,15 +2384,15 @@ export type components = {
      */
     ConvergedIntelligenceRunRequest: {
       /**
-       * Lookback Days
-       * @default 30
-       */
-      lookback_days?: number;
-      /**
        * Auto Generate Opportunities
        * @default true
        */
       auto_generate_opportunities?: boolean;
+      /**
+       * Lookback Days
+       * @default 30
+       */
+      lookback_days?: number;
       /**
        * Min Confidence
        * @default 0.4
@@ -2404,46 +2404,46 @@ export type components = {
      * @description Response model for a completed converged intelligence run.
      */
     ConvergedIntelligenceRunResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Initiated By User Id */
-      initiated_by_user_id?: string | null;
-      /** Status */
-      status: string;
-      /** Lookback Days */
-      lookback_days: number;
-      /** Total Findings Analyzed */
-      total_findings_analyzed: number;
-      /** Recommendations Generated */
-      recommendations_generated: number;
       /** Actions Dispatched */
       actions_dispatched: number;
-      /** Summary */
-      summary: string;
-      /** Metrics */
-      metrics: {
-        [key: string]: unknown;
-      };
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
       /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Initiated By User Id */
+      initiated_by_user_id?: string | null;
+      /** Lookback Days */
+      lookback_days: number;
+      /** Metrics */
+      metrics: {
+        [key: string]: unknown;
+      };
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Recommendations */
+      recommendations?: components["schemas"]["ConvergedRecommendationResponse"][];
+      /** Recommendations Generated */
+      recommendations_generated: number;
+      /** Status */
+      status: string;
+      /** Summary */
+      summary: string;
+      /** Total Findings Analyzed */
+      total_findings_analyzed: number;
+      /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
-      /** Recommendations */
-      recommendations?: components["schemas"]["ConvergedRecommendationResponse"][];
     };
     /**
      * ConvergedRecommendationDecisionRequest
@@ -2475,64 +2475,64 @@ export type components = {
      * @description Response model for a strategic converged recommendation.
      */
     ConvergedRecommendationResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
-       * Run Id
-       * Format: uuid
-       */
-      run_id: string;
-      /** Opportunity Id */
-      opportunity_id?: string | null;
-      /** Title */
-      title: string;
-      /** Strategic Pillar */
-      strategic_pillar: string;
-      /** Summary */
-      summary: string;
-      /** Rationale */
-      rationale: string;
-      /** Action Type */
-      action_type: string;
       /** Action Payload */
       action_payload: {
         [key: string]: unknown;
       };
-      /** Status */
-      status: string;
-      /** Impact Score */
-      impact_score: number;
-      /** Effort Score */
-      effort_score: number;
-      /** Confidence Score */
-      confidence_score: number;
-      /** Composite Score */
-      composite_score: number;
-      /** Evidence Links */
-      evidence_links: {
-          [key: string]: unknown;
-        }[];
-      /** Requires Approval */
-      requires_approval: boolean;
-      /** Approved By User Id */
-      approved_by_user_id?: string | null;
+      /** Action Type */
+      action_type: string;
       /** Approved At */
       approved_at?: string | null;
-      /** Executed Action Id */
-      executed_action_id?: string | null;
+      /** Approved By User Id */
+      approved_by_user_id?: string | null;
+      /** Composite Score */
+      composite_score: number;
+      /** Confidence Score */
+      confidence_score: number;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Effort Score */
+      effort_score: number;
+      /** Evidence Links */
+      evidence_links: {
+          [key: string]: unknown;
+        }[];
+      /** Executed Action Id */
+      executed_action_id?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Impact Score */
+      impact_score: number;
+      /** Opportunity Id */
+      opportunity_id?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Rationale */
+      rationale: string;
+      /** Requires Approval */
+      requires_approval: boolean;
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /** Status */
+      status: string;
+      /** Strategic Pillar */
+      strategic_pillar: string;
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
       /**
        * Updated At
        * Format: date-time
@@ -2558,34 +2558,34 @@ export type components = {
     };
     /** ConversationListResponse */
     ConversationListResponse: {
+      /** Has More */
+      has_more: boolean;
       /** Items */
       items: components["schemas"]["ConversationResponse"][];
       /** Next Cursor */
       next_cursor?: string | null;
-      /** Has More */
-      has_more: boolean;
     };
     /** ConversationResponse */
     ConversationResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Project Id */
-      project_id?: string | null;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Title */
-      title?: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Project Id */
+      project_id?: string | null;
+      /** Title */
+      title?: string | null;
       /**
        * Updated At
        * Format: date-time
@@ -2597,6 +2597,10 @@ export type components = {
      * @description Diff analysis between two crawl executions.
      */
     CrawlComparisonResponse: {
+      /** Category Score Diffs */
+      category_score_diffs: {
+        [key: string]: number;
+      };
       /**
        * Crawl A Id
        * Format: uuid
@@ -2607,26 +2611,22 @@ export type components = {
        * Format: uuid
        */
       crawl_b_id: string;
-      /** Score Diff */
-      score_diff: number;
-      /** Pages Crawled Diff */
-      pages_crawled_diff: number;
       /** Issues Count Diff */
       issues_count_diff: number;
       /** New Issues */
       new_issues: components["schemas"]["SEOIssueResponse"][];
-      /** Resolved Issues */
-      resolved_issues: components["schemas"]["SEOIssueResponse"][];
-      /** Persisting Issues Count */
-      persisting_issues_count: number;
       /** Pages Added */
       pages_added: string[];
+      /** Pages Crawled Diff */
+      pages_crawled_diff: number;
       /** Pages Removed */
       pages_removed: string[];
-      /** Category Score Diffs */
-      category_score_diffs: {
-        [key: string]: number;
-      };
+      /** Persisting Issues Count */
+      persisting_issues_count: number;
+      /** Resolved Issues */
+      resolved_issues: components["schemas"]["SEOIssueResponse"][];
+      /** Score Diff */
+      score_diff: number;
     };
     /**
      * CrawlCreateRequest
@@ -2634,45 +2634,11 @@ export type components = {
      */
     CrawlCreateRequest: {
       /**
-       * Target Domain
-       * @description Root domain or URL to crawl
-       */
-      target_domain: string;
-      /**
-       * Seed Urls
-       * @description Optional explicit seed URLs. Defaults to target_domain.
-       */
-      seed_urls?: string[] | null;
-      /**
-       * Max Pages
-       * @description Max pages to crawl
-       * @default 100
-       */
-      max_pages?: number;
-      /**
-       * Max Depth
-       * @description Max crawl depth from seeds
-       * @default 5
-       */
-      max_depth?: number;
-      /**
        * Crawl Delay Ms
        * @description Delay between requests in ms
        * @default 100
        */
       crawl_delay_ms?: number;
-      /**
-       * Max Concurrency
-       * @description Max concurrent requests
-       * @default 4
-       */
-      max_concurrency?: number;
-      /**
-       * Include Subdomains
-       * @description Whether to crawl subdomains of the target domain
-       * @default true
-       */
-      include_subdomains?: boolean;
       /**
        * Exclude Patterns
        * @description Regex patterns of URL paths to exclude
@@ -2685,11 +2651,45 @@ export type components = {
        */
       fetch_sitemaps?: boolean;
       /**
+       * Include Subdomains
+       * @description Whether to crawl subdomains of the target domain
+       * @default true
+       */
+      include_subdomains?: boolean;
+      /**
+       * Max Concurrency
+       * @description Max concurrent requests
+       * @default 4
+       */
+      max_concurrency?: number;
+      /**
+       * Max Depth
+       * @description Max crawl depth from seeds
+       * @default 5
+       */
+      max_depth?: number;
+      /**
+       * Max Pages
+       * @description Max pages to crawl
+       * @default 100
+       */
+      max_pages?: number;
+      /**
        * Respect Robots
        * @description Whether to respect robots.txt rules and crawl-delay
        * @default true
        */
       respect_robots?: boolean;
+      /**
+       * Seed Urls
+       * @description Optional explicit seed URLs. Defaults to target_domain.
+       */
+      seed_urls?: string[] | null;
+      /**
+       * Target Domain
+       * @description Root domain or URL to crawl
+       */
+      target_domain: string;
     };
     /**
      * DailyBriefItem
@@ -2697,47 +2697,47 @@ export type components = {
      */
     DailyBriefItem: {
       opportunity: components["schemas"]["OpportunityResponse"];
-      /** Rank */
-      rank: number;
       /** Priority Reason */
       priority_reason: string;
+      /** Rank */
+      rank: number;
     };
     /**
      * DailyBriefResponse
      * @description Daily brief presented to the organization.
      */
     DailyBriefResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
       /** Brief Date */
       brief_date: string;
-      /** Scoring Version */
-      scoring_version: string;
-      /** Total Candidates Evaluated */
-      total_candidates_evaluated: number;
-      /** Suppressed Count */
-      suppressed_count: number;
-      /** Items */
-      items?: components["schemas"]["DailyBriefItem"][];
-      /** Summary */
-      summary?: string | null;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Items */
+      items?: components["schemas"]["DailyBriefItem"][];
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Scoring Version */
+      scoring_version: string;
+      /** Summary */
+      summary?: string | null;
+      /** Suppressed Count */
+      suppressed_count: number;
+      /** Total Candidates Evaluated */
+      total_candidates_evaluated: number;
     };
     /**
      * DetectSignalsRequest
@@ -2753,25 +2753,10 @@ export type components = {
      */
     EvidenceItemCreate: {
       /**
-       * Source Domain
-       * @description seo, competitor, market, trends, integrations, manual
-       */
-      source_domain: string;
-      /**
-       * Source Id
-       * @description ID or identifier of the source record
-       */
-      source_id?: string | null;
-      /**
        * Finding Type
        * @description e.g. critical_seo_issue, missing_keyword_gap, trend_momentum_surge
        */
       finding_type: string;
-      /**
-       * Time Bucket
-       * @description ISO date or monthly bucket
-       */
-      time_bucket?: string | null;
       /**
        * Metrics
        * @description Extracted metric key-values
@@ -2784,6 +2769,21 @@ export type components = {
        * @description When the finding was detected
        */
       observed_at?: string | null;
+      /**
+       * Source Domain
+       * @description seo, competitor, market, trends, integrations, manual
+       */
+      source_domain: string;
+      /**
+       * Source Id
+       * @description ID or identifier of the source record
+       */
+      source_id?: string | null;
+      /**
+       * Time Bucket
+       * @description ISO date or monthly bucket
+       */
+      time_bucket?: string | null;
     };
     /**
      * EvidenceItemResponse
@@ -2791,28 +2791,17 @@ export type components = {
      */
     EvidenceItemResponse: {
       /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Finding Type */
+      finding_type: string;
+      /**
        * Id
        * Format: uuid
        */
       id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
-       * Opportunity Id
-       * Format: uuid
-       */
-      opportunity_id: string;
-      /** Source Domain */
-      source_domain: string;
-      /** Source Id */
-      source_id?: string | null;
-      /** Finding Type */
-      finding_type: string;
-      /** Time Bucket */
-      time_bucket?: string | null;
       /** Metrics */
       metrics?: {
         [key: string]: unknown;
@@ -2823,41 +2812,56 @@ export type components = {
        */
       observed_at: string;
       /**
-       * Created At
-       * Format: date-time
+       * Opportunity Id
+       * Format: uuid
        */
-      created_at: string;
+      opportunity_id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Source Domain */
+      source_domain: string;
+      /** Source Id */
+      source_id?: string | null;
+      /** Time Bucket */
+      time_bucket?: string | null;
     };
     /** ExecuteByNameRequest */
     ExecuteByNameRequest: {
-      /** Tool Name */
-      tool_name: string;
+      /** Agent Id */
+      agent_id?: string | null;
       /** Arguments */
       arguments?: {
         [key: string]: unknown;
       } | null;
-      /** Agent Id */
-      agent_id?: string | null;
+      /** Tool Name */
+      tool_name: string;
     };
     /** ExecuteToolRequest */
     ExecuteToolRequest: {
-      /** Tool Name */
-      tool_name: string;
+      /** Agent Id */
+      agent_id?: string | null;
       /** Arguments */
       arguments?: {
         [key: string]: unknown;
       } | null;
-      /** Agent Id */
-      agent_id?: string | null;
+      /** Tool Name */
+      tool_name: string;
     };
     /** ExecuteToolResponse */
     ExecuteToolResponse: {
-      /** Status */
-      status: string;
       /** Content */
       content?: {
         [key: string]: unknown;
       } | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      };
+      /** Status */
+      status: string;
       /**
        * Summary
        * @default
@@ -2868,17 +2872,9 @@ export type components = {
        * @default false
        */
       truncated?: boolean;
-      /** Metadata */
-      metadata?: {
-        [key: string]: unknown;
-      };
     };
     /** FeatureFlagCreate */
     FeatureFlagCreate: {
-      /** Key */
-      key: string;
-      /** Name */
-      name: string;
       /** Description */
       description?: string | null;
       /**
@@ -2886,6 +2882,10 @@ export type components = {
        * @default false
        */
       is_enabled?: boolean;
+      /** Key */
+      key: string;
+      /** Name */
+      name: string;
       /** Organization Id */
       organization_id?: string | null;
       /** Rules */
@@ -2903,29 +2903,29 @@ export type components = {
     /** FeatureFlagRead */
     FeatureFlagRead: {
       /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Organization Id */
-      organization_id?: string | null;
-      /** Key */
-      key: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-      /** Is Enabled */
-      is_enabled: boolean;
-      /** Rules */
-      rules: {
-        [key: string]: unknown;
-      };
-      /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Enabled */
+      is_enabled: boolean;
+      /** Key */
+      key: string;
+      /** Name */
+      name: string;
+      /** Organization Id */
+      organization_id?: string | null;
+      /** Rules */
+      rules: {
+        [key: string]: unknown;
+      };
       /**
        * Updated At
        * Format: date-time
@@ -2934,12 +2934,12 @@ export type components = {
     };
     /** FeatureFlagUpdate */
     FeatureFlagUpdate: {
-      /** Name */
-      name?: string | null;
       /** Description */
       description?: string | null;
       /** Is Enabled */
       is_enabled?: boolean | null;
+      /** Name */
+      name?: string | null;
       /** Rules */
       rules?: {
         [key: string]: unknown;
@@ -2953,23 +2953,23 @@ export type components = {
        */
       content?: string;
       /**
-       * Model
-       * @default
-       */
-      model?: string;
-      /**
        * Finish Reason
        * @default
        */
       finish_reason?: string;
-      /** Usage */
-      usage?: {
-        [key: string]: number;
-      } | null;
+      /**
+       * Model
+       * @default
+       */
+      model?: string;
       /** Tool Calls */
       tool_calls?: {
           [key: string]: unknown;
         }[] | null;
+      /** Usage */
+      usage?: {
+        [key: string]: number;
+      } | null;
     };
     /**
      * GenerateBriefFromOpportunityRequest
@@ -2984,15 +2984,15 @@ export type components = {
       /** Target Audience */
       target_audience?: string | null;
       /**
-       * Tone
-       * @default professional
-       */
-      tone?: string;
-      /**
        * Target Word Count
        * @default 1500
        */
       target_word_count?: number;
+      /**
+       * Tone
+       * @default professional
+       */
+      tone?: string;
     };
     /**
      * GenerateDraftRequest
@@ -3007,27 +3007,27 @@ export type components = {
       /** Custom Instructions */
       custom_instructions?: string | null;
       /**
-       * Model Role
-       * @default reasoning
+       * Include Citations
+       * @default true
        */
-      model_role?: string;
-      /** Model Override */
-      model_override?: string | null;
-      /**
-       * Temperature
-       * @default 0.7
-       */
-      temperature?: number;
+      include_citations?: boolean;
       /**
        * Max Tokens
        * @default 4000
        */
       max_tokens?: number | null;
+      /** Model Override */
+      model_override?: string | null;
       /**
-       * Include Citations
-       * @default true
+       * Model Role
+       * @default reasoning
        */
-      include_citations?: boolean;
+      model_role?: string;
+      /**
+       * Temperature
+       * @default 0.7
+       */
+      temperature?: number;
     };
     /**
      * GroundingEvaluationRequest
@@ -3036,8 +3036,6 @@ export type components = {
     GroundingEvaluationRequest: {
       /** Draft Id */
       draft_id?: string | null;
-      /** Text Content */
-      text_content?: string | null;
       /**
        * Evidence Sources
        * @description Optional external or RAG sources to ground against
@@ -3045,29 +3043,31 @@ export type components = {
       evidence_sources?: {
           [key: string]: unknown;
         }[];
+      /** Text Content */
+      text_content?: string | null;
     };
     /**
      * GroundingEvaluationResponse
      * @description Result of grounding analysis for content.
      */
     GroundingEvaluationResponse: {
-      /** Grounding Score */
-      grounding_score: number;
+      /** Claims */
+      claims?: components["schemas"]["ClaimGroundingResult"][];
+      /** Grounded Claims Count */
+      grounded_claims_count: number;
       /**
        * Grounded Status
        * @description grounded, partially_grounded, ungrounded
        */
       grounded_status: string;
-      /** Total Claims Evaluated */
-      total_claims_evaluated: number;
-      /** Grounded Claims Count */
-      grounded_claims_count: number;
-      /** Ungrounded Claims Count */
-      ungrounded_claims_count: number;
-      /** Claims */
-      claims?: components["schemas"]["ClaimGroundingResult"][];
+      /** Grounding Score */
+      grounding_score: number;
       /** Soundness Flags */
       soundness_flags?: string[];
+      /** Total Claims Evaluated */
+      total_claims_evaluated: number;
+      /** Ungrounded Claims Count */
+      ungrounded_claims_count: number;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -3076,43 +3076,43 @@ export type components = {
     };
     /** IntegrationDefinitionResponse */
     IntegrationDefinitionResponse: {
+      authentication_type: components["schemas"]["AuthenticationType"];
+      /** Capabilities */
+      capabilities: {
+        [key: string]: components["schemas"]["RiskClass"];
+      };
+      /** Display Name */
+      display_name: string;
+      /** Documentation Url */
+      documentation_url: string;
       /**
        * Id
        * Format: uuid
        */
       id: string;
+      /** Is Active */
+      is_active: boolean;
       /** Key */
       key: string;
-      /** Display Name */
-      display_name: string;
-      authentication_type: components["schemas"]["AuthenticationType"];
-      /** Scopes */
-      scopes: string[];
-      /** Capabilities */
-      capabilities: {
-        [key: string]: components["schemas"]["RiskClass"];
-      };
       /** Rate Limits */
       rate_limits: {
         [key: string]: number;
       };
+      /** Scopes */
+      scopes: string[];
       /** Webhook Support */
       webhook_support: boolean;
-      /** Documentation Url */
-      documentation_url: string;
-      /** Is Active */
-      is_active: boolean;
     };
     /** JobCreate */
     JobCreate: {
-      /** Type */
-      type: string;
+      /** Idempotency Key */
+      idempotency_key?: string | null;
       /** Payload */
       payload: {
         [key: string]: unknown;
       };
-      /** Idempotency Key */
-      idempotency_key?: string | null;
+      /** Type */
+      type: string;
     };
     /** JobCreateResponse */
     JobCreateResponse: {
@@ -3125,53 +3125,53 @@ export type components = {
     };
     /** JobListResponse */
     JobListResponse: {
+      /** Has More */
+      has_more: boolean;
       /** Items */
       items: components["schemas"]["JobResponse"][];
       /** Next Cursor */
       next_cursor?: string | null;
-      /** Has More */
-      has_more: boolean;
     };
     /** JobResponse */
     JobResponse: {
-      /** Type */
-      type: string;
-      /** Payload */
-      payload: {
-        [key: string]: unknown;
-      };
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Organization Id */
-      organization_id?: string | null;
-      status: components["schemas"]["JobStatus"];
-      /** Progress */
-      progress?: number | null;
-      /** Idempotency Key */
-      idempotency_key?: string | null;
-      /** Result */
-      result?: {
-        [key: string]: unknown;
-      } | null;
-      /** Error */
-      error?: {
-        [key: string]: unknown;
-      } | null;
+      /** Completed At */
+      completed_at?: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Error */
+      error?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Idempotency Key */
+      idempotency_key?: string | null;
+      /** Organization Id */
+      organization_id?: string | null;
+      /** Payload */
+      payload: {
+        [key: string]: unknown;
+      };
+      /** Progress */
+      progress?: number | null;
+      /** Result */
+      result?: {
+        [key: string]: unknown;
+      } | null;
+      status: components["schemas"]["JobStatus"];
+      /** Type */
+      type: string;
       /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
-      /** Completed At */
-      completed_at?: string | null;
     };
     /**
      * JobStatus
@@ -3183,85 +3183,85 @@ export type components = {
      * @description Response payload for keyword gap analysis.
      */
     KeywordGapAnalysisResponse: {
-      summary: components["schemas"]["KeywordGapSummary"];
       /** Gaps */
       gaps: components["schemas"]["KeywordGapItem"][];
+      summary: components["schemas"]["KeywordGapSummary"];
     };
     /**
      * KeywordGapItem
      * @description A keyword evaluated across the organization and its competitors.
      */
     KeywordGapItem: {
-      /** Keyword */
-      keyword: string;
-      /** Search Volume */
-      search_volume: number;
-      /** Difficulty */
-      difficulty: number;
-      /** Org Position */
-      org_position?: number | null;
+      /** Best Competitor Position */
+      best_competitor_position?: number | null;
       /** Competitor Positions */
       competitor_positions?: {
         [key: string]: number;
       };
-      /** Best Competitor Position */
-      best_competitor_position?: number | null;
+      /** Difficulty */
+      difficulty: number;
       /**
        * Gap Type
        * @description missing_keywords, weak_keywords, strong_keywords, shared_keywords
        */
       gap_type: string;
+      /** Keyword */
+      keyword: string;
       /**
        * Opportunity Score
        * @description Deterministic score based on volume, difficulty, and rank gap
        */
       opportunity_score: number;
+      /** Org Position */
+      org_position?: number | null;
+      /** Search Volume */
+      search_volume: number;
     };
     /**
      * KeywordGapSummary
      * @description Aggregated summary of keyword gap distribution.
      */
     KeywordGapSummary: {
-      /** Total Keywords Analyzed */
-      total_keywords_analyzed: number;
       /** Missing Count */
       missing_count: number;
-      /** Weak Count */
-      weak_count: number;
-      /** Strong Count */
-      strong_count: number;
       /** Shared Count */
       shared_count: number;
+      /** Strong Count */
+      strong_count: number;
       /** Top Opportunities Count */
       top_opportunities_count: number;
+      /** Total Keywords Analyzed */
+      total_keywords_analyzed: number;
+      /** Weak Count */
+      weak_count: number;
     };
     /**
      * LinkGraphResponse
      * @description Internal link topology and health metrics.
      */
     LinkGraphResponse: {
-      /** Total Internal Links */
-      total_internal_links: number;
-      /** Total External Links */
-      total_external_links: number;
-      /** Orphan Pages */
-      orphan_pages: string[];
       /** Broken Internal Links */
       broken_internal_links: {
-          [key: string]: unknown;
-        }[];
-      /** Redirect Internal Links */
-      redirect_internal_links: {
           [key: string]: unknown;
         }[];
       /** Depth Distribution */
       depth_distribution: {
         [key: string]: number;
       };
+      /** Orphan Pages */
+      orphan_pages: string[];
+      /** Redirect Internal Links */
+      redirect_internal_links: {
+          [key: string]: unknown;
+        }[];
       /** Top Inlinked Pages */
       top_inlinked_pages: {
           [key: string]: unknown;
         }[];
+      /** Total External Links */
+      total_external_links: number;
+      /** Total Internal Links */
+      total_internal_links: number;
     };
     /** LoginRequest */
     LoginRequest: {
@@ -3278,30 +3278,30 @@ export type components = {
      * @description Payload to define a target market.
      */
     MarketCreateRequest: {
-      /** Name */
-      name: string;
-      /** Market Key */
-      market_key: string;
-      /**
-       * Region
-       * @default global
-       */
-      region?: string;
+      /** Competitor Ids */
+      competitor_ids?: string[];
+      /** Industry */
+      industry?: string | null;
       /**
        * Language
        * @default en
        */
       language?: string;
-      /** Industry */
-      industry?: string | null;
-      /** Target Keywords */
-      target_keywords?: string[];
-      /** Competitor Ids */
-      competitor_ids?: string[];
+      /** Market Key */
+      market_key: string;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
       };
+      /** Name */
+      name: string;
+      /**
+       * Region
+       * @default global
+       */
+      region?: string;
+      /** Target Keywords */
+      target_keywords?: string[];
     };
     /**
      * MarketListResponse
@@ -3310,51 +3310,51 @@ export type components = {
     MarketListResponse: {
       /** Items */
       items: components["schemas"]["MarketResponse"][];
-      /** Total */
-      total: number;
-      /** Page */
-      page: number;
       /** Limit */
       limit: number;
+      /** Page */
+      page: number;
+      /** Total */
+      total: number;
     };
     /**
      * MarketResponse
      * @description Market entity response.
      */
     MarketResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Name */
-      name: string;
-      /** Market Key */
-      market_key: string;
-      /** Region */
-      region: string;
-      /** Language */
-      language: string;
-      /** Industry */
-      industry?: string | null;
-      /** Target Keywords */
-      target_keywords: string[];
       /** Competitor Ids */
       competitor_ids: string[];
-      /** Metadata Json */
-      metadata_json: {
-        [key: string]: unknown;
-      };
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Industry */
+      industry?: string | null;
+      /** Language */
+      language: string;
+      /** Market Key */
+      market_key: string;
+      /** Metadata Json */
+      metadata_json: {
+        [key: string]: unknown;
+      };
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Region */
+      region: string;
+      /** Target Keywords */
+      target_keywords: string[];
       /**
        * Updated At
        * Format: date-time
@@ -3366,19 +3366,19 @@ export type components = {
      * @description Share of voice breakdown for a market.
      */
     MarketShareOfVoiceResponse: {
+      /** Domains */
+      domains: components["schemas"]["ShareOfVoiceItem"][];
+      /** Keywords Count */
+      keywords_count: number;
       /**
        * Market Id
        * Format: uuid
        */
       market_id: string;
-      /** Market Name */
-      market_name: string;
       /** Market Key */
       market_key: string;
-      /** Keywords Count */
-      keywords_count: number;
-      /** Domains */
-      domains: components["schemas"]["ShareOfVoiceItem"][];
+      /** Market Name */
+      market_name: string;
     };
     /**
      * MarketSignalListResponse
@@ -3396,161 +3396,174 @@ export type components = {
      */
     MarketSignalResponse: {
       /**
-       * Id
-       * Format: uuid
+       * Created At
+       * Format: date-time
        */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Market Id */
-      market_id?: string | null;
-      /** Signal Type */
-      signal_type: string;
-      /** Title */
-      title: string;
-      /** Description */
-      description: string;
-      /** Severity */
-      severity: string;
-      /** Entity Type */
-      entity_type: string;
-      /** Entity Id */
-      entity_id: string;
+      created_at: string;
       /** Data */
       data: {
         [key: string]: unknown;
       };
+      /** Description */
+      description: string;
       /**
        * Detected At
        * Format: date-time
        */
       detected_at: string;
+      /** Entity Id */
+      entity_id: string;
+      /** Entity Type */
+      entity_type: string;
       /**
-       * Created At
-       * Format: date-time
+       * Id
+       * Format: uuid
        */
-      created_at: string;
+      id: string;
+      /** Market Id */
+      market_id?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Severity */
+      severity: string;
+      /** Signal Type */
+      signal_type: string;
+      /** Title */
+      title: string;
     };
     /**
      * MarketUpdateRequest
      * @description Payload to update a market definition.
      */
     MarketUpdateRequest: {
+      /** Competitor Ids */
+      competitor_ids?: string[] | null;
+      /** Industry */
+      industry?: string | null;
+      /** Language */
+      language?: string | null;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      } | null;
       /** Name */
       name?: string | null;
       /** Region */
       region?: string | null;
-      /** Language */
-      language?: string | null;
-      /** Industry */
-      industry?: string | null;
       /** Target Keywords */
       target_keywords?: string[] | null;
-      /** Competitor Ids */
-      competitor_ids?: string[] | null;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      } | null;
     };
     /** MessageCreate */
     MessageCreate: {
+      /** Content */
+      content?: string | null;
       /**
        * Conversation Id
        * Format: uuid
        */
       conversation_id: string;
-      /** Role */
-      role: string;
-      /** Content */
-      content?: string | null;
-      /** Model */
-      model?: string | null;
-      /** Provider */
-      provider?: string | null;
-      /** Usage Prompt Tokens */
-      usage_prompt_tokens?: number | null;
-      /** Usage Completion Tokens */
-      usage_completion_tokens?: number | null;
-      /** Usage Total Tokens */
-      usage_total_tokens?: number | null;
       /** Metadata */
       metadata?: {
         [key: string]: unknown;
       } | null;
+      /** Model */
+      model?: string | null;
+      /** Provider */
+      provider?: string | null;
+      /** Role */
+      role: string;
+      /** Usage Completion Tokens */
+      usage_completion_tokens?: number | null;
+      /** Usage Prompt Tokens */
+      usage_prompt_tokens?: number | null;
+      /** Usage Total Tokens */
+      usage_total_tokens?: number | null;
     };
     /** MessageListResponse */
     MessageListResponse: {
+      /** Has More */
+      has_more: boolean;
       /** Items */
       items: components["schemas"]["MessageResponse"][];
       /** Next Cursor */
       next_cursor?: string | null;
-      /** Has More */
-      has_more: boolean;
     };
     /** MessageResponse */
     MessageResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
+      /** Content */
+      content?: string | null;
       /**
        * Conversation Id
        * Format: uuid
        */
       conversation_id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Role */
-      role: string;
-      /** Content */
-      content?: string | null;
-      /** Usage Prompt Tokens */
-      usage_prompt_tokens?: number | null;
-      /** Usage Completion Tokens */
-      usage_completion_tokens?: number | null;
-      /** Usage Total Tokens */
-      usage_total_tokens?: number | null;
-      /** Model */
-      model?: string | null;
-      /** Provider */
-      provider?: string | null;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      } | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
       /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      } | null;
+      /** Model */
+      model?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Provider */
+      provider?: string | null;
+      /** Role */
+      role: string;
+      /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
+      /** Usage Completion Tokens */
+      usage_completion_tokens?: number | null;
+      /** Usage Prompt Tokens */
+      usage_prompt_tokens?: number | null;
+      /** Usage Total Tokens */
+      usage_total_tokens?: number | null;
     };
     /** ModelRequest */
     ModelRequest: {
-      /** Provider Id */
-      provider_id: string;
       /** Canonical Id */
       canonical_id: string;
-      /** Display Name */
-      display_name: string;
-      /** Description */
-      description?: string | null;
+      /** Capabilities */
+      capabilities?: {
+        [key: string]: unknown;
+      } | null;
       /** Context Window */
       context_window?: number | null;
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Input Modalities */
+      input_modalities?: string[] | null;
       /** Max Output Tokens */
       max_output_tokens?: number | null;
+      /** Output Modalities */
+      output_modalities?: string[] | null;
+      /** Provider Id */
+      provider_id: string;
+      /**
+       * Supports Reasoning
+       * @default false
+       */
+      supports_reasoning?: boolean;
       /**
        * Supports Streaming
        * @default false
@@ -3566,27 +3579,39 @@ export type components = {
        * @default false
        */
       supports_vision?: boolean;
-      /**
-       * Supports Reasoning
-       * @default false
-       */
-      supports_reasoning?: boolean;
-      /** Capabilities */
-      capabilities?: {
-        [key: string]: unknown;
-      } | null;
-      /** Input Modalities */
-      input_modalities?: string[] | null;
-      /** Output Modalities */
-      output_modalities?: string[] | null;
     };
     /** ModelResponse */
     ModelResponse: {
+      /** Canonical Id */
+      canonical_id: string;
+      /** Capabilities Json */
+      capabilities_json?: {
+        [key: string]: unknown;
+      } | null;
+      /** Context Window */
+      context_window?: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name: string;
       /**
        * Id
        * Format: uuid
        */
       id: string;
+      /** Input Modalities */
+      input_modalities?: string[] | null;
+      /** Is Active */
+      is_active: boolean;
+      /** Max Output Tokens */
+      max_output_tokens?: number | null;
+      /** Output Modalities */
+      output_modalities?: string[] | null;
       /**
        * Provider Id
        * Format: uuid
@@ -3594,41 +3619,16 @@ export type components = {
       provider_id: string;
       /** Provider Name */
       provider_name?: string | null;
-      /** Canonical Id */
-      canonical_id: string;
-      /** Display Name */
-      display_name: string;
-      /** Description */
-      description?: string | null;
-      /** Is Active */
-      is_active: boolean;
-      /** Context Window */
-      context_window?: number | null;
-      /** Max Output Tokens */
-      max_output_tokens?: number | null;
       /** Supports Chat */
       supports_chat: boolean;
+      /** Supports Reasoning */
+      supports_reasoning: boolean;
       /** Supports Streaming */
       supports_streaming: boolean;
       /** Supports Tools */
       supports_tools: boolean;
       /** Supports Vision */
       supports_vision: boolean;
-      /** Supports Reasoning */
-      supports_reasoning: boolean;
-      /** Capabilities Json */
-      capabilities_json?: {
-        [key: string]: unknown;
-      } | null;
-      /** Input Modalities */
-      input_modalities?: string[] | null;
-      /** Output Modalities */
-      output_modalities?: string[] | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
       /**
        * Updated At
        * Format: date-time
@@ -3637,20 +3637,20 @@ export type components = {
     };
     /** ModelRoutingPolicyCreate */
     ModelRoutingPolicyCreate: {
-      /** Name */
-      name: string;
       /** Description */
       description?: string | null;
-      /**
-       * Is Default
-       * @default false
-       */
-      is_default?: boolean;
       /**
        * Is Active
        * @default true
        */
       is_active?: boolean;
+      /**
+       * Is Default
+       * @default false
+       */
+      is_default?: boolean;
+      /** Name */
+      name: string;
       /**
        * Privacy Strict
        * @default false
@@ -3663,42 +3663,42 @@ export type components = {
     ModelRoutingPolicyListResponse: {
       /** Items */
       items: components["schemas"]["ModelRoutingPolicyRead"][];
-      /** Total */
-      total: number;
-      /** Offset */
-      offset: number;
       /** Limit */
       limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
     };
     /** ModelRoutingPolicyRead */
     ModelRoutingPolicyRead: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description: string | null;
-      /** Is Default */
-      is_default: boolean;
-      /** Is Active */
-      is_active: boolean;
-      /** Privacy Strict */
-      privacy_strict: boolean;
-      /** Rules */
-      rules?: components["schemas"]["RoutingRuleRead"][];
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Description */
+      description: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Is Default */
+      is_default: boolean;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Privacy Strict */
+      privacy_strict: boolean;
+      /** Rules */
+      rules?: components["schemas"]["RoutingRuleRead"][];
       /**
        * Updated At
        * Format: date-time
@@ -3707,26 +3707,26 @@ export type components = {
     };
     /** ModelRoutingPolicyUpdate */
     ModelRoutingPolicyUpdate: {
-      /** Name */
-      name?: string | null;
       /** Description */
       description?: string | null;
-      /** Is Default */
-      is_default?: boolean | null;
       /** Is Active */
       is_active?: boolean | null;
+      /** Is Default */
+      is_default?: boolean | null;
+      /** Name */
+      name?: string | null;
       /** Privacy Strict */
       privacy_strict?: boolean | null;
     };
     /** OAuthStartResponse */
     OAuthStartResponse: {
+      /** Authorization Url */
+      authorization_url: string;
       /**
        * Connection Id
        * Format: uuid
        */
       connection_id: string;
-      /** Authorization Url */
-      authorization_url: string;
     };
     /**
      * OpportunityCreate
@@ -3734,45 +3734,10 @@ export type components = {
      */
     OpportunityCreate: {
       /**
-       * Kind
-       * @description content, seo, product, competitor, market, trend, backlink, technical, social
-       */
-      kind: string;
-      /**
-       * Title
-       * @description Imperative title describing the action
-       */
-      title: string;
-      /**
-       * Rationale
-       * @description Plain language rationale
-       */
-      rationale: string;
-      /**
-       * Dedupe Key
-       * @description Deduplication key; auto-generated if omitted
-       */
-      dedupe_key?: string | null;
-      /**
        * Affected Entities
        * @description Affected URLs, keywords, topics
        */
       affected_entities?: unknown[];
-      /**
-       * Effort Score
-       * @default 50
-       */
-      effort_score?: number;
-      /**
-       * Impact Score
-       * @default 50
-       */
-      impact_score?: number;
-      /**
-       * Urgency Score
-       * @default 50
-       */
-      urgency_score?: number;
       /**
        * Commercial Score
        * @default 50
@@ -3784,15 +3749,20 @@ export type components = {
        */
       competition_score?: number;
       /**
-       * Relevance Score
-       * @default 50
-       */
-      relevance_score?: number;
-      /**
        * Confidence Score
        * @default 0.5
        */
       confidence_score?: number;
+      /**
+       * Dedupe Key
+       * @description Deduplication key; auto-generated if omitted
+       */
+      dedupe_key?: string | null;
+      /**
+       * Effort Score
+       * @default 50
+       */
+      effort_score?: number;
       /**
        * Evidence
        * @description Evidence backing this opportunity. Rule: must have at least 1 evidence item.
@@ -3800,6 +3770,36 @@ export type components = {
       evidence?: components["schemas"]["EvidenceItemCreate"][];
       /** Expires At */
       expires_at?: string | null;
+      /**
+       * Impact Score
+       * @default 50
+       */
+      impact_score?: number;
+      /**
+       * Kind
+       * @description content, seo, product, competitor, market, trend, backlink, technical, social
+       */
+      kind: string;
+      /**
+       * Rationale
+       * @description Plain language rationale
+       */
+      rationale: string;
+      /**
+       * Relevance Score
+       * @default 50
+       */
+      relevance_score?: number;
+      /**
+       * Title
+       * @description Imperative title describing the action
+       */
+      title: string;
+      /**
+       * Urgency Score
+       * @default 50
+       */
+      urgency_score?: number;
     };
     /**
      * OpportunityDecayRequest
@@ -3822,10 +3822,10 @@ export type components = {
      * @description Summary of decay and expiration run.
      */
     OpportunityDecayResponse: {
-      /** Evaluated Count */
-      evaluated_count: number;
       /** Decayed Count */
       decayed_count: number;
+      /** Evaluated Count */
+      evaluated_count: number;
       /** Expired Count */
       expired_count: number;
     };
@@ -3840,17 +3840,17 @@ export type components = {
        */
       decision: string;
       /**
-       * Reason
-       * @description Explanation for the decision
-       */
-      reason?: string | null;
-      /**
        * Metadata
        * @description Additional context
        */
       metadata?: {
         [key: string]: unknown;
       };
+      /**
+       * Reason
+       * @description Explanation for the decision
+       */
+      reason?: string | null;
     };
     /**
      * OpportunityDecisionResponse
@@ -3858,40 +3858,40 @@ export type components = {
      */
     OpportunityDecisionResponse: {
       /**
-       * Id
-       * Format: uuid
+       * Created At
+       * Format: date-time
        */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
-       * Opportunity Id
-       * Format: uuid
-       */
-      opportunity_id: string;
-      /** Decision */
-      decision: string;
-      /** Decided By */
-      decided_by?: string | null;
-      /** Reason */
-      reason?: string | null;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
+      created_at: string;
       /**
        * Decided At
        * Format: date-time
        */
       decided_at: string;
+      /** Decided By */
+      decided_by?: string | null;
+      /** Decision */
+      decision: string;
       /**
-       * Created At
-       * Format: date-time
+       * Id
+       * Format: uuid
        */
-      created_at: string;
+      id: string;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Opportunity Id
+       * Format: uuid
+       */
+      opportunity_id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Reason */
+      reason?: string | null;
     };
     /**
      * OpportunityGenerateRequest
@@ -3899,15 +3899,15 @@ export type components = {
      */
     OpportunityGenerateRequest: {
       /**
-       * Lookback Days
-       * @default 30
-       */
-      lookback_days?: number;
-      /**
        * Kinds
        * @description Filter to specific kinds if desired
        */
       kinds?: string[] | null;
+      /**
+       * Lookback Days
+       * @default 30
+       */
+      lookback_days?: number;
       /**
        * Min Confidence
        * @default 0
@@ -3924,16 +3924,16 @@ export type components = {
      * @description Summary of opportunity generation run.
      */
     OpportunityGenerateResponse: {
-      /** Total Generated */
-      total_generated: number;
       /** Created Count */
       created_count: number;
-      /** Updated Count */
-      updated_count: number;
       /** Discarded No Evidence Count */
       discarded_no_evidence_count: number;
       /** Scoring Version */
       scoring_version: string;
+      /** Total Generated */
+      total_generated: number;
+      /** Updated Count */
+      updated_count: number;
     };
     /**
      * OpportunityListResponse
@@ -3942,25 +3942,20 @@ export type components = {
     OpportunityListResponse: {
       /** Items */
       items: components["schemas"]["OpportunityResponse"][];
-      /** Total */
-      total: number;
-      /** Page */
-      page: number;
       /** Limit */
       limit: number;
+      /** Page */
+      page: number;
       /** Pages */
       pages: number;
+      /** Total */
+      total: number;
     };
     /**
      * OpportunityOutcomeCreate
      * @description Request payload to record post-execution measured results.
      */
     OpportunityOutcomeCreate: {
-      /**
-       * Target Metric
-       * @description Metric being measured, e.g. organic_traffic_delta
-       */
-      target_metric: string;
       /**
        * Baseline Value
        * @description Baseline value before execution
@@ -3980,164 +3975,169 @@ export type components = {
        */
       measurement_window_days?: number;
       /**
-       * Notes
-       * @description Observations on outcome
-       */
-      notes?: string | null;
-      /**
        * Metadata
        * @description Additional outcome metrics
        */
       metadata?: {
         [key: string]: unknown;
       };
+      /**
+       * Notes
+       * @description Observations on outcome
+       */
+      notes?: string | null;
+      /**
+       * Target Metric
+       * @description Metric being measured, e.g. organic_traffic_delta
+       */
+      target_metric: string;
     };
     /**
      * OpportunityOutcomeResponse
      * @description Measured outcome record.
      */
     OpportunityOutcomeResponse: {
+      /** Baseline Value */
+      baseline_value: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Delta Value */
+      delta_value: number;
       /**
        * Id
        * Format: uuid
        */
       id: string;
       /**
-       * Organization Id
-       * Format: uuid
+       * Measured At
+       * Format: date-time
        */
-      organization_id: string;
+      measured_at: string;
+      /** Measured Value */
+      measured_value: number;
+      /** Measurement Window Days */
+      measurement_window_days: number;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** Notes */
+      notes?: string | null;
       /**
        * Opportunity Id
        * Format: uuid
        */
       opportunity_id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
       /** Target Metric */
       target_metric: string;
-      /** Baseline Value */
-      baseline_value: number;
-      /** Measured Value */
-      measured_value: number;
-      /** Delta Value */
-      delta_value: number;
-      /** Measurement Window Days */
-      measurement_window_days: number;
-      /** Notes */
-      notes?: string | null;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Measured At
-       * Format: date-time
-       */
-      measured_at: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
     };
     /**
      * OpportunityResponse
      * @description Full opportunity candidate representation.
      */
     OpportunityResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Kind */
-      kind: string;
-      /** Title */
-      title: string;
-      /** Rationale */
-      rationale: string;
-      /** Status */
-      status: string;
-      /** Dedupe Key */
-      dedupe_key: string;
       /** Affected Entities */
       affected_entities?: unknown[];
-      /** Effort Score */
-      effort_score: number;
-      /** Impact Score */
-      impact_score: number;
-      /** Urgency Score */
-      urgency_score: number;
       /** Commercial Score */
       commercial_score: number;
       /** Competition Score */
       competition_score: number;
-      /** Relevance Score */
-      relevance_score: number;
-      /** Confidence Score */
-      confidence_score: number;
       /** Composite Score */
       composite_score: number;
-      /** Score Breakdown */
-      score_breakdown?: {
-        [key: string]: unknown;
-      };
-      /** Soundness Flags */
-      soundness_flags?: string[];
-      /** Scoring Version */
-      scoring_version: string;
-      /** Expires At */
-      expires_at?: string | null;
+      /** Confidence Score */
+      confidence_score: number;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Decisions */
+      decisions?: components["schemas"]["OpportunityDecisionResponse"][];
+      /** Dedupe Key */
+      dedupe_key: string;
+      /** Effort Score */
+      effort_score: number;
+      /** Evidences */
+      evidences?: components["schemas"]["EvidenceItemResponse"][];
+      /** Expires At */
+      expires_at?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Impact Score */
+      impact_score: number;
+      /** Kind */
+      kind: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Outcomes */
+      outcomes?: components["schemas"]["OpportunityOutcomeResponse"][];
+      /** Rationale */
+      rationale: string;
+      /** Relevance Score */
+      relevance_score: number;
+      /** Score Breakdown */
+      score_breakdown?: {
+        [key: string]: unknown;
+      };
+      /** Scoring Version */
+      scoring_version: string;
+      /** Soundness Flags */
+      soundness_flags?: string[];
+      /** Status */
+      status: string;
+      /** Title */
+      title: string;
       /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
-      /** Evidences */
-      evidences?: components["schemas"]["EvidenceItemResponse"][];
-      /** Decisions */
-      decisions?: components["schemas"]["OpportunityDecisionResponse"][];
-      /** Outcomes */
-      outcomes?: components["schemas"]["OpportunityOutcomeResponse"][];
+      /** Urgency Score */
+      urgency_score: number;
     };
     /**
      * OpportunityUpdate
      * @description Request payload to update an opportunity.
      */
     OpportunityUpdate: {
-      /** Title */
-      title?: string | null;
-      /** Rationale */
-      rationale?: string | null;
-      /** Status */
-      status?: string | null;
       /** Affected Entities */
       affected_entities?: unknown[] | null;
-      /** Effort Score */
-      effort_score?: number | null;
-      /** Impact Score */
-      impact_score?: number | null;
-      /** Urgency Score */
-      urgency_score?: number | null;
       /** Commercial Score */
       commercial_score?: number | null;
       /** Competition Score */
       competition_score?: number | null;
-      /** Relevance Score */
-      relevance_score?: number | null;
       /** Confidence Score */
       confidence_score?: number | null;
+      /** Effort Score */
+      effort_score?: number | null;
       /** Expires At */
       expires_at?: string | null;
+      /** Impact Score */
+      impact_score?: number | null;
+      /** Rationale */
+      rationale?: string | null;
+      /** Relevance Score */
+      relevance_score?: number | null;
+      /** Status */
+      status?: string | null;
+      /** Title */
+      title?: string | null;
+      /** Urgency Score */
+      urgency_score?: number | null;
     };
     /** OrganizationCreateRequest */
     OrganizationCreateRequest: {
@@ -4150,79 +4150,81 @@ export type components = {
     PaginatedResponse_SEOCrawlResponse_: {
       /** Items */
       items: components["schemas"]["SEOCrawlResponse"][];
-      /** Total */
-      total: number;
       /** Limit */
       limit: number;
       /** Offset */
       offset: number;
+      /** Total */
+      total: number;
     };
     /** PaginatedResponse[SEOIssueResponse] */
     PaginatedResponse_SEOIssueResponse_: {
       /** Items */
       items: components["schemas"]["SEOIssueResponse"][];
-      /** Total */
-      total: number;
       /** Limit */
       limit: number;
       /** Offset */
       offset: number;
+      /** Total */
+      total: number;
     };
     /** PaginatedResponse[SEOLinkResponse] */
     PaginatedResponse_SEOLinkResponse_: {
       /** Items */
       items: components["schemas"]["SEOLinkResponse"][];
-      /** Total */
-      total: number;
       /** Limit */
       limit: number;
       /** Offset */
       offset: number;
+      /** Total */
+      total: number;
     };
     /** PaginatedResponse[SEOMetricObservationResponse] */
     PaginatedResponse_SEOMetricObservationResponse_: {
       /** Items */
       items: components["schemas"]["SEOMetricObservationResponse"][];
-      /** Total */
-      total: number;
       /** Limit */
       limit: number;
       /** Offset */
       offset: number;
+      /** Total */
+      total: number;
     };
     /** PaginatedResponse[SEOPageResponse] */
     PaginatedResponse_SEOPageResponse_: {
       /** Items */
       items: components["schemas"]["SEOPageResponse"][];
-      /** Total */
-      total: number;
       /** Limit */
       limit: number;
       /** Offset */
       offset: number;
+      /** Total */
+      total: number;
     };
     /** PaginatedResponse[SEOSiteResponse] */
     PaginatedResponse_SEOSiteResponse_: {
       /** Items */
       items: components["schemas"]["SEOSiteResponse"][];
-      /** Total */
-      total: number;
       /** Limit */
       limit: number;
       /** Offset */
       offset: number;
+      /** Total */
+      total: number;
     };
     /** PlatformUsageRecordCreate */
     PlatformUsageRecordCreate: {
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** Metric Name */
+      metric_name: string;
       /**
        * Organization Id
        * Format: uuid
        */
       organization_id: string;
-      /** User Id */
-      user_id?: string | null;
-      /** Metric Name */
-      metric_name: string;
       /**
        * Quantity
        * @default 1
@@ -4233,10 +4235,8 @@ export type components = {
        * @default count
        */
       unit?: string;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
+      /** User Id */
+      user_id?: string | null;
     };
     /** PlatformUsageRecordRead */
     PlatformUsageRecordRead: {
@@ -4245,88 +4245,88 @@ export type components = {
        * Format: uuid
        */
       id: string;
+      /** Metadata Json */
+      metadata_json: {
+        [key: string]: unknown;
+      };
+      /** Metric Name */
+      metric_name: string;
       /**
        * Organization Id
        * Format: uuid
        */
       organization_id: string;
-      /** User Id */
-      user_id?: string | null;
-      /** Metric Name */
-      metric_name: string;
       /** Quantity */
       quantity: number;
-      /** Unit */
-      unit: string;
-      /** Metadata Json */
-      metadata_json: {
-        [key: string]: unknown;
-      };
       /**
        * Recorded At
        * Format: date-time
        */
       recorded_at: string;
+      /** Unit */
+      unit: string;
+      /** User Id */
+      user_id?: string | null;
     };
     /** PlatformUsageSummaryItem */
     PlatformUsageSummaryItem: {
+      /** Count */
+      count: number;
       /** Metric Name */
       metric_name: string;
       /** Total Quantity */
       total_quantity: number;
       /** Unit */
       unit: string;
-      /** Count */
-      count: number;
     };
     /** PlatformUsageSummaryResponse */
     PlatformUsageSummaryResponse: {
-      /** Organization Id */
-      organization_id?: string | null;
-      /** Items */
-      items: components["schemas"]["PlatformUsageSummaryItem"][];
-      /** Start Time */
-      start_time?: string | null;
       /** End Time */
       end_time?: string | null;
+      /** Items */
+      items: components["schemas"]["PlatformUsageSummaryItem"][];
+      /** Organization Id */
+      organization_id?: string | null;
+      /** Start Time */
+      start_time?: string | null;
     };
     /** ProjectCreate */
     ProjectCreate: {
-      /** Name */
-      name: string;
       /** Description */
       description?: string | null;
+      /** Name */
+      name: string;
     };
     /** ProjectListResponse */
     ProjectListResponse: {
+      /** Has More */
+      has_more: boolean;
       /** Items */
       items: components["schemas"]["ProjectResponse"][];
       /** Next Cursor */
       next_cursor?: string | null;
-      /** Has More */
-      has_more: boolean;
     };
     /** ProjectResponse */
     ProjectResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
       /**
        * Updated At
        * Format: date-time
@@ -4335,41 +4335,41 @@ export type components = {
     };
     /** ProviderRequest */
     ProviderRequest: {
-      /** Name */
-      name: string;
-      /** Display Name */
-      display_name: string;
       /** Description */
       description?: string | null;
+      /** Display Name */
+      display_name: string;
       /** Metadata */
       metadata?: {
         [key: string]: unknown;
       } | null;
+      /** Name */
+      name: string;
     };
     /** ProviderResponse */
     ProviderResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name: string;
       /**
        * Id
        * Format: uuid
        */
       id: string;
-      /** Name */
-      name: string;
-      /** Display Name */
-      display_name: string;
-      /** Description */
-      description?: string | null;
       /** Is Active */
       is_active: boolean;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
       } | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Name */
+      name: string;
       /**
        * Updated At
        * Format: date-time
@@ -4381,6 +4381,10 @@ export type components = {
      * @description An item on the Trending Topics Radar.
      */
     RadarItemResponse: {
+      /** Aliases */
+      aliases?: string[];
+      /** Category */
+      category?: string | null;
       /**
        * Cluster Id
        * Format: uuid
@@ -4388,48 +4392,44 @@ export type components = {
       cluster_id: string;
       /** Cluster Key */
       cluster_key: string;
-      /** Topic Name */
-      topic_name: string;
-      /** Primary Topic */
-      primary_topic: string;
-      /** Category */
-      category?: string | null;
-      /** Composite Score */
-      composite_score: number;
-      /** Momentum Score */
-      momentum_score: number;
-      /** Market Relevance Score */
-      market_relevance_score: number;
       /** Commercial Intent Score */
       commercial_intent_score: number;
       /** Competition Score */
       competition_score: number;
-      /** Search Opportunity Score */
-      search_opportunity_score: number;
+      /** Composite Score */
+      composite_score: number;
       /** Confidence */
       confidence: number;
-      /** Sample Size */
-      sample_size: number;
       /** Contributing Sources */
       contributing_sources: string[];
-      /** Time Bucket */
-      time_bucket: string;
-      /** Region */
-      region: string;
-      /** Language */
-      language: string;
-      /** Aliases */
-      aliases?: string[];
-      /**
-       * Status
-       * @default active
-       */
-      status?: string;
       /**
        * Is Watchlisted
        * @default false
        */
       is_watchlisted?: boolean;
+      /** Language */
+      language: string;
+      /** Market Relevance Score */
+      market_relevance_score: number;
+      /** Momentum Score */
+      momentum_score: number;
+      /** Primary Topic */
+      primary_topic: string;
+      /** Region */
+      region: string;
+      /** Sample Size */
+      sample_size: number;
+      /** Search Opportunity Score */
+      search_opportunity_score: number;
+      /**
+       * Status
+       * @default active
+       */
+      status?: string;
+      /** Time Bucket */
+      time_bucket: string;
+      /** Topic Name */
+      topic_name: string;
       /** Watchlist Id */
       watchlist_id?: string | null;
     };
@@ -4438,24 +4438,24 @@ export type components = {
      * @description Results from the Global/Regional/Industry Trending Topics Radar.
      */
     RadarViewResponse: {
+      /** Audience */
+      audience?: string | null;
+      /** Industry */
+      industry?: string | null;
       /** Items */
       items: components["schemas"]["RadarItemResponse"][];
+      /** Language */
+      language?: string | null;
+      /** Region */
+      region?: string | null;
+      /** Score Version */
+      score_version: string;
+      /** Time Bucket */
+      time_bucket: string;
       /** Total */
       total: number;
       /** View Type */
       view_type: string;
-      /** Region */
-      region?: string | null;
-      /** Language */
-      language?: string | null;
-      /** Industry */
-      industry?: string | null;
-      /** Audience */
-      audience?: string | null;
-      /** Time Bucket */
-      time_bucket: string;
-      /** Score Version */
-      score_version: string;
       /** Weights */
       weights: {
         [key: string]: number;
@@ -4468,12 +4468,12 @@ export type components = {
        * Format: email
        */
       email: string;
-      /** Password */
-      password: string;
       /** First Name */
       first_name?: string | null;
       /** Last Name */
       last_name?: string | null;
+      /** Password */
+      password: string;
     };
     /** ResumeRunRequest */
     ResumeRunRequest: Record<string, never>;
@@ -4486,185 +4486,185 @@ export type components = {
     RoutingAuditRecordListResponse: {
       /** Items */
       items: components["schemas"]["RoutingAuditRecordRead"][];
-      /** Total */
-      total: number;
-      /** Offset */
-      offset: number;
       /** Limit */
       limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
     };
     /** RoutingAuditRecordRead */
     RoutingAuditRecordRead: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** User Id */
-      user_id: string | null;
-      /** Policy Id */
-      policy_id: string | null;
-      /** Requested Role */
-      requested_role: string;
-      /** Selected Model Id */
-      selected_model_id: string;
-      /** Selected Provider */
-      selected_provider: string;
-      /** Fallback Used */
-      fallback_used: boolean;
-      /** Rationale */
-      rationale: string;
-      /** Decision Factors */
-      decision_factors: {
-        [key: string]: unknown;
-      };
-      /** Prompt Tokens */
-      prompt_tokens: number | null;
       /** Completion Tokens */
       completion_tokens: number | null;
-      /** Total Tokens */
-      total_tokens: number | null;
-      /** Estimated Cost */
-      estimated_cost: number | null;
-      /** Latency Ms */
-      latency_ms: number | null;
-      /** Status */
-      status: string;
-      /** Error Message */
-      error_message: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
-    };
-    /** RoutingDecisionRequest */
-    RoutingDecisionRequest: {
+      /** Decision Factors */
+      decision_factors: {
+        [key: string]: unknown;
+      };
+      /** Error Message */
+      error_message: string | null;
+      /** Estimated Cost */
+      estimated_cost: number | null;
+      /** Fallback Used */
+      fallback_used: boolean;
       /**
-       * Role
-       * @description Requested logical role
+       * Id
+       * Format: uuid
        */
-      role: string;
-      /** Policy Id */
-      policy_id?: string | null;
-      /** Context Tokens */
-      context_tokens?: number | null;
+      id: string;
+      /** Latency Ms */
+      latency_ms: number | null;
       /**
-       * Privacy Required
-       * @default false
+       * Organization Id
+       * Format: uuid
        */
-      privacy_required?: boolean;
-      /** Latency Budget Ms */
-      latency_budget_ms?: number | null;
-      /** Cost Ceiling */
-      cost_ceiling?: number | null;
-      /** Required Capabilities */
-      required_capabilities?: string[];
-    };
-    /** RoutingDecisionResponse */
-    RoutingDecisionResponse: {
+      organization_id: string;
       /** Policy Id */
       policy_id: string | null;
+      /** Prompt Tokens */
+      prompt_tokens: number | null;
+      /** Rationale */
+      rationale: string;
       /** Requested Role */
       requested_role: string;
       /** Selected Model Id */
       selected_model_id: string;
       /** Selected Provider */
       selected_provider: string;
-      /** Fallback Used */
-      fallback_used: boolean;
-      /** Rationale */
-      rationale: string;
+      /** Status */
+      status: string;
+      /** Total Tokens */
+      total_tokens: number | null;
+      /** User Id */
+      user_id: string | null;
+    };
+    /** RoutingDecisionRequest */
+    RoutingDecisionRequest: {
+      /** Context Tokens */
+      context_tokens?: number | null;
+      /** Cost Ceiling */
+      cost_ceiling?: number | null;
+      /** Latency Budget Ms */
+      latency_budget_ms?: number | null;
+      /** Policy Id */
+      policy_id?: string | null;
+      /**
+       * Privacy Required
+       * @default false
+       */
+      privacy_required?: boolean;
+      /** Required Capabilities */
+      required_capabilities?: string[];
+      /**
+       * Role
+       * @description Requested logical role
+       */
+      role: string;
+    };
+    /** RoutingDecisionResponse */
+    RoutingDecisionResponse: {
       /** Decision Factors */
       decision_factors: {
         [key: string]: unknown;
       };
+      /** Fallback Used */
+      fallback_used: boolean;
+      /** Policy Id */
+      policy_id: string | null;
+      /** Rationale */
+      rationale: string;
+      /** Requested Role */
+      requested_role: string;
+      /** Selected Model Id */
+      selected_model_id: string;
+      /** Selected Provider */
+      selected_provider: string;
     };
     /** RoutingRuleCreate */
     RoutingRuleCreate: {
-      /**
-       * Priority
-       * @default 100
-       */
-      priority?: number;
-      /**
-       * Role
-       * @description Logical role, e.g. fast, reasoning, coding, vision, embedding
-       */
-      role: string;
-      /** Primary Model Id */
-      primary_model_id: string;
       /** Fallback Model Ids */
       fallback_model_ids?: string[];
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active?: boolean;
       /** Max Context Tokens */
       max_context_tokens?: number | null;
       /** Max Cost Ceiling */
       max_cost_ceiling?: number | null;
       /** Max Latency Ms */
       max_latency_ms?: number | null;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** Primary Model Id */
+      primary_model_id: string;
+      /**
+       * Priority
+       * @default 100
+       */
+      priority?: number;
+      /** Required Capabilities */
+      required_capabilities?: string[];
       /**
        * Requires Privacy Local
        * @default false
        */
       requires_privacy_local?: boolean;
-      /** Required Capabilities */
-      required_capabilities?: string[];
       /**
-       * Is Active
-       * @default true
+       * Role
+       * @description Logical role, e.g. fast, reasoning, coding, vision, embedding
        */
-      is_active?: boolean;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
+      role: string;
     };
     /** RoutingRuleRead */
     RoutingRuleRead: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Fallback Model Ids */
+      fallback_model_ids: string[];
       /**
        * Id
        * Format: uuid
        */
       id: string;
-      /**
-       * Policy Id
-       * Format: uuid
-       */
-      policy_id: string;
-      /** Priority */
-      priority: number;
-      /** Role */
-      role: string;
-      /** Primary Model Id */
-      primary_model_id: string;
-      /** Fallback Model Ids */
-      fallback_model_ids: string[];
+      /** Is Active */
+      is_active: boolean;
       /** Max Context Tokens */
       max_context_tokens: number | null;
       /** Max Cost Ceiling */
       max_cost_ceiling: number | null;
       /** Max Latency Ms */
       max_latency_ms: number | null;
-      /** Requires Privacy Local */
-      requires_privacy_local: boolean;
-      /** Required Capabilities */
-      required_capabilities: string[];
-      /** Is Active */
-      is_active: boolean;
       /** Metadata Json */
       metadata_json: {
         [key: string]: unknown;
       };
       /**
-       * Created At
-       * Format: date-time
+       * Policy Id
+       * Format: uuid
        */
-      created_at: string;
+      policy_id: string;
+      /** Primary Model Id */
+      primary_model_id: string;
+      /** Priority */
+      priority: number;
+      /** Required Capabilities */
+      required_capabilities: string[];
+      /** Requires Privacy Local */
+      requires_privacy_local: boolean;
+      /** Role */
+      role: string;
       /**
        * Updated At
        * Format: date-time
@@ -4673,36 +4673,53 @@ export type components = {
     };
     /** RoutingRuleUpdate */
     RoutingRuleUpdate: {
-      /** Priority */
-      priority?: number | null;
-      /** Role */
-      role?: string | null;
-      /** Primary Model Id */
-      primary_model_id?: string | null;
       /** Fallback Model Ids */
       fallback_model_ids?: string[] | null;
+      /** Is Active */
+      is_active?: boolean | null;
       /** Max Context Tokens */
       max_context_tokens?: number | null;
       /** Max Cost Ceiling */
       max_cost_ceiling?: number | null;
       /** Max Latency Ms */
       max_latency_ms?: number | null;
-      /** Requires Privacy Local */
-      requires_privacy_local?: boolean | null;
-      /** Required Capabilities */
-      required_capabilities?: string[] | null;
-      /** Is Active */
-      is_active?: boolean | null;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
       } | null;
+      /** Primary Model Id */
+      primary_model_id?: string | null;
+      /** Priority */
+      priority?: number | null;
+      /** Required Capabilities */
+      required_capabilities?: string[] | null;
+      /** Requires Privacy Local */
+      requires_privacy_local?: boolean | null;
+      /** Role */
+      role?: string | null;
     };
     /**
      * SEOCrawlResponse
      * @description Details and summary metrics for an SEO crawl.
      */
     SEOCrawlResponse: {
+      /** Category Scores */
+      category_scores: {
+        [key: string]: number;
+      };
+      /** Completed At */
+      completed_at?: string | null;
+      /** Config */
+      config: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error Message */
+      error_message?: string | null;
       /**
        * Id
        * Format: uuid
@@ -4713,47 +4730,30 @@ export type components = {
        * Format: uuid
        */
       organization_id: string;
-      /** Target Domain */
-      target_domain: string;
+      /** Rule Set Version */
+      rule_set_version: string;
       /** Seed Urls */
       seed_urls: string[];
-      /** Config */
-      config: {
-        [key: string]: unknown;
-      };
-      /** Status */
-      status: string;
-      /** Total Urls Found */
-      total_urls_found: number;
-      /** Total Urls Crawled */
-      total_urls_crawled: number;
-      /** Total Pages Indexable */
-      total_pages_indexable: number;
-      /** Total Issues Count */
-      total_issues_count: number;
       /** Seo Score */
       seo_score: number;
-      /** Category Scores */
-      category_scores: {
-        [key: string]: number;
-      };
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
       /** Summary */
       summary: {
         [key: string]: unknown;
       };
-      /** Rule Set Version */
-      rule_set_version: string;
-      /** Started At */
-      started_at?: string | null;
-      /** Completed At */
-      completed_at?: string | null;
-      /** Error Message */
-      error_message?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Target Domain */
+      target_domain: string;
+      /** Total Issues Count */
+      total_issues_count: number;
+      /** Total Pages Indexable */
+      total_pages_indexable: number;
+      /** Total Urls Crawled */
+      total_urls_crawled: number;
+      /** Total Urls Found */
+      total_urls_found: number;
       /**
        * Updated At
        * Format: date-time
@@ -4765,16 +4765,29 @@ export type components = {
      * @description Technical SEO issue identified on a page.
      */
     SEOIssueResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
+      /** Category */
+      category: string;
       /**
        * Crawl Id
        * Format: uuid
        */
       crawl_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Evidence */
+      evidence: {
+        [key: string]: unknown;
+      };
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Message */
+      message: string;
       /**
        * Organization Id
        * Format: uuid
@@ -4782,52 +4795,47 @@ export type components = {
       organization_id: string;
       /** Page Id */
       page_id?: string | null;
+      /** Recommendation */
+      recommendation: string;
       /** Rule Id */
       rule_id: string;
-      /** Category */
-      category: string;
       /** Severity */
       severity: string;
       /** Title */
       title: string;
-      /** Message */
-      message: string;
       /** Url */
       url: string;
-      /** Evidence */
-      evidence: {
-        [key: string]: unknown;
-      };
-      /** Recommendation */
-      recommendation: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
     };
     /**
      * SEOLandingPagePerformance
      * @description Ranked landing page performance uniting search and analytics metrics.
      */
     SEOLandingPagePerformance: {
-      /** Url */
-      url: string;
+      /**
+       * Bounce Rate
+       * @default 0
+       */
+      bounce_rate?: number;
       /**
        * Clicks
        * @default 0
        */
       clicks?: number;
       /**
-       * Impressions
+       * Conversions
        * @default 0
        */
-      impressions?: number;
+      conversions?: number;
       /**
        * Ctr
        * @default 0
        */
       ctr?: number;
+      /**
+       * Impressions
+       * @default 0
+       */
+      impressions?: number;
       /**
        * Position
        * @default 0
@@ -4838,32 +4846,37 @@ export type components = {
        * @default 0
        */
       sessions?: number;
-      /**
-       * Bounce Rate
-       * @default 0
-       */
-      bounce_rate?: number;
-      /**
-       * Conversions
-       * @default 0
-       */
-      conversions?: number;
+      /** Url */
+      url: string;
     };
     /**
      * SEOLinkResponse
      * @description Discovered link edge between two URLs.
      */
     SEOLinkResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
+      /** Anchor Text */
+      anchor_text?: string | null;
       /**
        * Crawl Id
        * Format: uuid
        */
       crawl_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Internal */
+      is_internal: boolean;
+      /** Is Nofollow */
+      is_nofollow: boolean;
+      /** Link Type */
+      link_type: string;
       /**
        * Organization Id
        * Format: uuid
@@ -4871,89 +4884,71 @@ export type components = {
       organization_id: string;
       /** Source Url */
       source_url: string;
-      /** Target Url */
-      target_url: string;
-      /** Anchor Text */
-      anchor_text?: string | null;
-      /** Is Internal */
-      is_internal: boolean;
-      /** Is Nofollow */
-      is_nofollow: boolean;
       /** Target Status Code */
       target_status_code?: number | null;
-      /** Link Type */
-      link_type: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Target Url */
+      target_url: string;
     };
     /**
      * SEOMetricObservationResponse
      * @description Structured normalized observation entry.
      */
     SEOMetricObservationResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Site Id */
-      site_id?: string | null;
-      /** Entity Type */
-      entity_type: string;
-      /** Entity Id */
-      entity_id: string;
-      /** Metric */
-      metric: string;
-      /** Value */
-      value: number;
-      /** Time Bucket */
-      time_bucket: string;
-      /** Source */
-      source: string;
       /** Confidence */
       confidence: number;
-      /** Dimensions */
-      dimensions: {
-        [key: string]: unknown;
-      };
-      /** Provenance */
-      provenance: {
-        [key: string]: unknown;
-      };
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Dimensions */
+      dimensions: {
+        [key: string]: unknown;
+      };
+      /** Entity Id */
+      entity_id: string;
+      /** Entity Type */
+      entity_type: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Metric */
+      metric: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Provenance */
+      provenance: {
+        [key: string]: unknown;
+      };
+      /** Site Id */
+      site_id?: string | null;
+      /** Source */
+      source: string;
+      /** Time Bucket */
+      time_bucket: string;
+      /** Value */
+      value: number;
     };
     /**
      * SEOPageIntelligenceItem
      * @description Cross-analysis between crawler findings and real-world search & analytics metrics.
      */
     SEOPageIntelligenceItem: {
-      /** Url */
-      url: string;
-      /** Page Id */
-      page_id?: string | null;
-      /** Status Code */
-      status_code?: number | null;
-      /** Is Indexable */
-      is_indexable?: boolean | null;
-      /** Title */
-      title?: string | null;
       /**
-       * Issues Count
+       * Clicks
        * @default 0
        */
-      issues_count?: number;
+      clicks?: number;
+      /**
+       * Conversions
+       * @default 0
+       */
+      conversions?: number;
       /**
        * Critical Issues
        * @default 0
@@ -4965,15 +4960,21 @@ export type components = {
        */
       high_issues?: number;
       /**
-       * Clicks
-       * @default 0
-       */
-      clicks?: number;
-      /**
        * Impressions
        * @default 0
        */
       impressions?: number;
+      /** Is Indexable */
+      is_indexable?: boolean | null;
+      /**
+       * Issues Count
+       * @default 0
+       */
+      issues_count?: number;
+      /** Opportunity Flag */
+      opportunity_flag: string;
+      /** Page Id */
+      page_id?: string | null;
       /**
        * Position
        * @default 0
@@ -4984,19 +4985,24 @@ export type components = {
        * @default 0
        */
       sessions?: number;
-      /**
-       * Conversions
-       * @default 0
-       */
-      conversions?: number;
-      /** Opportunity Flag */
-      opportunity_flag: string;
+      /** Status Code */
+      status_code?: number | null;
+      /** Title */
+      title?: string | null;
+      /** Url */
+      url: string;
     };
     /**
      * SEOPageIntelligenceResponse
      * @description Full intelligence analysis uniting technical crawl issues with performance impact.
      */
     SEOPageIntelligenceResponse: {
+      /** At Risk Pages */
+      at_risk_pages: components["schemas"]["SEOPageIntelligenceItem"][];
+      /** High Impact Pages */
+      high_impact_pages: components["schemas"]["SEOPageIntelligenceItem"][];
+      /** Opportunity Pages */
+      opportunity_pages: components["schemas"]["SEOPageIntelligenceItem"][];
       /**
        * Site Id
        * Format: uuid
@@ -5004,146 +5010,142 @@ export type components = {
       site_id: string;
       /** Total Pages Analyzed */
       total_pages_analyzed: number;
-      /** High Impact Pages */
-      high_impact_pages: components["schemas"]["SEOPageIntelligenceItem"][];
-      /** Opportunity Pages */
-      opportunity_pages: components["schemas"]["SEOPageIntelligenceItem"][];
-      /** At Risk Pages */
-      at_risk_pages: components["schemas"]["SEOPageIntelligenceItem"][];
     };
     /**
      * SEOPageResponse
      * @description Detailed page record analyzed during a crawl.
      */
     SEOPageResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
+      /** Canonical Url */
+      canonical_url?: string | null;
+      /** Content Hash */
+      content_hash?: string | null;
+      /** Content Type */
+      content_type?: string | null;
+      /** Crawl Error */
+      crawl_error?: string | null;
       /**
        * Crawl Id
        * Format: uuid
        */
       crawl_id: string;
       /**
-       * Organization Id
-       * Format: uuid
+       * Created At
+       * Format: date-time
        */
-      organization_id: string;
-      /** Url */
-      url: string;
-      /** Final Url */
-      final_url: string;
-      /** Status Code */
-      status_code: number;
+      created_at: string;
       /** Depth */
       depth: number;
-      /** Is Indexable */
-      is_indexable: boolean;
-      /** Indexability Reason */
-      indexability_reason: string;
-      /** Canonical Url */
-      canonical_url?: string | null;
-      /** Title */
-      title?: string | null;
-      /** Title Length */
-      title_length: number;
-      /** Meta Description */
-      meta_description?: string | null;
-      /** Meta Description Length */
-      meta_description_length: number;
-      /** Word Count */
-      word_count: number;
-      /** Response Time Ms */
-      response_time_ms: number;
-      /** Content Type */
-      content_type?: string | null;
-      /** Content Hash */
-      content_hash?: string | null;
-      /** Inlinks Count */
-      inlinks_count: number;
-      /** Outlinks Count */
-      outlinks_count: number;
+      /** Discovery Source */
+      discovery_source: string;
+      /** Final Url */
+      final_url: string;
       /** H1 Count */
       h1_count: number;
       /** Headings */
       headings: {
           [key: string]: unknown;
         }[];
-      /** Meta Robots */
-      meta_robots?: string | null;
-      /** X Robots Tag */
-      x_robots_tag?: string | null;
-      /** Images Count */
-      images_count: number;
-      /** Images Missing Alt Count */
-      images_missing_alt_count: number;
-      /** Structured Data Types */
-      structured_data_types: string[];
       /** Hreflang Tags */
       hreflang_tags: {
           [key: string]: string;
         }[];
-      /** Discovery Source */
-      discovery_source: string;
-      /** Crawl Error */
-      crawl_error?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Images Count */
+      images_count: number;
+      /** Images Missing Alt Count */
+      images_missing_alt_count: number;
+      /** Indexability Reason */
+      indexability_reason: string;
+      /** Inlinks Count */
+      inlinks_count: number;
+      /** Is Indexable */
+      is_indexable: boolean;
+      /** Meta Description */
+      meta_description?: string | null;
+      /** Meta Description Length */
+      meta_description_length: number;
+      /** Meta Robots */
+      meta_robots?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Outlinks Count */
+      outlinks_count: number;
       /** Page Data */
       page_data: {
         [key: string]: unknown;
       };
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Response Time Ms */
+      response_time_ms: number;
+      /** Status Code */
+      status_code: number;
+      /** Structured Data Types */
+      structured_data_types: string[];
+      /** Title */
+      title?: string | null;
+      /** Title Length */
+      title_length: number;
+      /** Url */
+      url: string;
+      /** Word Count */
+      word_count: number;
+      /** X Robots Tag */
+      x_robots_tag?: string | null;
     };
     /**
      * SEOQueryPerformance
      * @description Ranked search query performance metrics.
      */
     SEOQueryPerformance: {
-      /** Query */
-      query: string;
       /** Clicks */
       clicks: number;
-      /** Impressions */
-      impressions: number;
       /** Ctr */
       ctr: number;
+      /** Impressions */
+      impressions: number;
       /** Position */
       position: number;
+      /** Query */
+      query: string;
     };
     /**
      * SEOSiteCreateRequest
      * @description Payload to create or link an SEO site property.
      */
     SEOSiteCreateRequest: {
-      /** Site Url */
-      site_url: string;
+      /** Default Crawl Id */
+      default_crawl_id?: string | null;
       /** Display Name */
       display_name: string;
-      /** Gsc Connection Id */
-      gsc_connection_id?: string | null;
-      /** Gsc Site Url */
-      gsc_site_url?: string | null;
       /** Ga Connection Id */
       ga_connection_id?: string | null;
       /** Ga Property Id */
       ga_property_id?: string | null;
-      /** Default Crawl Id */
-      default_crawl_id?: string | null;
+      /** Gsc Connection Id */
+      gsc_connection_id?: string | null;
+      /** Gsc Site Url */
+      gsc_site_url?: string | null;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
       } | null;
+      /** Site Url */
+      site_url: string;
     };
     /**
      * SEOSitePerformanceResponse
      * @description Aggregated performance metrics and timeseries for a site.
      */
     SEOSitePerformanceResponse: {
+      /** End Date */
+      end_date: string;
       /**
        * Site Id
        * Format: uuid
@@ -5153,8 +5155,6 @@ export type components = {
       site_url: string;
       /** Start Date */
       start_date: string;
-      /** End Date */
-      end_date: string;
       /** Summary */
       summary: {
         [key: string]: number;
@@ -5168,10 +5168,33 @@ export type components = {
      */
     SEOSiteResponse: {
       /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Default Crawl Id */
+      default_crawl_id?: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Ga Connection Id */
+      ga_connection_id?: string | null;
+      /** Ga Property Id */
+      ga_property_id?: string | null;
+      /** Gsc Connection Id */
+      gsc_connection_id?: string | null;
+      /** Gsc Site Url */
+      gsc_site_url?: string | null;
+      /**
        * Id
        * Format: uuid
        */
       id: string;
+      /** Last Synced At */
+      last_synced_at?: string | null;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
       /**
        * Organization Id
        * Format: uuid
@@ -5179,33 +5202,10 @@ export type components = {
       organization_id: string;
       /** Site Url */
       site_url: string;
-      /** Display Name */
-      display_name: string;
-      /** Gsc Connection Id */
-      gsc_connection_id?: string | null;
-      /** Gsc Site Url */
-      gsc_site_url?: string | null;
-      /** Ga Connection Id */
-      ga_connection_id?: string | null;
-      /** Ga Property Id */
-      ga_property_id?: string | null;
-      /** Default Crawl Id */
-      default_crawl_id?: string | null;
-      /** Last Synced At */
-      last_synced_at?: string | null;
-      /** Sync Status */
-      sync_status: string;
       /** Sync Error */
       sync_error?: string | null;
-      /** Metadata Json */
-      metadata_json?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Sync Status */
+      sync_status: string;
       /**
        * Updated At
        * Format: date-time
@@ -5235,28 +5235,28 @@ export type components = {
     SEOSiteSyncResponse: {
       /** Job Ids */
       job_ids: string[];
-      /** Status */
-      status: string;
       /** Message */
       message: string;
+      /** Status */
+      status: string;
     };
     /**
      * SEOSiteUpdateRequest
      * @description Payload to update an SEO site property.
      */
     SEOSiteUpdateRequest: {
+      /** Default Crawl Id */
+      default_crawl_id?: string | null;
       /** Display Name */
       display_name?: string | null;
-      /** Gsc Connection Id */
-      gsc_connection_id?: string | null;
-      /** Gsc Site Url */
-      gsc_site_url?: string | null;
       /** Ga Connection Id */
       ga_connection_id?: string | null;
       /** Ga Property Id */
       ga_property_id?: string | null;
-      /** Default Crawl Id */
-      default_crawl_id?: string | null;
+      /** Gsc Connection Id */
+      gsc_connection_id?: string | null;
+      /** Gsc Site Url */
+      gsc_site_url?: string | null;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
@@ -5267,23 +5267,41 @@ export type components = {
      * @description Aggregated metrics for a single date or time bucket.
      */
     SEOTimeSeriesPoint: {
-      /** Time Bucket */
-      time_bucket: string;
+      /**
+       * Active Users
+       * @default 0
+       */
+      active_users?: number;
+      /**
+       * Bounce Rate
+       * @default 0
+       */
+      bounce_rate?: number;
       /**
        * Clicks
        * @default 0
        */
       clicks?: number;
       /**
-       * Impressions
+       * Conversions
        * @default 0
        */
-      impressions?: number;
+      conversions?: number;
       /**
        * Ctr
        * @default 0
        */
       ctr?: number;
+      /**
+       * Impressions
+       * @default 0
+       */
+      impressions?: number;
+      /**
+       * Page Views
+       * @default 0
+       */
+      page_views?: number;
       /**
        * Position
        * @default 0
@@ -5294,76 +5312,58 @@ export type components = {
        * @default 0
        */
       sessions?: number;
-      /**
-       * Active Users
-       * @default 0
-       */
-      active_users?: number;
-      /**
-       * Page Views
-       * @default 0
-       */
-      page_views?: number;
-      /**
-       * Bounce Rate
-       * @default 0
-       */
-      bounce_rate?: number;
-      /**
-       * Conversions
-       * @default 0
-       */
-      conversions?: number;
+      /** Time Bucket */
+      time_bucket: string;
     };
     /**
      * SEOUrlInspectionResponse
      * @description Details of a Google Search Console URL inspection record.
      */
     SEOUrlInspectionResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Site Id */
-      site_id?: string | null;
-      /** Url */
-      url: string;
-      /** Verdict */
-      verdict: string;
       /** Coverage State */
       coverage_state?: string | null;
-      /** Indexing State */
-      indexing_state?: string | null;
-      /** Robot Txt State */
-      robot_txt_state?: string | null;
-      /** Page Fetch State */
-      page_fetch_state?: string | null;
-      /** Google Canonical */
-      google_canonical?: string | null;
-      /** User Canonical */
-      user_canonical?: string | null;
-      /** Mobile Usability Verdict */
-      mobile_usability_verdict?: string | null;
-      /** Raw Inspection */
-      raw_inspection: {
-        [key: string]: unknown;
-      };
-      /**
-       * Inspected At
-       * Format: date-time
-       */
-      inspected_at: string;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Google Canonical */
+      google_canonical?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Indexing State */
+      indexing_state?: string | null;
+      /**
+       * Inspected At
+       * Format: date-time
+       */
+      inspected_at: string;
+      /** Mobile Usability Verdict */
+      mobile_usability_verdict?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Page Fetch State */
+      page_fetch_state?: string | null;
+      /** Raw Inspection */
+      raw_inspection: {
+        [key: string]: unknown;
+      };
+      /** Robot Txt State */
+      robot_txt_state?: string | null;
+      /** Site Id */
+      site_id?: string | null;
+      /** Url */
+      url: string;
+      /** User Canonical */
+      user_canonical?: string | null;
+      /** Verdict */
+      verdict: string;
     };
     /** SandboxExecuteRequest */
     SandboxExecuteRequest: {
@@ -5377,6 +5377,10 @@ export type components = {
     };
     /** SandboxExecuteResponse */
     SandboxExecuteResponse: {
+      /** Duration Ms */
+      duration_ms?: number | null;
+      /** Exit Code */
+      exit_code?: number | null;
       /**
        * Session Id
        * Format: uuid
@@ -5385,24 +5389,20 @@ export type components = {
       /** Status */
       status: string;
       /**
+       * Stderr
+       * @default
+       */
+      stderr?: string;
+      /**
        * Stdout
        * @default
        */
       stdout?: string;
       /**
-       * Stderr
-       * @default
-       */
-      stderr?: string;
-      /** Exit Code */
-      exit_code?: number | null;
-      /**
        * Truncated
        * @default false
        */
       truncated?: boolean;
-      /** Duration Ms */
-      duration_ms?: number | null;
     };
     /** SandboxSessionCreate */
     SandboxSessionCreate: {
@@ -5415,6 +5415,19 @@ export type components = {
     };
     /** SandboxSessionResponse */
     SandboxSessionResponse: {
+      /** Agent Run Id */
+      agent_run_id?: string | null;
+      /** Code */
+      code?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Exit Code */
+      exit_code?: number | null;
+      /** Finished At */
+      finished_at?: string | null;
       /**
        * Id
        * Format: uuid
@@ -5425,31 +5438,18 @@ export type components = {
        * Format: uuid
        */
       organization_id: string;
-      /** Agent Run Id */
-      agent_run_id?: string | null;
-      /** Code */
-      code?: string | null;
-      /** Status */
-      status: string;
       /** Resource Limits */
       resource_limits?: {
         [key: string]: unknown;
       } | null;
-      /** Stdout */
-      stdout?: string | null;
-      /** Stderr */
-      stderr?: string | null;
-      /** Exit Code */
-      exit_code?: number | null;
       /** Started At */
       started_at?: string | null;
-      /** Finished At */
-      finished_at?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Status */
+      status: string;
+      /** Stderr */
+      stderr?: string | null;
+      /** Stdout */
+      stdout?: string | null;
       /**
        * Updated At
        * Format: date-time
@@ -5461,49 +5461,43 @@ export type components = {
      * @description Share of voice percentage for a domain in a target market.
      */
     ShareOfVoiceItem: {
+      /** Competitor Id */
+      competitor_id?: string | null;
       /** Domain */
       domain: string;
       /** Is Organization */
       is_organization: boolean;
-      /** Competitor Id */
-      competitor_id?: string | null;
+      /** Share Of Voice Pct */
+      share_of_voice_pct: number;
       /** Total Keywords Ranked */
       total_keywords_ranked: number;
       /** Visibility Score */
       visibility_score: number;
-      /** Share Of Voice Pct */
-      share_of_voice_pct: number;
     };
     /** SystemHealthOverview */
     SystemHealthOverview: {
-      /** Status */
-      status: string;
-      /** Version */
-      version: string;
-      /** Environment */
-      environment: string;
-      /** Components */
-      components: components["schemas"]["ComponentHealth"][];
-      /** Active Providers Count */
-      active_providers_count: number;
       /** Active Models Count */
       active_models_count: number;
+      /** Active Providers Count */
+      active_providers_count: number;
+      /** Components */
+      components: components["schemas"]["ComponentHealth"][];
+      /** Environment */
+      environment: string;
       /** Pending Jobs Count */
       pending_jobs_count: number;
+      /** Status */
+      status: string;
       /**
        * Timestamp
        * Format: date-time
        */
       timestamp: string;
+      /** Version */
+      version: string;
     };
     /** SystemSettingCreate */
     SystemSettingCreate: {
-      /** Key */
-      key: string;
-      /** Value */
-      value?: {
-        [key: string]: unknown;
-      };
       /** Description */
       description?: string | null;
       /**
@@ -5511,8 +5505,14 @@ export type components = {
        * @default false
        */
       is_secret?: boolean;
+      /** Key */
+      key: string;
       /** Organization Id */
       organization_id?: string | null;
+      /** Value */
+      value?: {
+        [key: string]: unknown;
+      };
     };
     /** SystemSettingListResponse */
     SystemSettingListResponse: {
@@ -5524,110 +5524,110 @@ export type components = {
     /** SystemSettingRead */
     SystemSettingRead: {
       /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Organization Id */
-      organization_id?: string | null;
-      /** Key */
-      key: string;
-      /** Value */
-      value: {
-        [key: string]: unknown;
-      };
-      /** Description */
-      description?: string | null;
-      /** Is Secret */
-      is_secret: boolean;
-      /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Secret */
+      is_secret: boolean;
+      /** Key */
+      key: string;
+      /** Organization Id */
+      organization_id?: string | null;
       /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
+      /** Value */
+      value: {
+        [key: string]: unknown;
+      };
     };
     /** ToolCreate */
     ToolCreate: {
-      /** Name */
-      name: string;
-      /** Display Name */
-      display_name?: string | null;
       /** Description */
       description?: string | null;
+      /** Display Name */
+      display_name?: string | null;
       /** Input Schema */
       input_schema?: {
         [key: string]: unknown;
       } | null;
-      /** Output Schema */
-      output_schema?: {
-        [key: string]: unknown;
-      } | null;
-      /** Tool Category */
-      tool_category?: string | null;
-      /** Required Permission */
-      required_permission?: string | null;
       /**
        * Is Destructive
        * @default false
        */
       is_destructive?: boolean;
       /**
-       * Is External
-       * @default false
-       */
-      is_external?: boolean;
-      /**
        * Is Enabled
        * @default true
        */
       is_enabled?: boolean;
-    };
-    /** ToolResponse */
-    ToolResponse: {
       /**
-       * Id
-       * Format: uuid
+       * Is External
+       * @default false
        */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
+      is_external?: boolean;
       /** Name */
       name: string;
-      /** Display Name */
-      display_name?: string | null;
-      /** Description */
-      description?: string | null;
-      /** Input Schema */
-      input_schema?: {
-        [key: string]: unknown;
-      } | null;
       /** Output Schema */
       output_schema?: {
         [key: string]: unknown;
       } | null;
-      /** Tool Category */
-      tool_category?: string | null;
       /** Required Permission */
       required_permission?: string | null;
-      /** Is Destructive */
-      is_destructive: boolean;
-      /** Is External */
-      is_external: boolean;
-      /** Is Enabled */
-      is_enabled: boolean;
+      /** Tool Category */
+      tool_category?: string | null;
+    };
+    /** ToolResponse */
+    ToolResponse: {
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Input Schema */
+      input_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /** Is Destructive */
+      is_destructive: boolean;
+      /** Is Enabled */
+      is_enabled: boolean;
+      /** Is External */
+      is_external: boolean;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Output Schema */
+      output_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /** Required Permission */
+      required_permission?: string | null;
+      /** Tool Category */
+      tool_category?: string | null;
       /**
        * Updated At
        * Format: date-time
@@ -5636,28 +5636,28 @@ export type components = {
     };
     /** ToolUpdate */
     ToolUpdate: {
-      /** Display Name */
-      display_name?: string | null;
       /** Description */
       description?: string | null;
+      /** Display Name */
+      display_name?: string | null;
       /** Input Schema */
       input_schema?: {
         [key: string]: unknown;
       } | null;
+      /** Is Destructive */
+      is_destructive?: boolean | null;
+      /** Is Enabled */
+      is_enabled?: boolean | null;
+      /** Is External */
+      is_external?: boolean | null;
       /** Output Schema */
       output_schema?: {
         [key: string]: unknown;
       } | null;
-      /** Tool Category */
-      tool_category?: string | null;
       /** Required Permission */
       required_permission?: string | null;
-      /** Is Destructive */
-      is_destructive?: boolean | null;
-      /** Is External */
-      is_external?: boolean | null;
-      /** Is Enabled */
-      is_enabled?: boolean | null;
+      /** Tool Category */
+      tool_category?: string | null;
     };
     /**
      * TrendClusterAndScoreRequest
@@ -5665,20 +5665,20 @@ export type components = {
      */
     TrendClusterAndScoreRequest: {
       /**
-       * Time Bucket
-       * @description Time bucket to process (e.g. 2026-W38)
+       * Language
+       * @description Optional language filter
        */
-      time_bucket?: string | null;
+      language?: string | null;
       /**
        * Region
        * @description Optional region filter
        */
       region?: string | null;
       /**
-       * Language
-       * @description Optional language filter
+       * Time Bucket
+       * @description Time bucket to process (e.g. 2026-W38)
        */
-      language?: string | null;
+      time_bucket?: string | null;
     };
     /**
      * TrendClusterAndScoreResponse
@@ -5691,33 +5691,33 @@ export type components = {
       scores_calculated: number;
       /** Signals Clustered */
       signals_clustered: number;
-      /** Time Bucket */
-      time_bucket: string;
       /**
        * Status
        * @default completed
        */
       status?: string;
+      /** Time Bucket */
+      time_bucket: string;
     };
     /**
      * TrendClusterCreateRequest
      * @description Payload to create or register a topic cluster manually.
      */
     TrendClusterCreateRequest: {
-      /** Name */
-      name: string;
-      /** Primary Topic */
-      primary_topic: string;
-      /** Cluster Key */
-      cluster_key?: string | null;
       /** Aliases */
       aliases?: string[];
       /** Category */
       category?: string | null;
+      /** Cluster Key */
+      cluster_key?: string | null;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
       };
+      /** Name */
+      name: string;
+      /** Primary Topic */
+      primary_topic: string;
     };
     /**
      * TrendClusterListResponse
@@ -5726,65 +5726,65 @@ export type components = {
     TrendClusterListResponse: {
       /** Items */
       items: components["schemas"]["TrendClusterResponse"][];
-      /** Total */
-      total: number;
-      /** Page */
-      page: number;
       /** Limit */
       limit: number;
+      /** Page */
+      page: number;
+      /** Total */
+      total: number;
     };
     /**
      * TrendClusterResponse
      * @description Representation of a topic cluster.
      */
     TrendClusterResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Cluster Key */
-      cluster_key: string;
-      /** Name */
-      name: string;
-      /** Primary Topic */
-      primary_topic: string;
       /** Aliases */
       aliases: string[];
       /** Category */
       category?: string | null;
-      /** Status */
-      status: string;
-      /** Signal Count */
-      signal_count: number;
-      /** Latest Momentum Score */
-      latest_momentum_score: number;
-      /** Latest Composite Score */
-      latest_composite_score: number;
+      /** Cluster Key */
+      cluster_key: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
       /**
        * First Observed At
        * Format: date-time
        */
       first_observed_at: string;
       /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
        * Last Observed At
        * Format: date-time
        */
       last_observed_at: string;
+      /** Latest Composite Score */
+      latest_composite_score: number;
+      /** Latest Momentum Score */
+      latest_momentum_score: number;
       /** Metadata Json */
       metadata_json: {
         [key: string]: unknown;
       };
+      /** Name */
+      name: string;
       /**
-       * Created At
-       * Format: date-time
+       * Organization Id
+       * Format: uuid
        */
-      created_at: string;
+      organization_id: string;
+      /** Primary Topic */
+      primary_topic: string;
+      /** Signal Count */
+      signal_count: number;
+      /** Status */
+      status: string;
       /**
        * Updated At
        * Format: date-time
@@ -5796,20 +5796,20 @@ export type components = {
      * @description Payload to update a topic cluster.
      */
     TrendClusterUpdateRequest: {
-      /** Name */
-      name?: string | null;
-      /** Primary Topic */
-      primary_topic?: string | null;
       /** Aliases */
       aliases?: string[] | null;
       /** Category */
       category?: string | null;
-      /** Status */
-      status?: string | null;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
       } | null;
+      /** Name */
+      name?: string | null;
+      /** Primary Topic */
+      primary_topic?: string | null;
+      /** Status */
+      status?: string | null;
     };
     /**
      * TrendDrillDownResponse
@@ -5818,24 +5818,24 @@ export type components = {
     TrendDrillDownResponse: {
       cluster: components["schemas"]["TrendClusterResponse"];
       current_score?: components["schemas"]["TrendScoreResponse"] | null;
-      /** Score History */
-      score_history?: components["schemas"]["TrendScoreResponse"][];
-      /** Recent Signals */
-      recent_signals?: components["schemas"]["TrendSignalResponse"][];
-      /** Sources Summary */
-      sources_summary?: {
-        [key: string]: number;
-      };
       /** Momentum Breakdown */
       momentum_breakdown?: {
         [key: string]: unknown;
+      };
+      /** Recent Signals */
+      recent_signals?: components["schemas"]["TrendSignalResponse"][];
+      /** Score History */
+      score_history?: components["schemas"]["TrendScoreResponse"][];
+      /** Soundness Flags */
+      soundness_flags?: string[];
+      /** Sources Summary */
+      sources_summary?: {
+        [key: string]: number;
       };
       /** Weights Breakdown */
       weights_breakdown?: {
         [key: string]: number;
       };
-      /** Soundness Flags */
-      soundness_flags?: string[];
     };
     /**
      * TrendScoreResponse
@@ -5843,50 +5843,18 @@ export type components = {
      */
     TrendScoreResponse: {
       /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
        * Cluster Id
        * Format: uuid
        */
       cluster_id: string;
-      /** Time Bucket */
-      time_bucket: string;
-      /** Region */
-      region: string;
-      /** Language */
-      language: string;
-      /** Score Version */
-      score_version: string;
-      /** Momentum Score */
-      momentum_score: number;
-      /** Market Relevance Score */
-      market_relevance_score: number;
-      /** Language Relevance Score */
-      language_relevance_score: number;
       /** Commercial Intent Score */
       commercial_intent_score: number;
       /** Competition Score */
       competition_score: number;
-      /** Search Opportunity Score */
-      search_opportunity_score: number;
       /** Composite Score */
       composite_score: number;
       /** Confidence */
       confidence: number;
-      /** Dimension Weights */
-      dimension_weights: {
-        [key: string]: unknown;
-      };
-      /** Sample Size */
-      sample_size: number;
       /** Contributing Sources */
       contributing_sources: string[];
       /**
@@ -5894,6 +5862,38 @@ export type components = {
        * Format: date-time
        */
       created_at: string;
+      /** Dimension Weights */
+      dimension_weights: {
+        [key: string]: unknown;
+      };
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Language */
+      language: string;
+      /** Language Relevance Score */
+      language_relevance_score: number;
+      /** Market Relevance Score */
+      market_relevance_score: number;
+      /** Momentum Score */
+      momentum_score: number;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Region */
+      region: string;
+      /** Sample Size */
+      sample_size: number;
+      /** Score Version */
+      score_version: string;
+      /** Search Opportunity Score */
+      search_opportunity_score: number;
+      /** Time Bucket */
+      time_bucket: string;
     };
     /**
      * TrendSignalBatchIngestRequest
@@ -5912,41 +5912,15 @@ export type components = {
      */
     TrendSignalCreateRequest: {
       /**
-       * Topic
-       * @description The observed topic text
-       */
-      topic: string;
-      /**
-       * Region
-       * @description Geographic market scope (e.g. US, GLOBAL, UK, EU)
-       */
-      region: string;
-      /**
-       * Language
-       * @description Language of the signal (e.g. en, de, fr, es, ar)
-       */
-      language: string;
-      /**
-       * Source
-       * @description Ingestion source (e.g. google_trends, social, news, industry_feed)
-       */
-      source: string;
-      /**
-       * Raw Volume
-       * @description Raw volume/index in source's units
-       * @default 0
-       */
-      raw_volume?: number;
-      /**
        * Audience
        * @description Audience segment if applicable
        */
       audience?: string | null;
       /**
-       * Time Bucket
-       * @description Optional time bucket (e.g. 2026-W38)
+       * Language
+       * @description Language of the signal (e.g. en, de, fr, es, ar)
        */
-      time_bucket?: string | null;
+      language: string;
       /**
        * Observed At
        * @description Observation timestamp (defaults to current UTC)
@@ -5959,6 +5933,32 @@ export type components = {
       raw_metadata?: {
         [key: string]: unknown;
       };
+      /**
+       * Raw Volume
+       * @description Raw volume/index in source's units
+       * @default 0
+       */
+      raw_volume?: number;
+      /**
+       * Region
+       * @description Geographic market scope (e.g. US, GLOBAL, UK, EU)
+       */
+      region: string;
+      /**
+       * Source
+       * @description Ingestion source (e.g. google_trends, social, news, industry_feed)
+       */
+      source: string;
+      /**
+       * Time Bucket
+       * @description Optional time bucket (e.g. 2026-W38)
+       */
+      time_bucket?: string | null;
+      /**
+       * Topic
+       * @description The observed topic text
+       */
+      topic: string;
     };
     /**
      * TrendSignalListResponse
@@ -5967,83 +5967,83 @@ export type components = {
     TrendSignalListResponse: {
       /** Items */
       items: components["schemas"]["TrendSignalResponse"][];
-      /** Total */
-      total: number;
-      /** Page */
-      page: number;
       /** Limit */
       limit: number;
+      /** Page */
+      page: number;
+      /** Total */
+      total: number;
     };
     /**
      * TrendSignalResponse
      * @description Representation of an ingested trend signal.
      */
     TrendSignalResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Cluster Id */
-      cluster_id?: string | null;
-      /** Topic */
-      topic: string;
-      /** Topic Key */
-      topic_key: string;
-      /** Region */
-      region: string;
-      /** Language */
-      language: string;
       /** Audience */
       audience?: string | null;
-      /** Source */
-      source: string;
-      /**
-       * Observed At
-       * Format: date-time
-       */
-      observed_at: string;
-      /** Time Bucket */
-      time_bucket: string;
-      /** Raw Volume */
-      raw_volume: number;
-      /** Raw Metadata */
-      raw_metadata: {
-        [key: string]: unknown;
-      };
+      /** Cluster Id */
+      cluster_id?: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Language */
+      language: string;
+      /**
+       * Observed At
+       * Format: date-time
+       */
+      observed_at: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Raw Metadata */
+      raw_metadata: {
+        [key: string]: unknown;
+      };
+      /** Raw Volume */
+      raw_volume: number;
+      /** Region */
+      region: string;
+      /** Source */
+      source: string;
+      /** Time Bucket */
+      time_bucket: string;
+      /** Topic */
+      topic: string;
+      /** Topic Key */
+      topic_key: string;
     };
     /**
      * TrendWatchlistCreateRequest
      * @description Payload to add a topic to the organization's watchlist.
      */
     TrendWatchlistCreateRequest: {
-      /** Topic Name */
-      topic_name: string;
-      /** Cluster Id */
-      cluster_id?: string | null;
-      /** Target Region */
-      target_region?: string | null;
-      /** Target Language */
-      target_language?: string | null;
       /**
        * Alert Threshold
        * @default 70
        */
       alert_threshold?: number;
+      /** Cluster Id */
+      cluster_id?: string | null;
       /** Notes */
       notes?: string | null;
       /** Tags */
       tags?: string[];
+      /** Target Language */
+      target_language?: string | null;
+      /** Target Region */
+      target_region?: string | null;
+      /** Topic Name */
+      topic_name: string;
     };
     /**
      * TrendWatchlistListResponse
@@ -6060,39 +6060,39 @@ export type components = {
      * @description Representation of a trend watchlist item.
      */
     TrendWatchlistResponse: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /** Cluster Id */
-      cluster_id?: string | null;
-      /** Topic Name */
-      topic_name: string;
-      /** Target Region */
-      target_region?: string | null;
-      /** Target Language */
-      target_language?: string | null;
       /** Alert Threshold */
       alert_threshold: number;
-      /** Notes */
-      notes?: string | null;
-      /** Tags */
-      tags: string[];
-      /** Is Active */
-      is_active: boolean;
-      /** Latest Score */
-      latest_score?: number | null;
+      /** Cluster Id */
+      cluster_id?: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Latest Score */
+      latest_score?: number | null;
+      /** Notes */
+      notes?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Tags */
+      tags: string[];
+      /** Target Language */
+      target_language?: string | null;
+      /** Target Region */
+      target_region?: string | null;
+      /** Topic Name */
+      topic_name: string;
       /**
        * Updated At
        * Format: date-time
@@ -6104,33 +6104,33 @@ export type components = {
      * @description Payload to update a watchlist item.
      */
     TrendWatchlistUpdateRequest: {
-      /** Topic Name */
-      topic_name?: string | null;
-      /** Target Region */
-      target_region?: string | null;
-      /** Target Language */
-      target_language?: string | null;
       /** Alert Threshold */
       alert_threshold?: number | null;
+      /** Is Active */
+      is_active?: boolean | null;
       /** Notes */
       notes?: string | null;
       /** Tags */
       tags?: string[] | null;
-      /** Is Active */
-      is_active?: boolean | null;
+      /** Target Language */
+      target_language?: string | null;
+      /** Target Region */
+      target_region?: string | null;
+      /** Topic Name */
+      topic_name?: string | null;
     };
     /** ValidationError */
     ValidationError: {
+      /** Context */
+      ctx?: Record<string, never>;
+      /** Input */
+      input?: unknown;
       /** Location */
       loc: (string | number)[];
       /** Message */
       msg: string;
       /** Error Type */
       type: string;
-      /** Input */
-      input?: unknown;
-      /** Context */
-      ctx?: Record<string, never>;
     };
     /** WebhookResponse */
     WebhookResponse: {
@@ -6164,91 +6164,69 @@ export type components = {
     WorkflowApprovalListResponse: {
       /** Items */
       items: components["schemas"]["WorkflowApprovalRead"][];
-      /** Total */
-      total: number;
-      /** Offset */
-      offset: number;
       /** Limit */
       limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
     };
     /**
      * WorkflowApprovalRead
      * @description Human-in-the-loop approval record for a workflow execution step.
      */
     WorkflowApprovalRead: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /**
-       * Organization Id
-       * Format: uuid
-       */
-      organization_id: string;
-      /**
-       * Run Id
-       * Format: uuid
-       */
-      run_id: string;
-      /**
-       * Step Run Id
-       * Format: uuid
-       */
-      step_run_id: string;
-      /** Step Id */
-      step_id: string;
-      /** Status */
-      status: string;
-      /** Prompt Message */
-      prompt_message: string;
       /** Context Summary */
       context_summary: {
         [key: string]: unknown;
       };
-      /** Decided By */
-      decided_by?: string | null;
-      /** Decision */
-      decision?: string | null;
-      /** Notes */
-      notes?: string | null;
-      /** Decided At */
-      decided_at?: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+      /** Decided At */
+      decided_at?: string | null;
+      /** Decided By */
+      decided_by?: string | null;
+      /** Decision */
+      decision?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Notes */
+      notes?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Prompt Message */
+      prompt_message: string;
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /** Status */
+      status: string;
+      /** Step Id */
+      step_id: string;
+      /**
+       * Step Run Id
+       * Format: uuid
+       */
+      step_run_id: string;
     };
     /**
      * WorkflowDefinitionCreate
      * @description Payload to create a new workflow definition.
      */
     WorkflowDefinitionCreate: {
-      /** Name */
-      name: string;
       /** Description */
       description?: string | null;
-      /**
-       * Trigger Type
-       * @description Trigger type: manual, schedule, or event
-       * @default manual
-       */
-      trigger_type?: string;
-      /**
-       * Trigger Config
-       * @description Configuration for the trigger (e.g. cron schedule or event name)
-       */
-      trigger_config?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Steps
-       * @description Ordered list of step configurations (condition, action, approval)
-       */
-      steps?: {
-          [key: string]: unknown;
-        }[];
       /**
        * Is Enabled
        * @default true
@@ -6258,6 +6236,28 @@ export type components = {
       metadata_json?: {
         [key: string]: unknown;
       };
+      /** Name */
+      name: string;
+      /**
+       * Steps
+       * @description Ordered list of step configurations (condition, action, approval)
+       */
+      steps?: {
+          [key: string]: unknown;
+        }[];
+      /**
+       * Trigger Config
+       * @description Configuration for the trigger (e.g. cron schedule or event name)
+       */
+      trigger_config?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Trigger Type
+       * @description Trigger type: manual, schedule, or event
+       * @default manual
+       */
+      trigger_type?: string;
     };
     /**
      * WorkflowDefinitionListResponse
@@ -6266,12 +6266,12 @@ export type components = {
     WorkflowDefinitionListResponse: {
       /** Items */
       items: components["schemas"]["WorkflowDefinitionRead"][];
-      /** Total */
-      total: number;
-      /** Offset */
-      offset: number;
       /** Limit */
       limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
     };
     /**
      * WorkflowDefinitionRead
@@ -6279,73 +6279,73 @@ export type components = {
      */
     WorkflowDefinitionRead: {
       /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description?: string | null;
+      /**
        * Id
        * Format: uuid
        */
       id: string;
+      /** Is Enabled */
+      is_enabled: boolean;
+      /** Metadata Json */
+      metadata_json: {
+        [key: string]: unknown;
+      };
+      /** Name */
+      name: string;
       /**
        * Organization Id
        * Format: uuid
        */
       organization_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-      /** Trigger Type */
-      trigger_type: string;
-      /** Trigger Config */
-      trigger_config: {
-        [key: string]: unknown;
-      };
       /** Steps */
       steps: {
           [key: string]: unknown;
         }[];
-      /** Is Enabled */
-      is_enabled: boolean;
-      /** Version */
-      version: number;
-      /** Metadata Json */
-      metadata_json: {
+      /** Trigger Config */
+      trigger_config: {
         [key: string]: unknown;
       };
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Trigger Type */
+      trigger_type: string;
       /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
+      /** Version */
+      version: number;
     };
     /**
      * WorkflowDefinitionUpdate
      * @description Payload to update an existing workflow definition.
      */
     WorkflowDefinitionUpdate: {
-      /** Name */
-      name?: string | null;
       /** Description */
       description?: string | null;
-      /** Trigger Type */
-      trigger_type?: string | null;
-      /** Trigger Config */
-      trigger_config?: {
-        [key: string]: unknown;
-      } | null;
-      /** Steps */
-      steps?: {
-          [key: string]: unknown;
-        }[] | null;
       /** Is Enabled */
       is_enabled?: boolean | null;
       /** Metadata Json */
       metadata_json?: {
         [key: string]: unknown;
       } | null;
+      /** Name */
+      name?: string | null;
+      /** Steps */
+      steps?: {
+          [key: string]: unknown;
+        }[] | null;
+      /** Trigger Config */
+      trigger_config?: {
+        [key: string]: unknown;
+      } | null;
+      /** Trigger Type */
+      trigger_type?: string | null;
     };
     /**
      * WorkflowEventTriggerRequest
@@ -6366,18 +6366,42 @@ export type components = {
     WorkflowRunListResponse: {
       /** Items */
       items: components["schemas"]["WorkflowRunRead"][];
-      /** Total */
-      total: number;
-      /** Offset */
-      offset: number;
       /** Limit */
       limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
     };
     /**
      * WorkflowRunRead
      * @description Workflow execution run state.
      */
     WorkflowRunRead: {
+      /** Approvals */
+      approvals?: components["schemas"]["WorkflowApprovalRead"][];
+      /** Context */
+      context: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Current Step Id */
+      current_step_id?: string | null;
+      /**
+       * Current Step Index
+       * @default 0
+       */
+      current_step_index?: number;
+      /** Error */
+      error?: {
+        [key: string]: unknown;
+      } | null;
+      /** Finished At */
+      finished_at?: string | null;
       /**
        * Id
        * Format: uuid
@@ -6388,52 +6412,28 @@ export type components = {
        * Format: uuid
        */
       organization_id: string;
-      /**
-       * Workflow Id
-       * Format: uuid
-       */
-      workflow_id: string;
+      /** Started At */
+      started_at?: string | null;
       /** Status */
       status: string;
-      /** Trigger Source */
-      trigger_source: string;
+      /** Step Runs */
+      step_runs?: components["schemas"]["WorkflowStepRunRead"][];
       /** Trigger Context */
       trigger_context: {
         [key: string]: unknown;
       };
-      /** Current Step Id */
-      current_step_id?: string | null;
-      /**
-       * Current Step Index
-       * @default 0
-       */
-      current_step_index?: number;
-      /** Context */
-      context: {
-        [key: string]: unknown;
-      };
-      /** Error */
-      error?: {
-        [key: string]: unknown;
-      } | null;
-      /** Started At */
-      started_at?: string | null;
-      /** Finished At */
-      finished_at?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
+      /** Trigger Source */
+      trigger_source: string;
       /**
        * Updated At
        * Format: date-time
        */
       updated_at: string;
-      /** Step Runs */
-      step_runs?: components["schemas"]["WorkflowStepRunRead"][];
-      /** Approvals */
-      approvals?: components["schemas"]["WorkflowApprovalRead"][];
+      /**
+       * Workflow Id
+       * Format: uuid
+       */
+      workflow_id: string;
     };
     /**
      * WorkflowRunTriggerRequest
@@ -6445,16 +6445,16 @@ export type components = {
         [key: string]: unknown;
       };
       /**
-       * Trigger Source
-       * @default manual
-       */
-      trigger_source?: string;
-      /**
        * Sync
        * @description If True, runs synchronously; if False, queues background job
        * @default false
        */
       sync?: boolean;
+      /**
+       * Trigger Source
+       * @default manual
+       */
+      trigger_source?: string;
     };
     /**
      * WorkflowStepRunRead
@@ -6462,56 +6462,56 @@ export type components = {
      */
     WorkflowStepRunRead: {
       /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Duration Ms */
+      duration_ms?: number | null;
+      /** Error */
+      error?: {
+        [key: string]: unknown;
+      } | null;
+      /** Finished At */
+      finished_at?: string | null;
+      /**
        * Id
        * Format: uuid
        */
       id: string;
+      /** Input Payload */
+      input_payload: {
+        [key: string]: unknown;
+      };
       /**
        * Organization Id
        * Format: uuid
        */
       organization_id: string;
+      /** Output Payload */
+      output_payload: {
+        [key: string]: unknown;
+      };
+      /**
+       * Retry Count
+       * @default 0
+       */
+      retry_count?: number;
       /**
        * Run Id
        * Format: uuid
        */
       run_id: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
       /** Step Id */
       step_id: string;
       /** Step Name */
       step_name: string;
       /** Step Type */
       step_type: string;
-      /** Status */
-      status: string;
-      /** Input Payload */
-      input_payload: {
-        [key: string]: unknown;
-      };
-      /** Output Payload */
-      output_payload: {
-        [key: string]: unknown;
-      };
-      /** Error */
-      error?: {
-        [key: string]: unknown;
-      } | null;
-      /**
-       * Retry Count
-       * @default 0
-       */
-      retry_count?: number;
-      /** Duration Ms */
-      duration_ms?: number | null;
-      /** Started At */
-      started_at?: string | null;
-      /** Finished At */
-      finished_at?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
     };
   };
   responses: never;
@@ -6527,238 +6527,14 @@ export type external = Record<string, never>;
 
 export type operations = {
 
-  /**
-   * Healthz
-   * @description Liveness check - process is running.
-   */
-  healthz_healthz_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
-  /**
-   * Readyz
-   * @description Readiness check - database and dependencies available.
-   */
-  readyz_readyz_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
-  /** Register */
-  register_api_v1_auth_register_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RegistrationRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Login */
-  login_api_v1_auth_login_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LoginRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Logout */
-  logout_api_v1_auth_logout_post: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
-  /** Get Me */
-  get_me_api_v1_auth_me_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
-  /** Create Organization */
-  create_organization_api_v1_organizations_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OrganizationCreateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get My Organizations */
-  get_my_organizations_api_v1_organizations_me_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
-  /**
-   * List Jobs
-   * @description List jobs with pagination and filtering.
-   */
-  list_jobs_api_v1_jobs_get: {
+  /** List admin audit logs */
+  list_admin_audit_logs_api_v1_admin_audit_logs_get: {
     parameters: {
       query?: {
-        /** @description Pagination cursor */
-        cursor?: string | null;
-        /** @description Maximum items to return */
-        limit?: number;
-        /** @description Filter by job status */
-        status?: components["schemas"]["JobStatus"] | null;
-        /** @description Filter by job type */
-        type?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["JobListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Job
-   * @description Create a new job.
-   */
-  create_job_api_v1_jobs_post: {
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["JobCreate"] | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      202: {
-        content: {
-          "application/json": components["schemas"]["JobCreateResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Job
-   * @description Get a job by ID.
-   */
-  get_job_api_v1_jobs__job_id__get: {
-    parameters: {
-      path: {
-        job_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["JobResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Projects */
-  list_projects_api_v1_projects_get: {
-    parameters: {
-      query?: {
-        /** @description Pagination cursor */
-        cursor?: string | null;
-        /** @description Maximum items to return */
+        organization_id?: string | null;
+        action?: string | null;
+        target_type?: string | null;
+        offset?: number;
         limit?: number;
       };
     };
@@ -6766,7 +6542,7 @@ export type operations = {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ProjectListResponse"];
+          "application/json": components["schemas"]["AdminAuditLogListResponse"];
         };
       };
       /** @description Validation Error */
@@ -6777,155 +6553,12 @@ export type operations = {
       };
     };
   };
-  /** Create Project */
-  create_project_api_v1_projects_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProjectCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Project */
-  get_project_api_v1_projects__project_id__get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Conversations */
-  list_conversations_api_v1_conversations_get: {
+  /** List feature flags */
+  list_feature_flags_api_v1_admin_feature_flags_get: {
     parameters: {
       query?: {
-        /** @description Pagination cursor */
-        cursor?: string | null;
-        /** @description Maximum items to return */
-        limit?: number;
-        /** @description Filter by project */
-        project_id?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ConversationListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Conversation */
-  create_conversation_api_v1_conversations_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ConversationCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ConversationResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Conversation */
-  get_conversation_api_v1_conversations__conversation_id__get: {
-    parameters: {
-      path: {
-        conversation_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ConversationResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Chat Stream
-   * @description SSE streaming chat endpoint.
-   */
-  chat_stream_api_v1_conversations_chat_stream_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MessageCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Messages */
-  list_messages_api_v1_messages_get: {
-    parameters: {
-      query?: {
-        /** @description Filter by conversation */
-        conversation_id?: string | null;
-        /** @description Pagination cursor */
-        cursor?: string | null;
-        /** @description Maximum items to return */
+        organization_id?: string | null;
+        offset?: number;
         limit?: number;
       };
     };
@@ -6933,7 +6566,7 @@ export type operations = {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["MessageListResponse"];
+          "application/json": components["schemas"]["FeatureFlagListResponse"];
         };
       };
       /** @description Validation Error */
@@ -6944,18 +6577,18 @@ export type operations = {
       };
     };
   };
-  /** Create Message */
-  create_message_api_v1_messages_post: {
+  /** Create feature flag */
+  create_feature_flag_api_v1_admin_feature_flags_post: {
     requestBody: {
       content: {
-        "application/json": components["schemas"]["MessageCreate"];
+        "application/json": components["schemas"]["FeatureFlagCreate"];
       };
     };
     responses: {
       /** @description Successful Response */
       201: {
         content: {
-          "application/json": components["schemas"]["MessageResponse"];
+          "application/json": components["schemas"]["FeatureFlagRead"];
         };
       };
       /** @description Validation Error */
@@ -6966,18 +6599,18 @@ export type operations = {
       };
     };
   };
-  /** Get Message */
-  get_message_api_v1_messages__message_id__get: {
+  /** Get feature flag by ID */
+  get_feature_flag_api_v1_admin_feature_flags__flag_id__get: {
     parameters: {
       path: {
-        message_id: string;
+        flag_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["MessageResponse"];
+          "application/json": components["schemas"]["FeatureFlagRead"];
         };
       };
       /** @description Validation Error */
@@ -6988,36 +6621,17 @@ export type operations = {
       };
     };
   };
-  /**
-   * Gateway Chat
-   * @description Send a chat completion request through the gateway.
-   */
-  gateway_chat_api_v1_gateway_chat_post: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GatewayResponse"];
-        };
-      };
-    };
-  };
-  /**
-   * Gateway Chat Stream
-   * @description Stream chat completion from a specific provider.
-   */
-  gateway_chat_stream_api_v1_gateway_chat__provider__stream_post: {
+  /** Delete feature flag */
+  delete_feature_flag_api_v1_admin_feature_flags__flag_id__delete: {
     parameters: {
       path: {
-        provider: string;
+        flag_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
+      204: {
+        content: never;
       };
       /** @description Validation Error */
       422: {
@@ -7027,80 +6641,23 @@ export type operations = {
       };
     };
   };
-  /** List Providers */
-  list_providers_api_v1_providers_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProviderResponse"][];
-        };
-      };
-    };
-  };
-  /** Create Provider */
-  create_provider_api_v1_providers_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProviderRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ProviderResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Provider */
-  get_provider_api_v1_providers__provider_id__get: {
+  /** Update feature flag */
+  update_feature_flag_api_v1_admin_feature_flags__flag_id__patch: {
     parameters: {
       path: {
-        provider_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProviderResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Provider */
-  update_provider_api_v1_providers__provider_id__patch: {
-    parameters: {
-      path: {
-        provider_id: string;
+        flag_id: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": {
-          [key: string]: unknown;
-        };
+        "application/json": components["schemas"]["FeatureFlagUpdate"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ProviderResponse"];
+          "application/json": components["schemas"]["FeatureFlagRead"];
         };
       };
       /** @description Validation Error */
@@ -7111,254 +6668,22 @@ export type operations = {
       };
     };
   };
-  /** List Models */
-  list_models_api_v1_models_get: {
+  /** Get platform system health overview */
+  get_system_health_overview_api_v1_admin_health_overview_get: {
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ModelResponse"][];
+          "application/json": components["schemas"]["SystemHealthOverview"];
         };
       };
     };
   };
-  /** Create Model */
-  create_model_api_v1_models_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ModelRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ModelResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Model */
-  get_model_api_v1_models__model_id__get: {
-    parameters: {
-      path: {
-        model_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ModelResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Model */
-  update_model_api_v1_models__model_id__patch: {
-    parameters: {
-      path: {
-        model_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": {
-          [key: string]: unknown;
-        };
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ModelResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Resolve Model */
-  resolve_model_api_v1_models_canonical__canonical_id__get: {
-    parameters: {
-      path: {
-        canonical_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ModelResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Tools */
-  list_tools_api_v1_tools_get: {
+  /** List organizations (admin) */
+  list_admin_organizations_api_v1_admin_organizations_get: {
     parameters: {
       query?: {
-        limit?: number;
-        cursor?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ToolResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Tool */
-  create_tool_api_v1_tools_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ToolCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Tool */
-  get_tool_api_v1_tools__tool_id__get: {
-    parameters: {
-      path: {
-        tool_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Tool */
-  update_tool_api_v1_tools__tool_id__patch: {
-    parameters: {
-      path: {
-        tool_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ToolUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Execute Tool */
-  execute_tool_api_v1_tools_execute_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ExecuteToolRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ExecuteToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Execute Tool By Name */
-  execute_tool_by_name_api_v1_tools_execute_by_name_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ExecuteByNameRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ExecuteToolResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Sessions */
-  list_sessions_api_v1_sandbox_sessions_get: {
-    parameters: {
-      query?: {
+        offset?: number;
         limit?: number;
       };
     };
@@ -7366,7 +6691,7 @@ export type operations = {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["SandboxSessionResponse"][];
+          "application/json": components["schemas"]["AdminOrganizationListResponse"];
         };
       };
       /** @description Validation Error */
@@ -7377,18 +6702,116 @@ export type operations = {
       };
     };
   };
-  /** Create Session */
-  create_session_api_v1_sandbox_sessions_post: {
+  /** Update organization (admin) */
+  update_admin_organization_api_v1_admin_organizations__org_id__patch: {
+    parameters: {
+      path: {
+        org_id: string;
+      };
+    };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["SandboxSessionCreate"];
+        "application/json": components["schemas"]["AdminOrganizationUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AdminOrganizationSummary"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List system settings */
+  list_system_settings_api_v1_admin_settings_get: {
+    parameters: {
+      query?: {
+        organization_id?: string | null;
+        offset?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SystemSettingListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Set system configuration */
+  set_system_setting_api_v1_admin_settings_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SystemSettingCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SystemSettingRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get system setting by key */
+  get_system_setting_api_v1_admin_settings__key__get: {
+    parameters: {
+      query?: {
+        organization_id?: string | null;
+      };
+      path: {
+        key: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SystemSettingRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Record platform usage event */
+  record_platform_usage_api_v1_admin_usage_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlatformUsageRecordCreate"];
       };
     };
     responses: {
       /** @description Successful Response */
       201: {
         content: {
-          "application/json": components["schemas"]["SandboxSessionResponse"];
+          "application/json": components["schemas"]["PlatformUsageRecordRead"];
         };
       };
       /** @description Validation Error */
@@ -7399,18 +6822,20 @@ export type operations = {
       };
     };
   };
-  /** Get Session */
-  get_session_api_v1_sandbox_sessions__session_id__get: {
+  /** Get platform usage summary */
+  get_platform_usage_summary_api_v1_admin_usage_summary_get: {
     parameters: {
-      path: {
-        session_id: string;
+      query?: {
+        organization_id?: string | null;
+        start_time?: string | null;
+        end_time?: string | null;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["SandboxSessionResponse"];
+          "application/json": components["schemas"]["PlatformUsageSummaryResponse"];
         };
       };
       /** @description Validation Error */
@@ -7421,20 +6846,20 @@ export type operations = {
       };
     };
   };
-  /** Destroy Session */
-  destroy_session_api_v1_sandbox_sessions__session_id__delete: {
+  /** List users (admin) */
+  list_admin_users_api_v1_admin_users_get: {
     parameters: {
-      path: {
-        session_id: string;
+      query?: {
+        organization_id?: string | null;
+        offset?: number;
+        limit?: number;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["AdminUserListResponse"];
         };
       };
       /** @description Validation Error */
@@ -7445,47 +6870,26 @@ export type operations = {
       };
     };
   };
-  /** Execute Session */
-  execute_session_api_v1_sandbox_sessions__session_id__execute_post: {
+  /** Update user (admin) */
+  update_admin_user_api_v1_admin_users__user_id__patch: {
     parameters: {
+      query?: {
+        organization_id?: string | null;
+      };
       path: {
-        session_id: string;
+        user_id: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["SandboxExecuteRequest"];
+        "application/json": components["schemas"]["AdminUserUpdateRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["SandboxExecuteResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Cancel Session */
-  cancel_session_api_v1_sandbox_sessions__session_id__cancel_post: {
-    parameters: {
-      path: {
-        session_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["AdminUserSummary"];
         };
       };
       /** @description Validation Error */
@@ -7585,6 +6989,30 @@ export type operations = {
       };
     };
   };
+  /** Cancel Run */
+  cancel_run_api_v1_agents_runs__run_id__cancel_post: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Resume Run */
   resume_run_api_v1_agents_runs__run_id__resume_post: {
     parameters: {
@@ -7602,30 +7030,6 @@ export type operations = {
       200: {
         content: {
           "application/json": components["schemas"]["AgentRunResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Cancel Run */
-  cancel_run_api_v1_agents_runs__run_id__cancel_post: {
-    parameters: {
-      path: {
-        run_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
         };
       };
       /** @description Validation Error */
@@ -7734,877 +7138,70 @@ export type operations = {
       };
     };
   };
-  /** List Integrations */
-  list_integrations_api_v1_integrations_get: {
+  /** Login */
+  login_api_v1_auth_login_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoginRequest"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["IntegrationDefinitionResponse"][];
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
   };
-  /** Start Oauth */
-  start_oauth_api_v1_integrations__integration_key__oauth_start_post: {
-    parameters: {
-      path: {
-        integration_key: string;
+  /** Logout */
+  logout_api_v1_auth_logout_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
       };
     };
+  };
+  /** Get Me */
+  get_me_api_v1_auth_me_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  /** Register */
+  register_api_v1_auth_register_post: {
     requestBody: {
       content: {
-        "application/json": components["schemas"]["ConnectionCreate"];
+        "application/json": components["schemas"]["RegistrationRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       201: {
         content: {
-          "application/json": components["schemas"]["OAuthStartResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Oauth Callback */
-  oauth_callback_api_v1_integrations_oauth_callback_get: {
-    parameters: {
-      query: {
-        code: string;
-        state: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ConnectionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Connections */
-  list_connections_api_v1_integrations_connections_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ConnectionResponse"][];
-        };
-      };
-    };
-  };
-  /** Get Connection */
-  get_connection_api_v1_integrations_connections__connection_id__get: {
-    parameters: {
-      path: {
-        connection_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ConnectionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Revoke Connection */
-  revoke_connection_api_v1_integrations_connections__connection_id__delete: {
-    parameters: {
-      path: {
-        connection_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ConnectionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Approval */
-  create_approval_api_v1_integrations_approvals_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ApprovalCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ApprovalResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Decide Approval */
-  decide_approval_api_v1_integrations_approvals__approval_id__post: {
-    parameters: {
-      path: {
-        approval_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ApprovalDecision"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ApprovalResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Enqueue Action */
-  enqueue_action_api_v1_integrations_connections__connection_id__actions__action_key__post: {
-    parameters: {
-      path: {
-        connection_id: string;
-        action_key: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ActionExecuteRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      202: {
-        content: {
-          "application/json": components["schemas"]["JobResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Audit */
-  list_audit_api_v1_integrations_audit_get: {
-    parameters: {
-      query?: {
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AuditRecordResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Receive Webhook */
-  receive_webhook_api_v1_webhooks__integration_key__post: {
-    parameters: {
-      query?: {
-        connection_id?: string | null;
-      };
-      header?: {
-        "X-Omnexa-Connection-Id"?: string | null;
-      };
-      path: {
-        integration_key: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      202: {
-        content: {
-          "application/json": components["schemas"]["WebhookResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Crawls
-   * @description List historical website crawls for the current organization.
-   */
-  list_crawls_api_v1_seo_crawls_get: {
-    parameters: {
-      query?: {
-        limit?: number;
-        offset?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PaginatedResponse_SEOCrawlResponse_"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Crawl
-   * @description Trigger a new SEO website crawl and technical analysis.
-   */
-  create_crawl_api_v1_seo_crawls_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CrawlCreateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["SEOCrawlResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Crawl
-   * @description Retrieve summary and status for a specific crawl.
-   */
-  get_crawl_api_v1_seo_crawls__crawl_id__get: {
-    parameters: {
-      path: {
-        crawl_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOCrawlResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Crawl
-   * @description Delete a crawl and all associated pages, links, and issues.
-   */
-  delete_crawl_api_v1_seo_crawls__crawl_id__delete: {
-    parameters: {
-      path: {
-        crawl_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Cancel Crawl
-   * @description Cancel an ongoing crawl execution.
-   */
-  cancel_crawl_api_v1_seo_crawls__crawl_id__cancel_post: {
-    parameters: {
-      path: {
-        crawl_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOCrawlResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Crawl Pages
-   * @description List structured PageRecords discovered in a crawl.
-   */
-  list_crawl_pages_api_v1_seo_crawls__crawl_id__pages_get: {
-    parameters: {
-      query?: {
-        is_indexable?: boolean | null;
-        status_code?: number | null;
-        search?: string | null;
-        limit?: number;
-        offset?: number;
-      };
-      path: {
-        crawl_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PaginatedResponse_SEOPageResponse_"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Crawl Page
-   * @description Retrieve detailed PageRecord analysis for a single URL.
-   */
-  get_crawl_page_api_v1_seo_crawls__crawl_id__pages__page_id__get: {
-    parameters: {
-      path: {
-        crawl_id: string;
-        page_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOPageResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Crawl Links
-   * @description List internal and external links discovered during the crawl.
-   */
-  list_crawl_links_api_v1_seo_crawls__crawl_id__links_get: {
-    parameters: {
-      query?: {
-        is_internal?: boolean | null;
-        limit?: number;
-        offset?: number;
-      };
-      path: {
-        crawl_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PaginatedResponse_SEOLinkResponse_"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Crawl Issues
-   * @description List technical SEO issues identified by declarative rules.
-   */
-  list_crawl_issues_api_v1_seo_crawls__crawl_id__issues_get: {
-    parameters: {
-      query?: {
-        severity?: string | null;
-        category?: string | null;
-        url?: string | null;
-        limit?: number;
-        offset?: number;
-      };
-      path: {
-        crawl_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PaginatedResponse_SEOIssueResponse_"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Crawl Graph
-   * @description Retrieve internal link graph topology, orphan pages, and depth distribution.
-   */
-  get_crawl_graph_api_v1_seo_crawls__crawl_id__graph_get: {
-    parameters: {
-      path: {
-        crawl_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LinkGraphResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Compare Crawls
-   * @description Compare two crawl executions to track SEO regressions, fixes, and score changes.
-   */
-  compare_crawls_api_v1_seo_compare_get: {
-    parameters: {
-      query: {
-        /** @description Baseline crawl ID */
-        crawl_a_id: string;
-        /** @description Newer crawl ID */
-        crawl_b_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["CrawlComparisonResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Sites
-   * @description List registered SEO site connections for this organization.
-   */
-  list_sites_api_v1_seo_sites_get: {
-    parameters: {
-      query?: {
-        limit?: number;
-        offset?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PaginatedResponse_SEOSiteResponse_"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Site
-   * @description Register and link a site domain to Search Console / GA4.
-   */
-  create_site_api_v1_seo_sites_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SEOSiteCreateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["SEOSiteResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Site
-   * @description Get details for a registered SEO site connection.
-   */
-  get_site_api_v1_seo_sites__site_id__get: {
-    parameters: {
-      path: {
-        site_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOSiteResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Site
-   * @description Delete an SEO site connection.
-   */
-  delete_site_api_v1_seo_sites__site_id__delete: {
-    parameters: {
-      path: {
-        site_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Site
-   * @description Update configurations or linked connections for an SEO site.
-   */
-  update_site_api_v1_seo_sites__site_id__patch: {
-    parameters: {
-      path: {
-        site_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SEOSiteUpdateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOSiteResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Sync Site
-   * @description Trigger background synchronization of Google Search Console and/or Analytics metrics.
-   */
-  sync_site_api_v1_seo_sites__site_id__sync_post: {
-    parameters: {
-      path: {
-        site_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SEOSiteSyncRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOSiteSyncResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Site Performance
-   * @description Get aggregated performance metrics and daily timeseries for a site.
-   */
-  get_site_performance_api_v1_seo_sites__site_id__performance_get: {
-    parameters: {
-      query?: {
-        /** @description Start date YYYY-MM-DD */
-        start_date?: string | null;
-        /** @description End date YYYY-MM-DD */
-        end_date?: string | null;
-      };
-      path: {
-        site_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOSitePerformanceResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Site Queries
-   * @description Get top performing search queries ranked by clicks and impressions.
-   */
-  get_site_queries_api_v1_seo_sites__site_id__queries_get: {
-    parameters: {
-      query?: {
-        start_date?: string | null;
-        end_date?: string | null;
-        limit?: number;
-      };
-      path: {
-        site_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOQueryPerformance"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Site Landing Pages
-   * @description Get top landing pages combining organic search and analytics performance.
-   */
-  get_site_landing_pages_api_v1_seo_sites__site_id__landing_pages_get: {
-    parameters: {
-      query?: {
-        start_date?: string | null;
-        end_date?: string | null;
-        limit?: number;
-      };
-      path: {
-        site_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOLandingPagePerformance"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Page Intelligence
-   * @description Get joined intelligence cross-referencing crawler issues with live performance signals.
-   */
-  get_page_intelligence_api_v1_seo_sites__site_id__page_intelligence_get: {
-    parameters: {
-      query?: {
-        /** @description Optional specific crawl to join with */
-        crawl_id?: string | null;
-      };
-      path: {
-        site_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOPageIntelligenceResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Inspect Url
-   * @description Inspect index status and Google canonical for a URL live via Search Console.
-   */
-  inspect_url_api_v1_seo_sites__site_id__inspect_url_post: {
-    parameters: {
-      query: {
-        /** @description Full page URL to inspect in Search Console */
-        url: string;
-      };
-      path: {
-        site_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SEOUrlInspectionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Observations
-   * @description Query raw normalized metric observations across all entities, sources, and dates.
-   */
-  list_observations_api_v1_seo_observations_get: {
-    parameters: {
-      query?: {
-        site_id?: string | null;
-        entity_type?: string | null;
-        entity_id?: string | null;
-        metric?: string | null;
-        source?: string | null;
-        start_date?: string | null;
-        end_date?: string | null;
-        limit?: number;
-        offset?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PaginatedResponse_SEOMetricObservationResponse_"];
+          "application/json": {
+            [key: string]: unknown;
+          };
         };
       };
       /** @description Validation Error */
@@ -8668,6 +7265,31 @@ export type operations = {
     };
   };
   /**
+   * Get Competitor Benchmark
+   * @description Retrieve comparative benchmarking matrix across organization and competitors.
+   */
+  get_competitor_benchmark_api_v1_competitors_benchmark_get: {
+    parameters: {
+      query?: {
+        site_id?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CompetitorBenchmarkResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * Get Keyword Gaps
    * @description Analyze keyword gaps between the organization and tracked competitors.
    */
@@ -8684,31 +7306,6 @@ export type operations = {
       200: {
         content: {
           "application/json": components["schemas"]["KeywordGapAnalysisResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Competitor Benchmark
-   * @description Retrieve comparative benchmarking matrix across organization and competitors.
-   */
-  get_competitor_benchmark_api_v1_competitors_benchmark_get: {
-    parameters: {
-      query?: {
-        site_id?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["CompetitorBenchmarkResponse"];
         };
       };
       /** @description Validation Error */
@@ -8798,6 +7395,34 @@ export type operations = {
     };
   };
   /**
+   * Get Content Gaps
+   * @description Identify content and topical gaps between organization and competitor.
+   */
+  get_content_gaps_api_v1_competitors__competitor_id__content_gaps_get: {
+    parameters: {
+      query?: {
+        site_id?: string | null;
+      };
+      path: {
+        competitor_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContentGapAnalysisResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * List Competitor Rankings
    * @description List keyword rankings for a specific competitor.
    */
@@ -8847,973 +7472,6 @@ export type operations = {
       201: {
         content: {
           "application/json": components["schemas"]["CompetitorKeywordRankingResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Content Gaps
-   * @description Identify content and topical gaps between organization and competitor.
-   */
-  get_content_gaps_api_v1_competitors__competitor_id__content_gaps_get: {
-    parameters: {
-      query?: {
-        site_id?: string | null;
-      };
-      path: {
-        competitor_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ContentGapAnalysisResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Markets
-   * @description List defined target markets for the organization.
-   */
-  list_markets_api_v1_markets_get: {
-    parameters: {
-      query?: {
-        page?: number;
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MarketListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Market
-   * @description Create a new target market definition.
-   */
-  create_market_api_v1_markets_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MarketCreateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["MarketResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List All Market Signals
-   * @description List market signals across all markets.
-   */
-  list_all_market_signals_api_v1_markets_signals_get: {
-    parameters: {
-      query?: {
-        signal_type?: string | null;
-        severity?: string | null;
-        limit?: number;
-        offset?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MarketSignalListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Detect Market Signals
-   * @description Trigger automated market signal and movement detection.
-   */
-  detect_market_signals_api_v1_markets_detect_signals_post: {
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["DetectSignalsRequest"] | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MarketSignalResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Market
-   * @description Get single market definition.
-   */
-  get_market_api_v1_markets__market_id__get: {
-    parameters: {
-      path: {
-        market_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MarketResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Market
-   * @description Delete a market definition.
-   */
-  delete_market_api_v1_markets__market_id__delete: {
-    parameters: {
-      path: {
-        market_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Market
-   * @description Update a market definition.
-   */
-  update_market_api_v1_markets__market_id__patch: {
-    parameters: {
-      path: {
-        market_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MarketUpdateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MarketResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Market Share Of Voice
-   * @description Calculate and retrieve Share of Voice across tracked competitors in this market.
-   */
-  get_market_share_of_voice_api_v1_markets__market_id__share_of_voice_get: {
-    parameters: {
-      path: {
-        market_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MarketShareOfVoiceResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Market Signals For Market
-   * @description List signals detected for a specific market.
-   */
-  list_market_signals_for_market_api_v1_markets__market_id__signals_get: {
-    parameters: {
-      query?: {
-        signal_type?: string | null;
-        severity?: string | null;
-        limit?: number;
-        offset?: number;
-      };
-      path: {
-        market_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MarketSignalListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Signals
-   * @description List raw ingested trend signals.
-   */
-  list_signals_api_v1_trends_signals_get: {
-    parameters: {
-      query?: {
-        cluster_id?: string | null;
-        topic_key?: string | null;
-        source?: string | null;
-        region?: string | null;
-        language?: string | null;
-        time_bucket?: string | null;
-        page?: number;
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TrendSignalListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Ingest Signal
-   * @description Ingest a normalized trend signal.
-   */
-  ingest_signal_api_v1_trends_signals_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TrendSignalCreateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["TrendSignalResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Batch Ingest Signals
-   * @description Ingest multiple trend signals in batch.
-   */
-  batch_ingest_signals_api_v1_trends_signals_batch_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TrendSignalBatchIngestRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["TrendSignalResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Radar
-   * @description The Global Trending Topics Radar with multi-dimension filtering.
-   */
-  get_radar_api_v1_trends_radar_get: {
-    parameters: {
-      query?: {
-        view_type?: string;
-        region?: string | null;
-        language?: string | null;
-        industry?: string | null;
-        audience?: string | null;
-        time_bucket?: string | null;
-        min_composite_score?: number;
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["RadarViewResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Clusters
-   * @description List topic clusters for the organization.
-   */
-  list_clusters_api_v1_trends_clusters_get: {
-    parameters: {
-      query?: {
-        status?: string | null;
-        category?: string | null;
-        page?: number;
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TrendClusterListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Cluster
-   * @description Manually register a topic cluster.
-   */
-  create_cluster_api_v1_trends_clusters_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TrendClusterCreateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["TrendClusterResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Cluster
-   * @description Get topic cluster details.
-   */
-  get_cluster_api_v1_trends_clusters__cluster_id__get: {
-    parameters: {
-      path: {
-        cluster_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TrendClusterResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Cluster
-   * @description Delete a topic cluster.
-   */
-  delete_cluster_api_v1_trends_clusters__cluster_id__delete: {
-    parameters: {
-      path: {
-        cluster_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Cluster
-   * @description Update topic cluster aliases, category, or status.
-   */
-  update_cluster_api_v1_trends_clusters__cluster_id__patch: {
-    parameters: {
-      path: {
-        cluster_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TrendClusterUpdateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TrendClusterResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Cluster Drilldown
-   * @description Explainability drill-down for a trend topic cluster.
-   */
-  get_cluster_drilldown_api_v1_trends_clusters__cluster_id__drilldown_get: {
-    parameters: {
-      path: {
-        cluster_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TrendDrillDownResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Cluster And Score
-   * @description Execute clustering of unassigned signals and calculate multidimensional scores.
-   */
-  cluster_and_score_api_v1_trends_cluster_and_score_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TrendClusterAndScoreRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TrendClusterAndScoreResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Watchlist
-   * @description List tracked topics in the organization's watchlist.
-   */
-  list_watchlist_api_v1_trends_watchlist_get: {
-    parameters: {
-      query?: {
-        is_active?: boolean | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TrendWatchlistListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Add To Watchlist
-   * @description Add a topic to the organization's watchlist.
-   */
-  add_to_watchlist_api_v1_trends_watchlist_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TrendWatchlistCreateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["TrendWatchlistResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Watchlist Item
-   * @description Remove an item from the watchlist.
-   */
-  delete_watchlist_item_api_v1_trends_watchlist__item_id__delete: {
-    parameters: {
-      path: {
-        item_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Watchlist Item
-   * @description Update a watchlist item.
-   */
-  update_watchlist_item_api_v1_trends_watchlist__item_id__patch: {
-    parameters: {
-      path: {
-        item_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TrendWatchlistUpdateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TrendWatchlistResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Daily Brief
-   * @description Get or compile the deterministic Daily Brief.
-   */
-  get_daily_brief_api_v1_opportunities_daily_brief_get: {
-    parameters: {
-      query?: {
-        /** @description YYYY-MM-DD date */
-        brief_date?: string | null;
-        /** @description Max items in brief */
-        limit?: number;
-        /** @description Force re-ranking */
-        force_refresh?: boolean;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["DailyBriefResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Daily Briefs
-   * @description List historical daily briefs.
-   */
-  list_daily_briefs_api_v1_opportunities_briefs_history_get: {
-    parameters: {
-      query?: {
-        page?: number;
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Generate Opportunities
-   * @description Harvest findings across domains, score deterministically, and persist candidates.
-   */
-  generate_opportunities_api_v1_opportunities_generate_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OpportunityGenerateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["OpportunityGenerateResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Decay Opportunities
-   * @description Evaluate staleness, apply decay factor, and retire expired candidates.
-   */
-  decay_opportunities_api_v1_opportunities_decay_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OpportunityDecayRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["OpportunityDecayResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Opportunities
-   * @description List opportunities for an organization.
-   */
-  list_opportunities_api_v1_opportunities_get: {
-    parameters: {
-      query?: {
-        /** @description Filter by status */
-        status?: string | null;
-        /** @description Filter by kind */
-        kind?: string | null;
-        /** @description Min composite score */
-        min_score?: number | null;
-        page?: number;
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["OpportunityListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Opportunity
-   * @description Propose or manually create a candidate opportunity.
-   */
-  create_opportunity_api_v1_opportunities_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OpportunityCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["OpportunityResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Opportunity
-   * @description Get opportunity details with linked evidences, decisions, and outcomes.
-   */
-  get_opportunity_api_v1_opportunities__opportunity_id__get: {
-    parameters: {
-      path: {
-        opportunity_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["OpportunityResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Opportunity
-   * @description Delete an opportunity.
-   */
-  delete_opportunity_api_v1_opportunities__opportunity_id__delete: {
-    parameters: {
-      path: {
-        opportunity_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Opportunity
-   * @description Update opportunity attributes.
-   */
-  update_opportunity_api_v1_opportunities__opportunity_id__patch: {
-    parameters: {
-      path: {
-        opportunity_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OpportunityUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["OpportunityResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Record Decision
-   * @description Record an approve, dismiss, or defer decision.
-   */
-  record_decision_api_v1_opportunities__opportunity_id__decisions_post: {
-    parameters: {
-      path: {
-        opportunity_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OpportunityDecisionCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["OpportunityDecisionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Record Outcome
-   * @description Record post-execution measured results and impact delta.
-   */
-  record_outcome_api_v1_opportunities__opportunity_id__outcomes_post: {
-    parameters: {
-      path: {
-        opportunity_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OpportunityOutcomeCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["OpportunityOutcomeResponse"];
         };
       };
       /** @description Validation Error */
@@ -10277,6 +7935,1591 @@ export type operations = {
       };
     };
   };
+  /** List Conversations */
+  list_conversations_api_v1_conversations_get: {
+    parameters: {
+      query?: {
+        /** @description Pagination cursor */
+        cursor?: string | null;
+        /** @description Maximum items to return */
+        limit?: number;
+        /** @description Filter by project */
+        project_id?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConversationListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Conversation */
+  create_conversation_api_v1_conversations_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConversationCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ConversationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Chat Stream
+   * @description SSE streaming chat endpoint.
+   */
+  chat_stream_api_v1_conversations_chat_stream_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MessageCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Conversation */
+  get_conversation_api_v1_conversations__conversation_id__get: {
+    parameters: {
+      path: {
+        conversation_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConversationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Gateway Chat
+   * @description Send a chat completion request through the gateway.
+   */
+  gateway_chat_api_v1_gateway_chat_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GatewayResponse"];
+        };
+      };
+    };
+  };
+  /**
+   * Gateway Chat Stream
+   * @description Stream chat completion from a specific provider.
+   */
+  gateway_chat_stream_api_v1_gateway_chat__provider__stream_post: {
+    parameters: {
+      path: {
+        provider: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Healthz
+   * @description Liveness check - process is running.
+   */
+  healthz_api_v1_healthz_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  /** List Integrations */
+  list_integrations_api_v1_integrations_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["IntegrationDefinitionResponse"][];
+        };
+      };
+    };
+  };
+  /** Create Approval */
+  create_approval_api_v1_integrations_approvals_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApprovalCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ApprovalResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Decide Approval */
+  decide_approval_api_v1_integrations_approvals__approval_id__post: {
+    parameters: {
+      path: {
+        approval_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApprovalDecision"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ApprovalResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Audit */
+  list_audit_api_v1_integrations_audit_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AuditRecordResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Connections */
+  list_connections_api_v1_integrations_connections_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConnectionResponse"][];
+        };
+      };
+    };
+  };
+  /** Get Connection */
+  get_connection_api_v1_integrations_connections__connection_id__get: {
+    parameters: {
+      path: {
+        connection_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConnectionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Revoke Connection */
+  revoke_connection_api_v1_integrations_connections__connection_id__delete: {
+    parameters: {
+      path: {
+        connection_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConnectionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Enqueue Action */
+  enqueue_action_api_v1_integrations_connections__connection_id__actions__action_key__post: {
+    parameters: {
+      path: {
+        connection_id: string;
+        action_key: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ActionExecuteRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        content: {
+          "application/json": components["schemas"]["JobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Oauth Callback */
+  oauth_callback_api_v1_integrations_oauth_callback_get: {
+    parameters: {
+      query: {
+        code: string;
+        state: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConnectionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Start Oauth */
+  start_oauth_api_v1_integrations__integration_key__oauth_start_post: {
+    parameters: {
+      path: {
+        integration_key: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConnectionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["OAuthStartResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Strategic Recommendations
+   * @description List synthesized strategic recommendations across all domains.
+   */
+  list_strategic_recommendations_api_v1_intelligence_converged_recommendations_get: {
+    parameters: {
+      query: {
+        /** @description Active organization context */
+        organization_id: string;
+        /** @description Filter by status */
+        status?: string | null;
+        /** @description Filter by pillar */
+        strategic_pillar?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConvergedRecommendationListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Strategic Recommendation Detail
+   * @description Get details for a strategic recommendation.
+   */
+  get_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__get: {
+    parameters: {
+      query: {
+        /** @description Active organization context */
+        organization_id: string;
+      };
+      path: {
+        recommendation_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConvergedRecommendationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Approve or Reject Strategic Recommendation
+   * @description Approve or reject a recommendation and optionally trigger downstream workflow/brief.
+   */
+  decide_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__decide_post: {
+    parameters: {
+      query: {
+        /** @description Active organization context */
+        organization_id: string;
+      };
+      path: {
+        recommendation_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConvergedRecommendationDecisionRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConvergedRecommendationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Converged Intelligence Runs
+   * @description List historical converged intelligence runs.
+   */
+  list_converged_runs_api_v1_intelligence_converged_runs_get: {
+    parameters: {
+      query: {
+        /** @description Active organization context */
+        organization_id: string;
+        limit?: number;
+        offset?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConvergedRunsListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Trigger Converged Intelligence Analysis Run
+   * @description Execute the multi-domain autonomous intelligence synthesis loop.
+   */
+  trigger_converged_run_api_v1_intelligence_converged_runs_post: {
+    parameters: {
+      query: {
+        /** @description Active organization context */
+        organization_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConvergedIntelligenceRunRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConvergedIntelligenceRunResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Converged Run Detail
+   * @description Get details of a converged intelligence run.
+   */
+  get_converged_run_api_v1_intelligence_converged_runs__run_id__get: {
+    parameters: {
+      query: {
+        /** @description Active organization context */
+        organization_id: string;
+      };
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ConvergedIntelligenceRunResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Jobs
+   * @description List jobs with pagination and filtering.
+   */
+  list_jobs_api_v1_jobs_get: {
+    parameters: {
+      query?: {
+        /** @description Pagination cursor */
+        cursor?: string | null;
+        /** @description Maximum items to return */
+        limit?: number;
+        /** @description Filter by job status */
+        status?: components["schemas"]["JobStatus"] | null;
+        /** @description Filter by job type */
+        type?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["JobListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Job
+   * @description Create a new job.
+   */
+  create_job_api_v1_jobs_post: {
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["JobCreate"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        content: {
+          "application/json": components["schemas"]["JobCreateResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Job
+   * @description Get a job by ID.
+   */
+  get_job_api_v1_jobs__job_id__get: {
+    parameters: {
+      path: {
+        job_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["JobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Markets
+   * @description List defined target markets for the organization.
+   */
+  list_markets_api_v1_markets_get: {
+    parameters: {
+      query?: {
+        page?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MarketListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Market
+   * @description Create a new target market definition.
+   */
+  create_market_api_v1_markets_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["MarketResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Detect Market Signals
+   * @description Trigger automated market signal and movement detection.
+   */
+  detect_market_signals_api_v1_markets_detect_signals_post: {
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DetectSignalsRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MarketSignalResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List All Market Signals
+   * @description List market signals across all markets.
+   */
+  list_all_market_signals_api_v1_markets_signals_get: {
+    parameters: {
+      query?: {
+        signal_type?: string | null;
+        severity?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MarketSignalListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Market
+   * @description Get single market definition.
+   */
+  get_market_api_v1_markets__market_id__get: {
+    parameters: {
+      path: {
+        market_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MarketResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Delete Market
+   * @description Delete a market definition.
+   */
+  delete_market_api_v1_markets__market_id__delete: {
+    parameters: {
+      path: {
+        market_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Market
+   * @description Update a market definition.
+   */
+  update_market_api_v1_markets__market_id__patch: {
+    parameters: {
+      path: {
+        market_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MarketResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Market Share Of Voice
+   * @description Calculate and retrieve Share of Voice across tracked competitors in this market.
+   */
+  get_market_share_of_voice_api_v1_markets__market_id__share_of_voice_get: {
+    parameters: {
+      path: {
+        market_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MarketShareOfVoiceResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Market Signals For Market
+   * @description List signals detected for a specific market.
+   */
+  list_market_signals_for_market_api_v1_markets__market_id__signals_get: {
+    parameters: {
+      query?: {
+        signal_type?: string | null;
+        severity?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+      path: {
+        market_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MarketSignalListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Messages */
+  list_messages_api_v1_messages_get: {
+    parameters: {
+      query?: {
+        /** @description Filter by conversation */
+        conversation_id?: string | null;
+        /** @description Pagination cursor */
+        cursor?: string | null;
+        /** @description Maximum items to return */
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MessageListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Message */
+  create_message_api_v1_messages_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MessageCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["MessageResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Message */
+  get_message_api_v1_messages__message_id__get: {
+    parameters: {
+      path: {
+        message_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MessageResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Models */
+  list_models_api_v1_models_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ModelResponse"][];
+        };
+      };
+    };
+  };
+  /** Create Model */
+  create_model_api_v1_models_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ModelRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ModelResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Resolve Model */
+  resolve_model_api_v1_models_canonical__canonical_id__get: {
+    parameters: {
+      path: {
+        canonical_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ModelResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Model */
+  get_model_api_v1_models__model_id__get: {
+    parameters: {
+      path: {
+        model_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ModelResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Model */
+  update_model_api_v1_models__model_id__patch: {
+    parameters: {
+      path: {
+        model_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ModelResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Opportunities
+   * @description List opportunities for an organization.
+   */
+  list_opportunities_api_v1_opportunities_get: {
+    parameters: {
+      query?: {
+        /** @description Filter by status */
+        status?: string | null;
+        /** @description Filter by kind */
+        kind?: string | null;
+        /** @description Min composite score */
+        min_score?: number | null;
+        page?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OpportunityListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Opportunity
+   * @description Propose or manually create a candidate opportunity.
+   */
+  create_opportunity_api_v1_opportunities_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OpportunityCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["OpportunityResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Daily Briefs
+   * @description List historical daily briefs.
+   */
+  list_daily_briefs_api_v1_opportunities_briefs_history_get: {
+    parameters: {
+      query?: {
+        page?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Daily Brief
+   * @description Get or compile the deterministic Daily Brief.
+   */
+  get_daily_brief_api_v1_opportunities_daily_brief_get: {
+    parameters: {
+      query?: {
+        /** @description YYYY-MM-DD date */
+        brief_date?: string | null;
+        /** @description Max items in brief */
+        limit?: number;
+        /** @description Force re-ranking */
+        force_refresh?: boolean;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["DailyBriefResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Decay Opportunities
+   * @description Evaluate staleness, apply decay factor, and retire expired candidates.
+   */
+  decay_opportunities_api_v1_opportunities_decay_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OpportunityDecayRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OpportunityDecayResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Generate Opportunities
+   * @description Harvest findings across domains, score deterministically, and persist candidates.
+   */
+  generate_opportunities_api_v1_opportunities_generate_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OpportunityGenerateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OpportunityGenerateResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Opportunity
+   * @description Get opportunity details with linked evidences, decisions, and outcomes.
+   */
+  get_opportunity_api_v1_opportunities__opportunity_id__get: {
+    parameters: {
+      path: {
+        opportunity_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OpportunityResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Delete Opportunity
+   * @description Delete an opportunity.
+   */
+  delete_opportunity_api_v1_opportunities__opportunity_id__delete: {
+    parameters: {
+      path: {
+        opportunity_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Opportunity
+   * @description Update opportunity attributes.
+   */
+  update_opportunity_api_v1_opportunities__opportunity_id__patch: {
+    parameters: {
+      path: {
+        opportunity_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OpportunityUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OpportunityResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Record Decision
+   * @description Record an approve, dismiss, or defer decision.
+   */
+  record_decision_api_v1_opportunities__opportunity_id__decisions_post: {
+    parameters: {
+      path: {
+        opportunity_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OpportunityDecisionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OpportunityDecisionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Record Outcome
+   * @description Record post-execution measured results and impact delta.
+   */
+  record_outcome_api_v1_opportunities__opportunity_id__outcomes_post: {
+    parameters: {
+      path: {
+        opportunity_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OpportunityOutcomeCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OpportunityOutcomeResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Organization */
+  create_organization_api_v1_organizations_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrganizationCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get My Organizations */
+  get_my_organizations_api_v1_organizations_me_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  /** List Projects */
+  list_projects_api_v1_projects_get: {
+    parameters: {
+      query?: {
+        /** @description Pagination cursor */
+        cursor?: string | null;
+        /** @description Maximum items to return */
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ProjectListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Project */
+  create_project_api_v1_projects_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ProjectResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Project */
+  get_project_api_v1_projects__project_id__get: {
+    parameters: {
+      path: {
+        project_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ProjectResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Providers */
+  list_providers_api_v1_providers_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ProviderResponse"][];
+        };
+      };
+    };
+  };
+  /** Create Provider */
+  create_provider_api_v1_providers_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProviderRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ProviderResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Provider */
+  get_provider_api_v1_providers__provider_id__get: {
+    parameters: {
+      path: {
+        provider_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ProviderResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Provider */
+  update_provider_api_v1_providers__provider_id__patch: {
+    parameters: {
+      path: {
+        provider_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ProviderResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Readyz
+   * @description Readiness check - database and dependencies available.
+   */
+  readyz_api_v1_readyz_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  /**
+   * List Audit Records
+   * @description List model routing audit records with rationale and decision factors.
+   */
+  list_audit_records_api_v1_routing_audit_records_get: {
+    parameters: {
+      query?: {
+        /** @description Filter by role */
+        requested_role?: string | null;
+        /** @description Filter by policy ID */
+        policy_id?: string | null;
+        offset?: number;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["RoutingAuditRecordListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /**
    * List Policies
    * @description List model routing policies for the organization.
@@ -10518,18 +9761,10 @@ export type operations = {
       };
     };
   };
-  /**
-   * List Audit Records
-   * @description List model routing audit records with rationale and decision factors.
-   */
-  list_audit_records_api_v1_routing_audit_records_get: {
+  /** List Sessions */
+  list_sessions_api_v1_sandbox_sessions_get: {
     parameters: {
       query?: {
-        /** @description Filter by role */
-        requested_role?: string | null;
-        /** @description Filter by policy ID */
-        policy_id?: string | null;
-        offset?: number;
         limit?: number;
       };
     };
@@ -10537,7 +9772,7 @@ export type operations = {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["RoutingAuditRecordListResponse"];
+          "application/json": components["schemas"]["SandboxSessionResponse"][];
         };
       };
       /** @description Validation Error */
@@ -10548,42 +9783,18 @@ export type operations = {
       };
     };
   };
-  /** List feature flags */
-  list_feature_flags_api_v1_admin_feature_flags_get: {
-    parameters: {
-      query?: {
-        organization_id?: string | null;
-        offset?: number;
-        limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureFlagListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create feature flag */
-  create_feature_flag_api_v1_admin_feature_flags_post: {
+  /** Create Session */
+  create_session_api_v1_sandbox_sessions_post: {
     requestBody: {
       content: {
-        "application/json": components["schemas"]["FeatureFlagCreate"];
+        "application/json": components["schemas"]["SandboxSessionCreate"];
       };
     };
     responses: {
       /** @description Successful Response */
       201: {
         content: {
-          "application/json": components["schemas"]["FeatureFlagRead"];
+          "application/json": components["schemas"]["SandboxSessionResponse"];
         };
       };
       /** @description Validation Error */
@@ -10594,18 +9805,18 @@ export type operations = {
       };
     };
   };
-  /** Get feature flag by ID */
-  get_feature_flag_api_v1_admin_feature_flags__flag_id__get: {
+  /** Get Session */
+  get_session_api_v1_sandbox_sessions__session_id__get: {
     parameters: {
       path: {
-        flag_id: string;
+        session_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["FeatureFlagRead"];
+          "application/json": components["schemas"]["SandboxSessionResponse"];
         };
       };
       /** @description Validation Error */
@@ -10616,11 +9827,193 @@ export type operations = {
       };
     };
   };
-  /** Delete feature flag */
-  delete_feature_flag_api_v1_admin_feature_flags__flag_id__delete: {
+  /** Destroy Session */
+  destroy_session_api_v1_sandbox_sessions__session_id__delete: {
     parameters: {
       path: {
-        flag_id: string;
+        session_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Cancel Session */
+  cancel_session_api_v1_sandbox_sessions__session_id__cancel_post: {
+    parameters: {
+      path: {
+        session_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Execute Session */
+  execute_session_api_v1_sandbox_sessions__session_id__execute_post: {
+    parameters: {
+      path: {
+        session_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SandboxExecuteRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SandboxExecuteResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Compare Crawls
+   * @description Compare two crawl executions to track SEO regressions, fixes, and score changes.
+   */
+  compare_crawls_api_v1_seo_compare_get: {
+    parameters: {
+      query: {
+        /** @description Baseline crawl ID */
+        crawl_a_id: string;
+        /** @description Newer crawl ID */
+        crawl_b_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CrawlComparisonResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Crawls
+   * @description List historical website crawls for the current organization.
+   */
+  list_crawls_api_v1_seo_crawls_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PaginatedResponse_SEOCrawlResponse_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Crawl
+   * @description Trigger a new SEO website crawl and technical analysis.
+   */
+  create_crawl_api_v1_seo_crawls_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CrawlCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["SEOCrawlResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Crawl
+   * @description Retrieve summary and status for a specific crawl.
+   */
+  get_crawl_api_v1_seo_crawls__crawl_id__get: {
+    parameters: {
+      path: {
+        crawl_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOCrawlResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Delete Crawl
+   * @description Delete a crawl and all associated pages, links, and issues.
+   */
+  delete_crawl_api_v1_seo_crawls__crawl_id__delete: {
+    parameters: {
+      path: {
+        crawl_id: string;
       };
     };
     responses: {
@@ -10636,23 +10029,21 @@ export type operations = {
       };
     };
   };
-  /** Update feature flag */
-  update_feature_flag_api_v1_admin_feature_flags__flag_id__patch: {
+  /**
+   * Cancel Crawl
+   * @description Cancel an ongoing crawl execution.
+   */
+  cancel_crawl_api_v1_seo_crawls__crawl_id__cancel_post: {
     parameters: {
       path: {
-        flag_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["FeatureFlagUpdate"];
+        crawl_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["FeatureFlagRead"];
+          "application/json": components["schemas"]["SEOCrawlResponse"];
         };
       };
       /** @description Validation Error */
@@ -10663,67 +10054,53 @@ export type operations = {
       };
     };
   };
-  /** List system settings */
-  list_system_settings_api_v1_admin_settings_get: {
+  /**
+   * Get Crawl Graph
+   * @description Retrieve internal link graph topology, orphan pages, and depth distribution.
+   */
+  get_crawl_graph_api_v1_seo_crawls__crawl_id__graph_get: {
+    parameters: {
+      path: {
+        crawl_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LinkGraphResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Crawl Issues
+   * @description List technical SEO issues identified by declarative rules.
+   */
+  list_crawl_issues_api_v1_seo_crawls__crawl_id__issues_get: {
     parameters: {
       query?: {
-        organization_id?: string | null;
-        offset?: number;
+        severity?: string | null;
+        category?: string | null;
+        url?: string | null;
         limit?: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SystemSettingListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Set system configuration */
-  set_system_setting_api_v1_admin_settings_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SystemSettingCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SystemSettingRead"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get system setting by key */
-  get_system_setting_api_v1_admin_settings__key__get: {
-    parameters: {
-      query?: {
-        organization_id?: string | null;
+        offset?: number;
       };
       path: {
-        key: string;
+        crawl_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["SystemSettingRead"];
+          "application/json": components["schemas"]["PaginatedResponse_SEOIssueResponse_"];
         };
       };
       /** @description Validation Error */
@@ -10734,22 +10111,26 @@ export type operations = {
       };
     };
   };
-  /** List admin audit logs */
-  list_admin_audit_logs_api_v1_admin_audit_logs_get: {
+  /**
+   * List Crawl Links
+   * @description List internal and external links discovered during the crawl.
+   */
+  list_crawl_links_api_v1_seo_crawls__crawl_id__links_get: {
     parameters: {
       query?: {
-        organization_id?: string | null;
-        action?: string | null;
-        target_type?: string | null;
-        offset?: number;
+        is_internal?: boolean | null;
         limit?: number;
+        offset?: number;
+      };
+      path: {
+        crawl_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AdminAuditLogListResponse"];
+          "application/json": components["schemas"]["PaginatedResponse_SEOLinkResponse_"];
         };
       };
       /** @description Validation Error */
@@ -10760,18 +10141,138 @@ export type operations = {
       };
     };
   };
-  /** Record platform usage event */
-  record_platform_usage_api_v1_admin_usage_post: {
+  /**
+   * List Crawl Pages
+   * @description List structured PageRecords discovered in a crawl.
+   */
+  list_crawl_pages_api_v1_seo_crawls__crawl_id__pages_get: {
+    parameters: {
+      query?: {
+        is_indexable?: boolean | null;
+        status_code?: number | null;
+        search?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+      path: {
+        crawl_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PaginatedResponse_SEOPageResponse_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Crawl Page
+   * @description Retrieve detailed PageRecord analysis for a single URL.
+   */
+  get_crawl_page_api_v1_seo_crawls__crawl_id__pages__page_id__get: {
+    parameters: {
+      path: {
+        crawl_id: string;
+        page_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOPageResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Observations
+   * @description Query raw normalized metric observations across all entities, sources, and dates.
+   */
+  list_observations_api_v1_seo_observations_get: {
+    parameters: {
+      query?: {
+        site_id?: string | null;
+        entity_type?: string | null;
+        entity_id?: string | null;
+        metric?: string | null;
+        source?: string | null;
+        start_date?: string | null;
+        end_date?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PaginatedResponse_SEOMetricObservationResponse_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Sites
+   * @description List registered SEO site connections for this organization.
+   */
+  list_sites_api_v1_seo_sites_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PaginatedResponse_SEOSiteResponse_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Site
+   * @description Register and link a site domain to Search Console / GA4.
+   */
+  create_site_api_v1_seo_sites_post: {
     requestBody: {
       content: {
-        "application/json": components["schemas"]["PlatformUsageRecordCreate"];
+        "application/json": components["schemas"]["SEOSiteCreateRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       201: {
         content: {
-          "application/json": components["schemas"]["PlatformUsageRecordRead"];
+          "application/json": components["schemas"]["SEOSiteResponse"];
         };
       };
       /** @description Validation Error */
@@ -10782,20 +10283,21 @@ export type operations = {
       };
     };
   };
-  /** Get platform usage summary */
-  get_platform_usage_summary_api_v1_admin_usage_summary_get: {
+  /**
+   * Get Site
+   * @description Get details for a registered SEO site connection.
+   */
+  get_site_api_v1_seo_sites__site_id__get: {
     parameters: {
-      query?: {
-        organization_id?: string | null;
-        start_time?: string | null;
-        end_time?: string | null;
+      path: {
+        site_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["PlatformUsageSummaryResponse"];
+          "application/json": components["schemas"]["SEOSiteResponse"];
         };
       };
       /** @description Validation Error */
@@ -10806,12 +10308,411 @@ export type operations = {
       };
     };
   };
-  /** List users (admin) */
-  list_admin_users_api_v1_admin_users_get: {
+  /**
+   * Delete Site
+   * @description Delete an SEO site connection.
+   */
+  delete_site_api_v1_seo_sites__site_id__delete: {
+    parameters: {
+      path: {
+        site_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Site
+   * @description Update configurations or linked connections for an SEO site.
+   */
+  update_site_api_v1_seo_sites__site_id__patch: {
+    parameters: {
+      path: {
+        site_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SEOSiteUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOSiteResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Inspect Url
+   * @description Inspect index status and Google canonical for a URL live via Search Console.
+   */
+  inspect_url_api_v1_seo_sites__site_id__inspect_url_post: {
+    parameters: {
+      query: {
+        /** @description Full page URL to inspect in Search Console */
+        url: string;
+      };
+      path: {
+        site_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOUrlInspectionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Site Landing Pages
+   * @description Get top landing pages combining organic search and analytics performance.
+   */
+  get_site_landing_pages_api_v1_seo_sites__site_id__landing_pages_get: {
     parameters: {
       query?: {
-        organization_id?: string | null;
-        offset?: number;
+        start_date?: string | null;
+        end_date?: string | null;
+        limit?: number;
+      };
+      path: {
+        site_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOLandingPagePerformance"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Page Intelligence
+   * @description Get joined intelligence cross-referencing crawler issues with live performance signals.
+   */
+  get_page_intelligence_api_v1_seo_sites__site_id__page_intelligence_get: {
+    parameters: {
+      query?: {
+        /** @description Optional specific crawl to join with */
+        crawl_id?: string | null;
+      };
+      path: {
+        site_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOPageIntelligenceResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Site Performance
+   * @description Get aggregated performance metrics and daily timeseries for a site.
+   */
+  get_site_performance_api_v1_seo_sites__site_id__performance_get: {
+    parameters: {
+      query?: {
+        /** @description Start date YYYY-MM-DD */
+        start_date?: string | null;
+        /** @description End date YYYY-MM-DD */
+        end_date?: string | null;
+      };
+      path: {
+        site_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOSitePerformanceResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Site Queries
+   * @description Get top performing search queries ranked by clicks and impressions.
+   */
+  get_site_queries_api_v1_seo_sites__site_id__queries_get: {
+    parameters: {
+      query?: {
+        start_date?: string | null;
+        end_date?: string | null;
+        limit?: number;
+      };
+      path: {
+        site_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOQueryPerformance"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Sync Site
+   * @description Trigger background synchronization of Google Search Console and/or Analytics metrics.
+   */
+  sync_site_api_v1_seo_sites__site_id__sync_post: {
+    parameters: {
+      path: {
+        site_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SEOSiteSyncRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SEOSiteSyncResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Tools */
+  list_tools_api_v1_tools_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ToolResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Tool */
+  create_tool_api_v1_tools_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ToolCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ToolResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Execute Tool */
+  execute_tool_api_v1_tools_execute_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExecuteToolRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExecuteToolResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Execute Tool By Name */
+  execute_tool_by_name_api_v1_tools_execute_by_name_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExecuteByNameRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExecuteToolResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Tool */
+  get_tool_api_v1_tools__tool_id__get: {
+    parameters: {
+      path: {
+        tool_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ToolResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Tool */
+  update_tool_api_v1_tools__tool_id__patch: {
+    parameters: {
+      path: {
+        tool_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ToolUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ToolResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Cluster And Score
+   * @description Execute clustering of unassigned signals and calculate multidimensional scores.
+   */
+  cluster_and_score_api_v1_trends_cluster_and_score_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrendClusterAndScoreRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrendClusterAndScoreResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Clusters
+   * @description List topic clusters for the organization.
+   */
+  list_clusters_api_v1_trends_clusters_get: {
+    parameters: {
+      query?: {
+        status?: string | null;
+        category?: string | null;
+        page?: number;
         limit?: number;
       };
     };
@@ -10819,7 +10720,7 @@ export type operations = {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AdminUserListResponse"];
+          "application/json": components["schemas"]["TrendClusterListResponse"];
         };
       };
       /** @description Validation Error */
@@ -10830,26 +10731,46 @@ export type operations = {
       };
     };
   };
-  /** Update user (admin) */
-  update_admin_user_api_v1_admin_users__user_id__patch: {
-    parameters: {
-      query?: {
-        organization_id?: string | null;
-      };
-      path: {
-        user_id: string;
-      };
-    };
+  /**
+   * Create Cluster
+   * @description Manually register a topic cluster.
+   */
+  create_cluster_api_v1_trends_clusters_post: {
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AdminUserUpdateRequest"];
+        "application/json": components["schemas"]["TrendClusterCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["TrendClusterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Cluster
+   * @description Get topic cluster details.
+   */
+  get_cluster_api_v1_trends_clusters__cluster_id__get: {
+    parameters: {
+      path: {
+        cluster_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AdminUserSummary"];
+          "application/json": components["schemas"]["TrendClusterResponse"];
         };
       };
       /** @description Validation Error */
@@ -10860,11 +10781,98 @@ export type operations = {
       };
     };
   };
-  /** List organizations (admin) */
-  list_admin_organizations_api_v1_admin_organizations_get: {
+  /**
+   * Delete Cluster
+   * @description Delete a topic cluster.
+   */
+  delete_cluster_api_v1_trends_clusters__cluster_id__delete: {
+    parameters: {
+      path: {
+        cluster_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Cluster
+   * @description Update topic cluster aliases, category, or status.
+   */
+  update_cluster_api_v1_trends_clusters__cluster_id__patch: {
+    parameters: {
+      path: {
+        cluster_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrendClusterUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrendClusterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Cluster Drilldown
+   * @description Explainability drill-down for a trend topic cluster.
+   */
+  get_cluster_drilldown_api_v1_trends_clusters__cluster_id__drilldown_get: {
+    parameters: {
+      path: {
+        cluster_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrendDrillDownResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Radar
+   * @description The Global Trending Topics Radar with multi-dimension filtering.
+   */
+  get_radar_api_v1_trends_radar_get: {
     parameters: {
       query?: {
-        offset?: number;
+        view_type?: string;
+        region?: string | null;
+        language?: string | null;
+        industry?: string | null;
+        audience?: string | null;
+        time_bucket?: string | null;
+        min_composite_score?: number;
         limit?: number;
       };
     };
@@ -10872,73 +10880,39 @@ export type operations = {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AdminOrganizationListResponse"];
+          "application/json": components["schemas"]["RadarViewResponse"];
         };
       };
       /** @description Validation Error */
       422: {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update organization (admin) */
-  update_admin_organization_api_v1_admin_organizations__org_id__patch: {
-    parameters: {
-      path: {
-        org_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AdminOrganizationUpdateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AdminOrganizationSummary"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get platform system health overview */
-  get_system_health_overview_api_v1_admin_health_overview_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SystemHealthOverview"];
         };
       };
     };
   };
   /**
-   * List Converged Intelligence Runs
-   * @description List historical converged intelligence runs.
+   * List Signals
+   * @description List raw ingested trend signals.
    */
-  list_converged_runs_api_v1_intelligence_converged_runs_get: {
+  list_signals_api_v1_trends_signals_get: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
+        cluster_id?: string | null;
+        topic_key?: string | null;
+        source?: string | null;
+        region?: string | null;
+        language?: string | null;
+        time_bucket?: string | null;
+        page?: number;
         limit?: number;
-        offset?: number;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ConvergedRunsListResponse"];
+          "application/json": components["schemas"]["TrendSignalListResponse"];
         };
       };
       /** @description Validation Error */
@@ -10950,26 +10924,148 @@ export type operations = {
     };
   };
   /**
-   * Trigger Converged Intelligence Analysis Run
-   * @description Execute the multi-domain autonomous intelligence synthesis loop.
+   * Ingest Signal
+   * @description Ingest a normalized trend signal.
    */
-  trigger_converged_run_api_v1_intelligence_converged_runs_post: {
+  ingest_signal_api_v1_trends_signals_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrendSignalCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["TrendSignalResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Batch Ingest Signals
+   * @description Ingest multiple trend signals in batch.
+   */
+  batch_ingest_signals_api_v1_trends_signals_batch_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrendSignalBatchIngestRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["TrendSignalResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Watchlist
+   * @description List tracked topics in the organization's watchlist.
+   */
+  list_watchlist_api_v1_trends_watchlist_get: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
+        is_active?: boolean | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrendWatchlistListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Add To Watchlist
+   * @description Add a topic to the organization's watchlist.
+   */
+  add_to_watchlist_api_v1_trends_watchlist_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrendWatchlistCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["TrendWatchlistResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Delete Watchlist Item
+   * @description Remove an item from the watchlist.
+   */
+  delete_watchlist_item_api_v1_trends_watchlist__item_id__delete: {
+    parameters: {
+      path: {
+        item_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Watchlist Item
+   * @description Update a watchlist item.
+   */
+  update_watchlist_item_api_v1_trends_watchlist__item_id__patch: {
+    parameters: {
+      path: {
+        item_id: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["ConvergedIntelligenceRunRequest"];
+        "application/json": components["schemas"]["TrendWatchlistUpdateRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ConvergedIntelligenceRunResponse"];
+          "application/json": components["schemas"]["TrendWatchlistResponse"];
         };
       };
       /** @description Validation Error */
@@ -10980,25 +11076,24 @@ export type operations = {
       };
     };
   };
-  /**
-   * Get Converged Run Detail
-   * @description Get details of a converged intelligence run.
-   */
-  get_converged_run_api_v1_intelligence_converged_runs__run_id__get: {
+  /** Receive Webhook */
+  receive_webhook_api_v1_webhooks__integration_key__post: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
+        connection_id?: string | null;
+      };
+      header?: {
+        "X-Omnexa-Connection-Id"?: string | null;
       };
       path: {
-        run_id: string;
+        integration_key: string;
       };
     };
     responses: {
       /** @description Successful Response */
-      200: {
+      202: {
         content: {
-          "application/json": components["schemas"]["ConvergedIntelligenceRunResponse"];
+          "application/json": components["schemas"]["WebhookResponse"];
         };
       };
       /** @description Validation Error */
@@ -11010,27 +11105,25 @@ export type operations = {
     };
   };
   /**
-   * List Strategic Recommendations
-   * @description List synthesized strategic recommendations across all domains.
+   * List Approvals
+   * @description List human approval requests for workflows.
    */
-  list_strategic_recommendations_api_v1_intelligence_converged_recommendations_get: {
+  list_approvals_api_v1_workflows_approvals_get: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
+        /** @description Filter by run ID */
+        run_id?: string | null;
         /** @description Filter by status */
         status?: string | null;
-        /** @description Filter by pillar */
-        strategic_pillar?: string | null;
-        limit?: number;
         offset?: number;
+        limit?: number;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ConvergedRecommendationListResponse"];
+          "application/json": components["schemas"]["WorkflowApprovalListResponse"];
         };
       };
       /** @description Validation Error */
@@ -11042,24 +11135,20 @@ export type operations = {
     };
   };
   /**
-   * Get Strategic Recommendation Detail
-   * @description Get details for a strategic recommendation.
+   * Get Approval
+   * @description Get details of a workflow approval request.
    */
-  get_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__get: {
+  get_approval_api_v1_workflows_approvals__approval_id__get: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
-      };
       path: {
-        recommendation_id: string;
+        approval_id: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ConvergedRecommendationResponse"];
+          "application/json": components["schemas"]["WorkflowApprovalRead"];
         };
       };
       /** @description Validation Error */
@@ -11071,29 +11160,25 @@ export type operations = {
     };
   };
   /**
-   * Approve or Reject Strategic Recommendation
-   * @description Approve or reject a recommendation and optionally trigger downstream workflow/brief.
+   * Decide Approval
+   * @description Approve or reject a pending workflow approval request.
    */
-  decide_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__decide_post: {
+  decide_approval_api_v1_workflows_approvals__approval_id__decide_post: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
-      };
       path: {
-        recommendation_id: string;
+        approval_id: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["ConvergedRecommendationDecisionRequest"];
+        "application/json": components["schemas"]["WorkflowApprovalDecisionRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ConvergedRecommendationResponse"];
+          "application/json": components["schemas"]["WorkflowApprovalRead"];
         };
       };
       /** @description Validation Error */
@@ -11293,20 +11378,6 @@ export type operations = {
     };
   };
   /**
-   * Evaluate Schedules
-   * @description Evaluate and trigger schedule-based workflows.
-   */
-  evaluate_schedules_api_v1_workflows_schedules_evaluate_post: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["WorkflowRunRead"][];
-        };
-      };
-    };
-  };
-  /**
    * List Runs
    * @description List workflow runs for an organization.
    */
@@ -11387,86 +11458,15 @@ export type operations = {
     };
   };
   /**
-   * List Approvals
-   * @description List human approval requests for workflows.
+   * Evaluate Schedules
+   * @description Evaluate and trigger schedule-based workflows.
    */
-  list_approvals_api_v1_workflows_approvals_get: {
-    parameters: {
-      query?: {
-        /** @description Filter by run ID */
-        run_id?: string | null;
-        /** @description Filter by status */
-        status?: string | null;
-        offset?: number;
-        limit?: number;
-      };
-    };
+  evaluate_schedules_api_v1_workflows_schedules_evaluate_post: {
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["WorkflowApprovalListResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Approval
-   * @description Get details of a workflow approval request.
-   */
-  get_approval_api_v1_workflows_approvals__approval_id__get: {
-    parameters: {
-      path: {
-        approval_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["WorkflowApprovalRead"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Decide Approval
-   * @description Approve or reject a pending workflow approval request.
-   */
-  decide_approval_api_v1_workflows_approvals__approval_id__decide_post: {
-    parameters: {
-      path: {
-        approval_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["WorkflowApprovalDecisionRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["WorkflowApprovalRead"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
+          "application/json": components["schemas"]["WorkflowRunRead"][];
         };
       };
     };
@@ -11475,7 +11475,7 @@ export type operations = {
    * Healthz
    * @description Liveness check - process is running.
    */
-  healthz_api_v1_healthz_get: {
+  healthz_healthz_get: {
     responses: {
       /** @description Successful Response */
       200: {
@@ -11491,7 +11491,7 @@ export type operations = {
    * Readyz
    * @description Readiness check - database and dependencies available.
    */
-  readyz_api_v1_readyz_get: {
+  readyz_readyz_get: {
     responses: {
       /** @description Successful Response */
       200: {

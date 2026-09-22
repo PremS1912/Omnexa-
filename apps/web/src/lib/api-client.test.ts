@@ -82,8 +82,12 @@ describe('apiClient', () => {
       });
 
       expect(result).toEqual(mockRegisterResponse);
-      expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)).toBe('registered-access-token');
-      expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN)).toBe('registered-refresh-token');
+      expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)).toBe(
+        'registered-access-token'
+      );
+      expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN)).toBe(
+        'registered-refresh-token'
+      );
     });
 
     it('clears stored tokens on logout', async () => {

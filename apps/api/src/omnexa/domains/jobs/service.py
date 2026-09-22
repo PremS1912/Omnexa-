@@ -27,19 +27,19 @@ class JobsService:
         job_id = uuid4()
         now = datetime.now(UTC).replace(tzinfo=None)
         job_data = {
-            'id': job_id,
-            'organization_id': organization_id,
-            'type': job_create.type,
-            'status': JobStatus.QUEUED.value,
-            'payload': job_create.payload,
-            'progress': 0,
-            'idempotency_key': job_create.idempotency_key,
-            'attempts': 0,
-            'max_attempts': settings.worker_max_attempts,
-            'available_at': now,
-            'cancel_requested': False,
-            'created_at': now,
-            'updated_at': now,
+            "id": job_id,
+            "organization_id": organization_id,
+            "type": job_create.type,
+            "status": JobStatus.QUEUED.value,
+            "payload": job_create.payload,
+            "progress": 0,
+            "idempotency_key": job_create.idempotency_key,
+            "attempts": 0,
+            "max_attempts": settings.worker_max_attempts,
+            "available_at": now,
+            "cancel_requested": False,
+            "created_at": now,
+            "updated_at": now,
         }
         job_model = JobModel(**job_data)
         self.repository.session.add(job_model)

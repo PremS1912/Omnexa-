@@ -9,19 +9,19 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision = '0003'
-down_revision = '0002'
+revision = "0003"
+down_revision = "0002"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
     op.add_column(
-        'jobs', sa.Column('organization_id', postgresql.UUID(as_uuid=True), nullable=True)
+        "jobs", sa.Column("organization_id", postgresql.UUID(as_uuid=True), nullable=True)
     )
-    op.create_index('ix_jobs_organization_id', 'jobs', ['organization_id'])
+    op.create_index("ix_jobs_organization_id", "jobs", ["organization_id"])
 
 
 def downgrade() -> None:
-    op.drop_index('ix_jobs_organization_id', table_name='jobs')
-    op.drop_column('jobs', 'organization_id')
+    op.drop_index("ix_jobs_organization_id", table_name="jobs")
+    op.drop_column("jobs", "organization_id")

@@ -22,22 +22,22 @@ def _utcnow() -> datetime:
 class OpportunityModel(Base):
     """An opportunity generated from normalized findings."""
 
-    __tablename__ = 'opportunities'
+    __tablename__ = "opportunities"
     __table_args__ = (
-        UniqueConstraint('organization_id', 'dedupe_key', name='uq_opportunities_org_dedupe'),
+        UniqueConstraint("organization_id", "dedupe_key", name="uq_opportunities_org_dedupe"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     kind: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     rationale: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default='candidate', index=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="candidate", index=True)
     dedupe_key: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     affected_entities: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)
     effort_score: Mapped[float] = mapped_column(Float, nullable=False, default=50.0)
@@ -50,7 +50,7 @@ class OpportunityModel(Base):
     composite_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, index=True)
     score_breakdown: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     soundness_flags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
-    scoring_version: Mapped[str] = mapped_column(String(32), nullable=False, default='v1.0.0')
+    scoring_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1.0.0")
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=False), nullable=False, default=_utcnow
@@ -60,41 +60,41 @@ class OpportunityModel(Base):
     )
 
     evidences: Mapped[list[OpportunityEvidenceModel]] = relationship(
-        'OpportunityEvidenceModel',
-        back_populates='opportunity',
-        cascade='all, delete-orphan',
-        order_by='OpportunityEvidenceModel.created_at.desc()',
+        "OpportunityEvidenceModel",
+        back_populates="opportunity",
+        cascade="all, delete-orphan",
+        order_by="OpportunityEvidenceModel.created_at.desc()",
     )
     decisions: Mapped[list[OpportunityDecisionModel]] = relationship(
-        'OpportunityDecisionModel',
-        back_populates='opportunity',
-        cascade='all, delete-orphan',
-        order_by='OpportunityDecisionModel.created_at.desc()',
+        "OpportunityDecisionModel",
+        back_populates="opportunity",
+        cascade="all, delete-orphan",
+        order_by="OpportunityDecisionModel.created_at.desc()",
     )
     outcomes: Mapped[list[OpportunityOutcomeModel]] = relationship(
-        'OpportunityOutcomeModel',
-        back_populates='opportunity',
-        cascade='all, delete-orphan',
-        order_by='OpportunityOutcomeModel.created_at.desc()',
+        "OpportunityOutcomeModel",
+        back_populates="opportunity",
+        cascade="all, delete-orphan",
+        order_by="OpportunityOutcomeModel.created_at.desc()",
     )
 
 
 class OpportunityEvidenceModel(Base):
     """Evidence finding linked to an opportunity."""
 
-    __tablename__ = 'opportunity_evidences'
+    __tablename__ = "opportunity_evidences"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     opportunity_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('opportunities.id', ondelete='CASCADE'),
+        ForeignKey("opportunities.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -111,27 +111,27 @@ class OpportunityEvidenceModel(Base):
     )
 
     opportunity: Mapped[OpportunityModel] = relationship(
-        'OpportunityModel', back_populates='evidences'
+        "OpportunityModel", back_populates="evidences"
     )
 
 
 class DailyBriefModel(Base):
     """Snapshot of a compiled daily brief for an organization."""
 
-    __tablename__ = 'daily_briefs'
+    __tablename__ = "daily_briefs"
     __table_args__ = (
-        UniqueConstraint('organization_id', 'brief_date', name='uq_daily_briefs_org_date'),
+        UniqueConstraint("organization_id", "brief_date", name="uq_daily_briefs_org_date"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     brief_date: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    scoring_version: Mapped[str] = mapped_column(String(32), nullable=False, default='v1.0.0')
+    scoring_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1.0.0")
     total_candidates_evaluated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     suppressed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     top_items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
@@ -145,19 +145,19 @@ class DailyBriefModel(Base):
 class OpportunityDecisionModel(Base):
     """Decision audit record for an opportunity (approve, dismiss, defer)."""
 
-    __tablename__ = 'opportunity_decisions'
+    __tablename__ = "opportunity_decisions"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     opportunity_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('opportunities.id', ondelete='CASCADE'),
+        ForeignKey("opportunities.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -173,26 +173,26 @@ class OpportunityDecisionModel(Base):
     )
 
     opportunity: Mapped[OpportunityModel] = relationship(
-        'OpportunityModel', back_populates='decisions'
+        "OpportunityModel", back_populates="decisions"
     )
 
 
 class OpportunityOutcomeModel(Base):
     """Post-execution measured outcome of an opportunity."""
 
-    __tablename__ = 'opportunity_outcomes'
+    __tablename__ = "opportunity_outcomes"
     __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('organizations.id', ondelete='CASCADE'),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     opportunity_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
-        ForeignKey('opportunities.id', ondelete='CASCADE'),
+        ForeignKey("opportunities.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -211,5 +211,5 @@ class OpportunityOutcomeModel(Base):
     )
 
     opportunity: Mapped[OpportunityModel] = relationship(
-        'OpportunityModel', back_populates='outcomes'
+        "OpportunityModel", back_populates="outcomes"
     )

@@ -31,7 +31,7 @@ from omnexa.domains.workflows.schemas import (
 )
 from omnexa.domains.workflows.service import WorkflowService
 
-router = APIRouter(prefix='/workflows', tags=['Workflow Automation'])
+router = APIRouter(prefix="/workflows", tags=["Workflow Automation"])
 
 
 # =============================================================================
@@ -40,7 +40,7 @@ router = APIRouter(prefix='/workflows', tags=['Workflow Automation'])
 
 
 @router.post(
-    '/definitions',
+    "/definitions",
     response_model=WorkflowDefinitionRead,
     status_code=status.HTTP_201_CREATED,
 )
@@ -61,17 +61,17 @@ async def create_definition(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to create workflow definition: {exc}',
+            detail=f"Failed to create workflow definition: {exc}",
         ) from exc
 
 
-@router.get('/definitions', response_model=WorkflowDefinitionListResponse)
+@router.get("/definitions", response_model=WorkflowDefinitionListResponse)
 async def list_definitions(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[WorkflowService, Depends(get_workflow_service)],
     user: Annotated[User, Depends(get_current_user)],
-    trigger_type: Annotated[str | None, Query(description='Filter by trigger type')] = None,
-    is_enabled: Annotated[bool | None, Query(description='Filter by enabled status')] = None,
+    trigger_type: Annotated[str | None, Query(description="Filter by trigger type")] = None,
+    is_enabled: Annotated[bool | None, Query(description="Filter by enabled status")] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> WorkflowDefinitionListResponse:
@@ -85,7 +85,7 @@ async def list_definitions(
     )
 
 
-@router.get('/definitions/{workflow_id}', response_model=WorkflowDefinitionRead)
+@router.get("/definitions/{workflow_id}", response_model=WorkflowDefinitionRead)
 async def get_definition(
     workflow_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -102,7 +102,7 @@ async def get_definition(
         ) from exc
 
 
-@router.put('/definitions/{workflow_id}', response_model=WorkflowDefinitionRead)
+@router.put("/definitions/{workflow_id}", response_model=WorkflowDefinitionRead)
 async def update_definition(
     workflow_id: UUID,
     payload: WorkflowDefinitionUpdate,
@@ -126,11 +126,11 @@ async def update_definition(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to update workflow definition: {exc}',
+            detail=f"Failed to update workflow definition: {exc}",
         ) from exc
 
 
-@router.delete('/definitions/{workflow_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/definitions/{workflow_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_definition(
     workflow_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -153,7 +153,7 @@ async def delete_definition(
 
 
 @router.post(
-    '/definitions/{workflow_id}/trigger',
+    "/definitions/{workflow_id}/trigger",
     response_model=WorkflowRunRead,
     status_code=status.HTTP_201_CREATED,
 )
@@ -180,11 +180,11 @@ async def trigger_workflow(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to trigger workflow: {exc}',
+            detail=f"Failed to trigger workflow: {exc}",
         ) from exc
 
 
-@router.post('/events/trigger', response_model=list[WorkflowRunRead])
+@router.post("/events/trigger", response_model=list[WorkflowRunRead])
 async def trigger_event(
     payload: WorkflowEventTriggerRequest,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -200,7 +200,7 @@ async def trigger_event(
     )
 
 
-@router.post('/schedules/evaluate', response_model=list[WorkflowRunRead])
+@router.post("/schedules/evaluate", response_model=list[WorkflowRunRead])
 async def evaluate_schedules(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[WorkflowService, Depends(get_workflow_service)],
@@ -215,13 +215,13 @@ async def evaluate_schedules(
 # =============================================================================
 
 
-@router.get('/runs', response_model=WorkflowRunListResponse)
+@router.get("/runs", response_model=WorkflowRunListResponse)
 async def list_runs(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[WorkflowService, Depends(get_workflow_service)],
     user: Annotated[User, Depends(get_current_user)],
-    workflow_id: Annotated[UUID | None, Query(description='Filter by workflow ID')] = None,
-    status: Annotated[str | None, Query(description='Filter by status')] = None,
+    workflow_id: Annotated[UUID | None, Query(description="Filter by workflow ID")] = None,
+    status: Annotated[str | None, Query(description="Filter by status")] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> WorkflowRunListResponse:
@@ -235,7 +235,7 @@ async def list_runs(
     )
 
 
-@router.get('/runs/{run_id}', response_model=WorkflowRunRead)
+@router.get("/runs/{run_id}", response_model=WorkflowRunRead)
 async def get_run(
     run_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -252,7 +252,7 @@ async def get_run(
         ) from exc
 
 
-@router.post('/runs/{run_id}/cancel', response_model=WorkflowRunRead)
+@router.post("/runs/{run_id}/cancel", response_model=WorkflowRunRead)
 async def cancel_run(
     run_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -274,13 +274,13 @@ async def cancel_run(
 # =============================================================================
 
 
-@router.get('/approvals', response_model=WorkflowApprovalListResponse)
+@router.get("/approvals", response_model=WorkflowApprovalListResponse)
 async def list_approvals(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[WorkflowService, Depends(get_workflow_service)],
     user: Annotated[User, Depends(get_current_user)],
-    run_id: Annotated[UUID | None, Query(description='Filter by run ID')] = None,
-    status: Annotated[str | None, Query(description='Filter by status')] = None,
+    run_id: Annotated[UUID | None, Query(description="Filter by run ID")] = None,
+    status: Annotated[str | None, Query(description="Filter by status")] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> WorkflowApprovalListResponse:
@@ -294,7 +294,7 @@ async def list_approvals(
     )
 
 
-@router.get('/approvals/{approval_id}', response_model=WorkflowApprovalRead)
+@router.get("/approvals/{approval_id}", response_model=WorkflowApprovalRead)
 async def get_approval(
     approval_id: UUID,
     organization_id: Annotated[UUID, Depends(get_organization_id)],
@@ -311,7 +311,7 @@ async def get_approval(
         ) from exc
 
 
-@router.post('/approvals/{approval_id}/decide', response_model=WorkflowApprovalRead)
+@router.post("/approvals/{approval_id}/decide", response_model=WorkflowApprovalRead)
 async def decide_approval(
     approval_id: UUID,
     payload: WorkflowApprovalDecisionRequest,
@@ -341,5 +341,5 @@ async def decide_approval(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f'Failed to decide approval: {exc}',
+            detail=f"Failed to decide approval: {exc}",
         ) from exc

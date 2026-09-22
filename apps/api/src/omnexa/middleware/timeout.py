@@ -19,10 +19,10 @@ class TimeoutMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
         except TimeoutError:
             return Response(
-                content=b'Request timeout',
+                content=b"Request timeout",
                 status_code=504,
                 headers={
-                    'content-type': 'application/json',
-                    'x-request-id': request.headers.get('x-request-id', ''),
+                    "content-type": "application/json",
+                    "x-request-id": request.headers.get("x-request-id", ""),
                 },
             )
