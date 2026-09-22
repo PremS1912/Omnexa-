@@ -44,7 +44,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/api/Dockerfile
-      target: builder
+      target: runner
     container_name: omnexa-api
     environment:
       APP_ENV: development
@@ -53,6 +53,7 @@ services:
       DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
       AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:-dev-insecure-secret-key-change-in-prod}
       INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-01234567890123456789012345678901}
+      PYTHONPATH: /app/src
       LOG_LEVEL: debug
     volumes:
       - ../../apps/api:/app:cached
@@ -131,23 +132,17 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/web/Dockerfile
-      target: builder
+      target: runner
     container_name: omnexa-web
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       NEXT_PUBLIC_API_URL: http://localhost:8000
-    volumes:
-      - ../../apps/web:/app:cached
-      - ../../packages:/app/packages:cached
-      - /app/node_modules
-      - /app/.next
     ports:
       - "3000:3000"
     depends_on:
       - api
     networks:
       - omnexa-internal
-    command: npm run dev
     deploy:
       resources:
         limits:
