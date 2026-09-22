@@ -50,6 +50,8 @@ diverged from them; instead, a new ADR records the corrected or superseding deci
 | [ADR-0016](ADR-0016-no-new-infrastructure-without-adr.md) | New infrastructure requires an ADR before adoption | Accepted — M0 |
 | [ADR-0017](ADR-0017-generated-api-contracts.md) | API contracts and client types are generated, not hand-written; CI fails on drift | Accepted — M0 |
 | [ADR-0018](ADR-0018-no-unapproved-large-downloads.md) | No large model, dataset or weight file is downloaded without explicit approval | Accepted — M0 |
+| [ADR-0019](ADR-0019-postgresql-backed-worker.md) | PostgreSQL-backed integration worker | Accepted — P16 |
+| [ADR-0020](ADR-0020-provider-neutral-container-deployment.md) | Provider-neutral container release pipeline and immutable image promotion | Accepted — P33 |
 
 ---
 

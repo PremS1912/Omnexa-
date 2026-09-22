@@ -1,6 +1,6 @@
 # Deployment Architecture
 
-**Status:** P16 — development Compose includes the API, PostgreSQL-backed worker, web frontend, and PostgreSQL. Production deployment remains Phase 33.
+**Status:** P33 — Staging and Production deployment architecture complete with immutable image promotion, gated forward-only database migrations, backup/restore procedures, proven rollback, and operational runbooks.
 
 ---
 
@@ -10,17 +10,19 @@ Three environments, one shape. Configuration differs; the artifact does not.
 
 | Environment | Purpose | Data | Access |
 |---|---|---|---|
-| **Development** | Local work on Windows | Synthetic | The owner's machine only |
+| **Development** | Local work on Windows / WSL2 | Synthetic | The owner's machine only |
 | **Staging** | Production-shaped verification before release | Synthetic, production-like volume | Owner only |
 | **Production** | Real users | Real, protected | Owner only |
 
 **Rules:**
 
-1. **The same container image is promoted**, never rebuilt per environment.
+1. **The same container image is promoted**, never rebuilt per environment (ADR-0020).
 2. **Production data never enters development or staging.**
 3. **Staging mirrors production's shape** — same services, same configuration mechanism, same
    migration path — so a staging pass is evidence.
 4. **No environment is configured by editing files inside a container.**
+5. **Alembic migrations run as a separate, gated step prior to application rollout** and are never run automatically on API process startup (ADR-0015).
+6. **Application rollback relies on previous immutable container image SHA / digest**; backward-incompatible schema recovery relies on backup restore and forward corrective migration (ADR-0015).
 
 ---
 

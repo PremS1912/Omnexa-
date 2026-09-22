@@ -6,6 +6,7 @@ from collections.abc import AsyncGenerator
 from pathlib import Path
 
 import pytest
+import pytest_asyncio
 import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
@@ -20,23 +21,32 @@ MIGRATIONS_DIR = str(
     else Path(os.getcwd()) / 'migrations'
 )
 
+# Local-only fallback used when neither TEST_DATABASE_URL nor DATABASE_URL is set.
+# Host-based pytest can use this when a test Postgres is published (dev compose).
+# Container-based pytest should set TEST_DATABASE_URL to postgres:5432.
+# Production compose must not publish Postgres to the host.
+_LOCAL_TEST_DATABASE_URL = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
+
+
+def _resolve_test_database_url() -> str:
+    """Prefer TEST_DATABASE_URL, then DATABASE_URL, then the local fallback."""
+    explicit = os.environ.get('TEST_DATABASE_URL')
+    if explicit:
+        return explicit
+    inherited = os.environ.get('DATABASE_URL')
+    if inherited:
+        return inherited
+    return _LOCAL_TEST_DATABASE_URL
+
+
 if 'AUTH_ACCESS_TOKEN_SECRET' not in os.environ:
     os.environ['AUTH_ACCESS_TOKEN_SECRET'] = 'dev-only-not-real'
 if 'INTEGRATION_ENCRYPTION_KEY' not in os.environ:
     os.environ['INTEGRATION_ENCRYPTION_KEY'] = '012345678901234567890123456789012345678901'
 
-if 'DATABASE_URL' not in os.environ:
-    os.environ['DATABASE_URL'] = 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'
-if 'TEST_DATABASE_URL' not in os.environ:
-    os.environ['TEST_DATABASE_URL'] = os.environ.get(
-        'DATABASE_URL',
-        'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa',
-    )
-
-TEST_DATABASE_URL = os.environ.get(
-    'TEST_DATABASE_URL',
-    os.environ.get('DATABASE_URL', 'postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa'),
-)
+TEST_DATABASE_URL = _resolve_test_database_url()
+os.environ['TEST_DATABASE_URL'] = TEST_DATABASE_URL
+os.environ['DATABASE_URL'] = TEST_DATABASE_URL
 
 from omnexa.db.session import get_session  # noqa: E402
 from omnexa.main import app  # noqa: E402
@@ -181,7 +191,7 @@ def _ensure_schema() -> None:
     _alembic_upgrade()
 
 
-@pytest.fixture(scope='session')
+@pytest_asyncio.fixture(scope='session')
 async def engine():
     """Create a shared engine for the test session."""
     _ensure_schema()
@@ -196,7 +206,7 @@ def test_session_factory(engine):
     return async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-@pytest.fixture()
+@pytest_asyncio.fixture()
 async def session(test_session_factory) -> AsyncGenerator[AsyncSession, None]:
     """Provide a test session with rollback after each test."""
     async with test_session_factory() as sess:
@@ -214,7 +224,7 @@ def _reset_rate_limit() -> None:
         stack = getattr(stack, 'app', None)
 
 
-@pytest.fixture()
+@pytest_asyncio.fixture()
 async def async_client(session) -> AsyncGenerator[AsyncClient, None]:
     """Create an async test client with a real database session."""
 

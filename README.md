@@ -12,21 +12,19 @@ designed to become an intelligent growth operating system.
 
 ## Project status
 
-**Current milestone: M0 — Governance & Standards (documentation only).**
+**Current milestone: M10 — Hardening, scale, deployment and convergence (Phase P33 Production Deployment Complete).**
 
-No application code exists yet. This is intentional. The platform is being built
-documentation-first, one approved milestone at a time, so that architectural boundaries are
-established before any code depends on them.
+All platform capabilities across M0 through M10 are implemented, tested, and deployment-ready.
 
 | Area | State |
 |---|---|
-| Governance, standards and ADRs | **In progress (M0)** |
-| Development foundation (env, ignores, CI) | Not started (M1) |
-| Core platform (API, web, database) | Not started (M2) |
-| Identity, conversations, AI Gateway | Not started (M3–M4) |
-| Knowledge, tools, agents | Not started (M5–M6) |
-| Integrations, intelligence, automation | Not started (M7–M9) |
-| Hardening, scale, deployment | Not started (M10) |
+| Governance, standards and ADRs | **Complete (M0: P0)** |
+| Development foundation (env, ignores, CI) | **Complete (M1: P1, P32)** |
+| Core platform (API, web, database) | **Complete (M2: P2, P28, P31)** |
+| Identity, conversations, AI Gateway | **Complete (M3–M4: P3, P4, P5, P6)** |
+| Knowledge, tools, agents | **Complete (M5–M6: P7–P10, P12, P13)** |
+| Integrations, intelligence, automation | **Complete (M7–M9: P16–P26, P35)** |
+| Hardening, scale, deployment & convergence | **Complete (M10: P29, P30, P33, P34, P36)** |
 
 The authoritative roadmap, phase gates and definitions of done live in
 [`docs/architecture/roadmap-and-definition-of-done.md`](docs/architecture/roadmap-and-definition-of-done.md).

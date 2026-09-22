@@ -7,7 +7,7 @@ global.fetch = vi.fn();
 // Mock environment variables
 vi.stubGlobal('process', {
   env: {
-    NEXT_PUBLIC_API_URL: 'http://localhost:8000',
+    NEXT_PUBLIC_API_URL: '',
     NODE_ENV: 'test',
   },
 });
