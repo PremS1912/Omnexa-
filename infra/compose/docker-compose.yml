@@ -51,6 +51,8 @@ services:
       API_HOST: 0.0.0.0
       API_PORT: 8000
       DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
+      AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:-dev-insecure-secret-key-change-in-prod}
+      INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-01234567890123456789012345678901}
       LOG_LEVEL: debug
     volumes:
       - ../../apps/api:/app:cached
@@ -84,7 +86,8 @@ services:
       WORKER_POLL_INTERVAL_SECONDS: 1
       WORKER_LEASE_SECONDS: 30
       WORKER_MAX_ATTEMPTS: 3
-      AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET}
+      AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:-dev-insecure-secret-key-change-in-prod}
+      INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-01234567890123456789012345678901}
     volumes:
       - ../../apps/api/src:/app/src:cached
       - ../../apps/worker/worker.py:/app/worker.py:cached
@@ -111,6 +114,8 @@ services:
     environment:
       APP_ENV: development
       DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
+      AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:-dev-insecure-secret-key-change-in-prod}
+      INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-01234567890123456789012345678901}
     volumes:
       - ../../apps/api:/app:cached
     depends_on:
