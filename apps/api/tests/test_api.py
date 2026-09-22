@@ -3,12 +3,13 @@
 import uuid
 
 import pytest
+import pytest_asyncio
 from httpx import AsyncClient
 
 from omnexa.domains.jobs.schemas import JobCreate
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def auth_token(async_client: AsyncClient):
     """Register and return an access token for authenticated tests."""
     reg = await async_client.post(

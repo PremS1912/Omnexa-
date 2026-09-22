@@ -1,7 +1,7 @@
 """Tests for Phase 19: Google Search Console, Google Analytics, normalized observations, and SEO intelligence."""
 
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
 import httpx
@@ -600,7 +600,10 @@ async def test_seo_sync_service_routines(session: Any) -> None:
         ga_property_id="properties/777",
     )
 
-    with patch("omnexa.domains.integrations.service.IntegrationService.execute") as mock_exec:
+    with patch(
+        "omnexa.domains.integrations.service.IntegrationService.execute",
+        new_callable=AsyncMock,
+    ) as mock_exec:
         # Mock GSC execute
         mock_exec.side_effect = [
             {
@@ -688,7 +691,10 @@ async def test_seo_inspect_url_api(async_client: AsyncClient, session: Any) -> N
     assert site_res.status_code == 201
     site_id = site_res.json()["id"]
 
-    with patch("omnexa.domains.integrations.service.IntegrationService.execute") as mock_exec:
+    with patch(
+        "omnexa.domains.integrations.service.IntegrationService.execute",
+        new_callable=AsyncMock,
+    ) as mock_exec:
         mock_exec.return_value = {
             "inspection_result": {
                 "indexStatusResult": {

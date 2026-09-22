@@ -53,7 +53,7 @@ jobs:
 
     env:
       AUTH_ACCESS_TOKEN_SECRET: ci-test-secret
-      INTEGRATION_ENCRYPTION_KEY: 01234567890123456789012345678901
+      INTEGRATION_ENCRYPTION_KEY: "01234567890123456789012345678901"
       DATABASE_URL: postgresql+psycopg://omnexa:ci-test-password@localhost:5432/omnexa
       TEST_DATABASE_URL: postgresql+psycopg://omnexa:ci-test-password@localhost:5432/omnexa
 
