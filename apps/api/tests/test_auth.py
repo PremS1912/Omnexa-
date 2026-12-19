@@ -85,6 +85,38 @@ class TestAuthLogin:
         assert "refresh_token" in data
 
     @pytest.mark.asyncio
+    async def test_login_after_creating_second_owned_org(self, async_client: AsyncClient):
+        """Regression: multi-org owners got login 500 MultipleResultsFound."""
+        from omnexa.domains.auth.service import decode_access_token
+
+        suffix = uuid.uuid4().hex[:10]
+        email = f"multi-org-{suffix}@example.com"
+        reg = await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": email, "password": "password123"},
+        )
+        assert reg.status_code == 201
+        personal_org_id = reg.json()["organization"]["id"]
+        token = reg.json()["tokens"]["access_token"]
+
+        created = await async_client.post(
+            "/api/v1/organizations",
+            json={"name": "Second Org", "slug": f"second-{suffix}"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert created.status_code == 201
+        assert created.json()["organization"]["id"] != personal_org_id
+
+        response = await async_client.post(
+            "/api/v1/auth/login",
+            json={"email": email, "password": "password123"},
+        )
+        assert response.status_code == 200
+        # Login lands in the personal (earliest owned) organization.
+        payload = decode_access_token(response.json()["access_token"])
+        assert payload["org"] == personal_org_id
+
+    @pytest.mark.asyncio
     async def test_login_wrong_password(self, async_client: AsyncClient):
         await async_client.post(
             "/api/v1/auth/register",
