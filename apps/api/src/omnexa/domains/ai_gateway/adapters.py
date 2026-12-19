@@ -513,3 +513,59 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
         finally:
             if should_close:
                 await client.aclose()
+
+
+class OmniRouteAdapter(OpenAICompatibleAdapter):
+    """Adapter for OmniRoute, OMNEXA's designed AI route.
+
+    OmniRoute (https://github.com/ChrisCompton/omniroute, a fork of
+    diegosouzapw/OmniRoute; MIT) is a free, local-first AI gateway: one
+    OpenAI-compatible endpoint (default ``http://localhost:20128/v1``)
+    routing chat/embeddings/images/audio/reranking/web-search across
+    many upstream providers with auto-fallback, plus MCP + A2A. Model
+    ids are OmniRoute combos such as ``auto`` or ``auto/best-coding``;
+    the gateway API key (when the dashboard has one set) is sent as a
+    Bearer token. With no key configured, no Authorization header is
+    sent (local no-auth mode).
+
+    The base URL is operator configuration only (OMNIROUTE_BASE_URL) —
+    never user input — so a localhost/private address here is the
+    intended local deployment, not an SSRF vector. Requests still use
+    ``trust_env=False`` and no redirects (inherited client), and an
+    unreachable gateway raises ProviderUnavailable: fail closed, never
+    a fabricated answer.
+    """
+
+    provider_name = "omniroute"
+
+    def __init__(
+        self,
+        base_url: str = "http://localhost:20128/v1",
+        api_key: str = "",
+        client: httpx.AsyncClient | None = None,
+        default_timeout: float = 60.0,
+    ) -> None:
+        super().__init__(
+            base_url=base_url or "http://localhost:20128/v1",
+            api_key=api_key or "none",
+            provider_name="omniroute",
+            client=client,
+            default_timeout=default_timeout,
+        )
+
+    async def ping(self, timeout: float = 2.0) -> bool:
+        """True when the OmniRoute gateway answers ``GET /models``.
+
+        Used by readiness reporting so "configured" vs "reachable" is
+        honest. Any error (unreachable, timeout, non-200) is False.
+        """
+        client = self._get_client(timeout)
+        should_close = self._custom_client is None
+        try:
+            response = await client.get(f"{self.base_url}/models", headers=self._get_headers())
+            return response.status_code == 200
+        except httpx.RequestError:
+            return False
+        finally:
+            if should_close:
+                await client.aclose()

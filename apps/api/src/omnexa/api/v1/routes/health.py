@@ -85,7 +85,41 @@ async def readyz(request: Request) -> JSONResponse:
         )
 
     provider = cfg.ai_provider.strip().lower()
-    if provider and provider != "test" and cfg.ai_model.strip():
+    if provider == "omniroute":
+        # OmniRoute is the designated AI route (ADR-0024): report
+        # configured vs actually reachable honestly. Only the host is
+        # shown — never the gateway key.
+        from omnexa.domains.ai_gateway.adapters import OmniRouteAdapter
+
+        base_url = (
+            cfg.ai_base_url.strip()
+            or getattr(cfg, "omniroute_base_url", "http://localhost:20128/v1").strip()
+        )
+        host = urlparse(base_url).hostname or "unknown"
+        adapter = OmniRouteAdapter(
+            base_url=base_url,
+            api_key=cfg.ai_api_key.strip() or getattr(cfg, "omniroute_api_key", "").strip(),
+        )
+        if await adapter.ping():
+            checks.append(
+                {
+                    "name": "ai_provider",
+                    "status": "pass",
+                    "detail": f"OmniRoute configured and reachable at {host}",
+                }
+            )
+        else:
+            checks.append(
+                {
+                    "name": "ai_provider",
+                    "status": "degraded",
+                    "detail": (
+                        f"OmniRoute configured at {host} but not reachable; "
+                        "AI routes fail closed with 503 until it is up"
+                    ),
+                }
+            )
+    elif provider and provider != "test" and cfg.ai_model.strip():
         checks.append(
             {"name": "ai_provider", "status": "pass", "detail": f"Provider {provider} configured"}
         )

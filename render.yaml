@@ -1,11 +1,13 @@
 # OMNEXA — Render Blueprint (one-click deploy)
 #
-# Creates: free PostgreSQL + API web service + Web (Next.js PWA) service.
+# Creates: free PostgreSQL + API + Web (Next.js PWA) + OmniRoute
+# (OMNEXA's designated AI gateway, ADR-0024) services.
 # Guide: docs/operations/deploy-render.md
 #
 # Service names decide the public URLs:
 #   https://omnexa-api-723h.onrender.com   (API)
 #   https://omnexa-web.onrender.com   (Web app / installable PWA)
+#   https://omnexa-omniroute.onrender.com   (OmniRoute dashboard + /v1 API)
 # If a name is already taken on Render, Render adds a suffix — then update
 # NEXT_PUBLIC_API_URL (web), CORS_ORIGINS and TRUSTED_HOSTS (api) to the
 # real URLs/hostname and redeploy both services. See the guide, step 5.
@@ -79,13 +81,29 @@ services:
       # in the Render dashboard to your own email to enable /admin.
       - key: PLATFORM_ADMIN_EMAILS
         value: ""
-      # AI provider: empty = not configured, AI endpoints fail closed
-      # with 503 in production (no test/fake adapter answers). Set
-      # AI_PROVIDER to ollama/openai_compatible/vllm/cloud plus
-      # AI_BASE_URL, AI_API_KEY (not needed for ollama) and AI_MODEL
-      # in the Render dashboard to enable real AI responses.
+      # AI route (ADR-0024): OmniRoute is OMNEXA's designated AI
+      # gateway and the default provider. It runs as the
+      # omnexa-omniroute service below. Until that service is set up
+      # (dashboard password, a connected provider, gateway API key —
+      # see docs/operations/deploy-render.md), AI endpoints fail
+      # closed with 503; no test/fake adapter answers in production.
+      # WARNING: if Render added a suffix to the omniroute service
+      # name, update OMNIROUTE_BASE_URL to its real URL + /v1.
       - key: AI_PROVIDER
-        value: ""
+        value: omniroute
+      - key: OMNIROUTE_BASE_URL
+        value: https://omnexa-omniroute.onrender.com/v1
+      # Paste the gateway API key created in the OmniRoute dashboard
+      # (Endpoints page) into this value in the Render dashboard,
+      # then redeploy omnexa-api. Leave blank on first Blueprint
+      # apply if prompted before the dashboard exists.
+      - key: OMNIROUTE_API_KEY
+        sync: false
+      - key: OMNIROUTE_MODEL
+        value: auto
+      # Optional overrides / other providers (ollama,
+      # openai_compatible, vllm, cloud): AI_BASE_URL/AI_API_KEY/
+      # AI_MODEL override the OMNIROUTE_* values when set.
       - key: AI_BASE_URL
         value: ""
       - key: AI_API_KEY
@@ -108,6 +126,46 @@ services:
       # requires a redeploy. Must match the real API URL (see header).
       - key: NEXT_PUBLIC_API_URL
         value: https://omnexa-api-723h.onrender.com
+
+  # ---------------------------------------------------------- OmniRoute ---
+  # OMNEXA's designated AI gateway (ADR-0024):
+  # https://github.com/ChrisCompton/omniroute (fork of
+  # diegosouzapw/OmniRoute, MIT). The published Docker image is
+  # diegosouzapw/omniroute; it serves the dashboard + OpenAI-compatible
+  # /v1 API on $PORT (Render injects PORT; locally it is 20128).
+  #
+  # SECURITY: the dashboard is publicly reachable at this service's
+  # URL. INITIAL_PASSWORD below is prompted at Blueprint apply — set a
+  # STRONG password immediately; OmniRoute's fallback when unset is a
+  # well-known default. Anyone who can sign in to the dashboard can
+  # spend your connected provider quota.
+  #
+  # FREE-TIER LIMITS (honest): the disk is EPHEMERAL — OmniRoute's
+  # SQLite state in /app/data (provider connections, API keys,
+  # dashboard password) is LOST on every redeploy/restart unless a
+  # paid persistent disk is attached. Expect to redo the dashboard
+  # setup after redeploys on the free plan. The service also sleeps
+  # when idle (first AI call wakes it, 30-60s) and free memory is
+  # small, hence the conservative OMNIROUTE_MEMORY_MB heap cap; if it
+  # OOM-crashes, upgrade the plan or run OmniRoute locally instead
+  # (docs/operations/omniroute.md).
+  - type: web
+    name: omnexa-omniroute
+    runtime: image
+    plan: free
+    image:
+      url: docker.io/diegosouzapw/omniroute:latest
+    healthCheckPath: /
+    envVars:
+      # Dashboard password — you are prompted for this value when
+      # applying the Blueprint. Use a strong, unique password.
+      - key: INITIAL_PASSWORD
+        sync: false
+      # Conservative Node heap for the free tier's small memory.
+      - key: OMNIROUTE_MEMORY_MB
+        value: "384"
+      - key: DATA_DIR
+        value: /app/data
 
   # ------------------------------------------------------------- Worker ---
   # Background workers are a PAID service type on Render (no free tier),

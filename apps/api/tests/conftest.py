@@ -39,6 +39,11 @@ def _resolve_test_database_url() -> str:
     return _LOCAL_TEST_DATABASE_URL
 
 
+# Deterministic AI provider for tests: the app default is omniroute
+# (ADR-0024), which would try to reach a real gateway. Tests that
+# exercise provider selection construct Settings explicitly.
+if "AI_PROVIDER" not in os.environ:
+    os.environ["AI_PROVIDER"] = "test"
 if "AUTH_ACCESS_TOKEN_SECRET" not in os.environ:
     os.environ["AUTH_ACCESS_TOKEN_SECRET"] = "dev-only-not-real"
 if "FILES_LOCAL_DIR" not in os.environ:

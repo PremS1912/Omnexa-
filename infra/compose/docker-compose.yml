@@ -55,6 +55,14 @@ services:
       INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-01234567890123456789012345678901}
       PYTHONPATH: /app/src
       LOG_LEVEL: debug
+      # AI route (ADR-0024): OmniRoute by default. With the omniroute
+      # profile below, the gateway is reachable at omniroute:20128 on
+      # the compose network; without it, point OMNIROUTE_BASE_URL at an
+      # OmniRoute running on the host (http://host.docker.internal:20128/v1).
+      AI_PROVIDER: ${AI_PROVIDER:-omniroute}
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-http://omniroute:20128/v1}
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY:-}
+      OMNIROUTE_MODEL: ${OMNIROUTE_MODEL:-auto}
     volumes:
       - ../../apps/api:/app:cached
       - ../../packages:/app/packages:cached
@@ -150,9 +158,40 @@ services:
         reservations:
           memory: 256M
 
+  # OmniRoute — OMNEXA's designated AI gateway (ADR-0024),
+  # https://github.com/ChrisCompton/omniroute (published image:
+  # diegosouzapw/omniroute). Optional profile:
+  #   docker compose -f infra/compose/docker-compose.yml --profile omniroute up -d
+  # Dashboard: http://localhost:20128 — set a strong INITIAL_PASSWORD
+  # in your shell/.env first; the upstream fallback password is
+  # well-known. State persists in the omniroute_data volume (/app/data).
+  omniroute:
+    image: diegosouzapw/omniroute:latest
+    container_name: omnexa-omniroute
+    profiles: ["omniroute"]
+    environment:
+      PORT: "20128"
+      INITIAL_PASSWORD: ${OMNIROUTE_INITIAL_PASSWORD:-}
+      OMNIROUTE_MEMORY_MB: ${OMNIROUTE_MEMORY_MB:-1024}
+      DATA_DIR: /app/data
+    volumes:
+      - omniroute_data:/app/data
+    ports:
+      - "127.0.0.1:20128:20128"
+    networks:
+      - omnexa-internal
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 256M
+
+
 volumes:
   postgres_data:
     driver: local
+  omniroute_data:
 
 networks:
   omnexa-internal:
