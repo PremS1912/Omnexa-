@@ -65,3 +65,20 @@ diverged from them; instead, a new ADR records the corrected or superseding deci
 - **Technology stack** — [`docs/architecture/technology-stack.md`](../architecture/technology-stack.md)
 - **Development workflow** — [`docs/development/workflow.md`](../development/workflow.md)
 - **Security guidelines** — [`docs/security/security-guidelines.md`](../security/security-guidelines.md)
+
+
+## Known divergences (2026-12-19 fault review)
+
+ADRs are immutable; where implementation currently diverges, it is
+recorded here instead of editing the ADR. Each needs either an
+implementation fix or a superseding ADR (owner decision):
+
+| ADR | Divergence today |
+|---|---|
+| 0009 pgvector | Optional: JSONB cosine fallback is the default path; pgvector column only where the extension exists (migration 0025). Embeddings fail closed in production until a real provider is configured. |
+| 0012 blob storage | Local-disk backend is the Render/Compose default (ephemeral); S3-compatible backend exists but must be configured. |
+| 0013 no dangerous execution in API | Sandbox is a gated subprocess runtime, not a container/VM boundary; production-disabled. Browser (P15) is interface-only. |
+| 0015 forward-only migrations | Downgrades exist but are untested/destructive; treat as forward-only. Render free tier migrates in the API entrypoint (single instance). |
+| 0020 immutable promotion | No GHCR/staging/promotion pipeline exists; CI builds images, Render/Compose rebuild from source. Echo deploy jobs removed 2026-12-19. |
+| 0024 OmniRoute gateway | Default provider, but free-tier Render instance has ephemeral state and a public dashboard; pinned image + generated password + paid disk option in `render.yaml`. Endpoint path `/api/v1` vs `/v1` varies by install (dashboard is authority). |
+| 0014 | Number reserved, never assigned — intentional gap, not a lost ADR. |

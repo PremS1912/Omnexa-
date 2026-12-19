@@ -50,9 +50,13 @@ def pgvector_requested() -> bool:
 
 def vector_literal(vector: list[float]) -> str:
     """Format a vector as a pgvector text literal (``[0.1,0.2,...]``)."""
+    if any(not math.isfinite(float(value)) for value in vector):
+        raise ValueError("Embedding vector contains non-finite values")
     return "[" + ",".join(repr(float(value)) for value in vector) + "]"
 
 
 def is_zero_vector(vector: list[float]) -> bool:
     """pgvector cosine distance is NaN for zero vectors; detect upfront."""
-    return not vector or math.sqrt(sum(value * value for value in vector)) == 0.0
+    if not vector or any(not math.isfinite(value) for value in vector):
+        return True
+    return math.sqrt(sum(value * value for value in vector)) == 0.0

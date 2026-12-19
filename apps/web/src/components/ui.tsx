@@ -2,13 +2,16 @@
 
 export const cardClass =
   'bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6';
+// placeholder-slate-500 (4.76:1 on white) / dark:placeholder-slate-400
+// (6.96:1 on slate-900); py-2.5 keeps the target >= 40px tall.
 export const inputClass =
-  'w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm disabled:opacity-50';
+  'w-full px-3 py-2.5 min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm disabled:opacity-50';
 export const labelClass = 'block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1';
+// primary-600 is #0369a1: white text is 5.93:1 (WCAG AA). min-h 40px.
 export const primaryButtonClass =
-  'px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50';
+  'inline-flex items-center justify-center min-h-[40px] px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50';
 export const secondaryButtonClass =
-  'px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 rounded-lg hover:border-primary-400 transition-colors disabled:opacity-50';
+  'inline-flex items-center justify-center min-h-[40px] px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 rounded-lg hover:border-primary-400 transition-colors disabled:opacity-50';
 
 export function PageHeader({ title, description }: { title: string; description?: string }) {
   return (
@@ -23,9 +26,12 @@ export function PageHeader({ title, description }: { title: string; description?
 
 export function LoadingState({ label }: { label: string }) {
   return (
-    <div className={cardClass} role="status">
-      <div className="inline-block animate-spin h-5 w-5 border-2 border-primary-500 border-t-transparent rounded-full" />
-      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{label}</p>
+    <div className={cardClass} role="status" aria-label={label}>
+      <div
+        aria-hidden="true"
+        className="inline-block animate-spin h-5 w-5 border-2 border-primary-500 border-t-transparent rounded-full"
+      />
+      <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{label}</p>
     </div>
   );
 }
@@ -34,7 +40,7 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className={`${cardClass} text-center`}>
       <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{title}</p>
-      {hint && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{hint}</p>}
+      {hint && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{hint}</p>}
     </div>
   );
 }
@@ -43,13 +49,18 @@ export function ErrorState({
   title,
   message,
   onRetry,
+  retryLabel,
+  id,
 }: {
   title: string;
   message: string;
   onRetry?: () => void;
+  retryLabel?: string;
+  id?: string;
 }) {
   return (
     <div
+      id={id}
       role="alert"
       className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6"
     >
@@ -60,9 +71,9 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors"
+          className="mt-4 inline-flex items-center min-h-[40px] px-4 py-2.5 bg-red-700 text-white text-sm rounded-lg hover:bg-red-800 transition-colors"
         >
-          Retry
+          {retryLabel ?? 'Retry'}
         </button>
       )}
     </div>

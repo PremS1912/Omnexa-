@@ -1,6 +1,7 @@
 """Conversations routes - projects, conversations, messages."""
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
@@ -10,7 +11,11 @@ from omnexa.domains.ai_gateway.exceptions import (
     GatewayNotImplemented,
     ProviderNotConfigured,
 )
-from omnexa.domains.auth.deps import get_current_user
+from omnexa.domains.auth.deps import (
+    get_current_user,
+    get_member_organization_id,
+    resolve_member_organization_id,
+)
 from omnexa.domains.auth.models import User
 from omnexa.domains.conversations.chat import ChatService
 from omnexa.domains.conversations.deps import (
@@ -70,11 +75,11 @@ async def create_project(
     user: User = Depends(get_current_user),
     service: ProjectService = Depends(get_project_service),
 ) -> ProjectResponse:
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     return await service.create(
-        organization_id=uuid.UUID(str(org_id)),
+        organization_id=org_id,
         project_create=body,
     )
 
@@ -82,17 +87,17 @@ async def create_project(
 @projects_router.get("", response_model=ProjectListResponse)
 async def list_projects(
     request: Request,
-    cursor: str | None = Query(None, description="Pagination cursor"),
+    cursor: uuid.UUID | None = Query(None, description="Pagination cursor"),
     limit: int = Query(20, ge=1, le=100, description="Maximum items to return"),
     user: User = Depends(get_current_user),
     service: ProjectService = Depends(get_project_service),
 ) -> ProjectListResponse:
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     projects = await service.list_by_organization(
-        organization_id=uuid.UUID(str(org_id)),
-        cursor=uuid.UUID(cursor) if cursor else None,
+        organization_id=org_id,
+        cursor=cursor,
         limit=limit,
     )
     has_more = len(projects) > limit
@@ -112,9 +117,9 @@ async def get_project(
     user: User = Depends(get_current_user),
     service: ProjectService = Depends(get_project_service),
 ) -> ProjectResponse:
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     project = await service.get_by_id(project_id)
     if project is None or str(project.organization_id) != str(org_id):
         # Tenant check (same as conversations/messages): another
@@ -135,11 +140,11 @@ async def create_conversation(
     user: User = Depends(get_current_user),
     service: ConversationService = Depends(get_conversation_service),
 ) -> ConversationResponse:
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     return await service.create(
-        organization_id=uuid.UUID(str(org_id)),
+        organization_id=org_id,
         conversation_create=body,
     )
 
@@ -147,18 +152,18 @@ async def create_conversation(
 @conversations_router.get("", response_model=ConversationListResponse)
 async def list_conversations(
     request: Request,
-    cursor: str | None = Query(None, description="Pagination cursor"),
+    cursor: uuid.UUID | None = Query(None, description="Pagination cursor"),
     limit: int = Query(20, ge=1, le=100, description="Maximum items to return"),
     project_id: uuid.UUID | None = Query(None, description="Filter by project"),
     user: User = Depends(get_current_user),
     service: ConversationService = Depends(get_conversation_service),
 ) -> ConversationListResponse:
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     conversations = await service.list_by_organization(
-        organization_id=uuid.UUID(str(org_id)),
-        cursor=uuid.UUID(cursor) if cursor else None,
+        organization_id=org_id,
+        cursor=cursor,
         limit=limit,
         project_id=project_id,
     )
@@ -179,9 +184,9 @@ async def get_conversation(
     user: User = Depends(get_current_user),
     service: ConversationService = Depends(get_conversation_service),
 ) -> ConversationResponse:
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     conversation = await service.get_by_id(conversation_id)
     if conversation is None or str(conversation.organization_id) != str(org_id):
         raise HTTPException(status_code=404, detail="Conversation not found")
@@ -207,12 +212,12 @@ async def create_message(
     ``unavailable`` (production without a configured provider) /
     ``failed`` state — never a fabricated reply.
     """
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     try:
         return await service.create_message_with_reply(
-            organization_id=uuid.UUID(str(org_id)),
+            organization_id=org_id,
             body=body,
         )
     except ConversationNotFound as exc:
@@ -223,18 +228,18 @@ async def create_message(
 async def list_messages(
     request: Request,
     conversation_id: uuid.UUID | None = Query(None, description="Filter by conversation"),
-    cursor: str | None = Query(None, description="Pagination cursor"),
+    cursor: uuid.UUID | None = Query(None, description="Pagination cursor"),
     limit: int = Query(50, ge=1, le=200, description="Maximum items to return"),
     user: User = Depends(get_current_user),
     service: MessageService = Depends(get_message_service),
 ) -> MessageListResponse:
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     messages = await service.list_by_organization(
-        organization_id=uuid.UUID(str(org_id)),
+        organization_id=org_id,
         conversation_id=conversation_id,
-        cursor=uuid.UUID(cursor) if cursor else None,
+        cursor=cursor,
         limit=limit,
     )
     has_more = len(messages) > limit
@@ -254,9 +259,9 @@ async def get_message(
     user: User = Depends(get_current_user),
     service: MessageService = Depends(get_message_service),
 ) -> MessageResponse:
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    if service.session is None:  # pragma: no cover - wiring invariant
+        raise HTTPException(status_code=503, detail="Chat service unavailable")
+    org_id = await resolve_member_organization_id(request, user, service.session)
     message = await service.get_by_id(message_id)
     if message is None or str(message.organization_id) != str(org_id):
         raise HTTPException(status_code=404, detail="Message not found")
@@ -272,6 +277,7 @@ async def get_message(
 async def chat_stream(
     request: Request,
     body: MessageCreate,
+    organization_id: Annotated[uuid.UUID, Depends(get_member_organization_id)],
     user: User = Depends(get_current_user),
     service: ChatService = Depends(get_stream_chat_service),
 ) -> StreamingResponse:
@@ -285,16 +291,14 @@ async def chat_stream(
     Events: ``start`` / ``delta`` / ``done`` / ``cancelled`` / ``error``,
     each a JSON ``data:`` frame carrying conversation/message ids.
     """
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    org_id = organization_id
     if body.role != "user" or not (body.content or "").strip():
         raise HTTPException(
             status_code=422,
             detail="Streaming chat requires a non-empty user message.",
         )
     try:
-        prepared = await service.prepare_stream(uuid.UUID(str(org_id)), body)
+        prepared = await service.prepare_stream(org_id, body)
     except ProviderNotConfigured as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -44,7 +44,10 @@ class ConversationResponse(BaseModel):
 
 class MessageCreate(BaseModel):
     conversation_id: UUID
-    role: str = Field(pattern="^(user|assistant|system|tool)$")
+    # Clients may only post user messages. assistant/system/tool rows
+    # are created server-side; accepting them here would let a client
+    # inject fake system prompts / tool results into history.
+    role: str = Field(default="user", pattern="^user$")
     content: str | None = None
     model: str | None = None
     provider: str | None = None

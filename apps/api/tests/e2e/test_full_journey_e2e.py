@@ -154,7 +154,9 @@ async def test_full_user_journey(async_client: AsyncClient) -> None:
     run = await async_client.post(
         f"/api/v1/agents/{parent}/runs",
         headers=headers,
-        json={"goal": "Summarise the pricing guide"},
+        # execute=False: create pending, drive explicitly via /resume
+        # (default execute=True starts the loop in the background).
+        json={"goal": "Summarise the pricing guide", "execute": False},
     )
     assert run.status_code == 202, run.text
     run_id = run.json()["id"]
@@ -171,7 +173,8 @@ async def test_full_user_journey(async_client: AsyncClient) -> None:
     parent_run = await async_client.post(
         f"/api/v1/agents/{parent}/runs",
         headers=headers,
-        json={"goal": "Delegate a subtask"},
+        # Delegation parent is driven through /delegate, not background.
+        json={"goal": "Delegate a subtask", "execute": False},
     )
     assert parent_run.status_code == 202, parent_run.text
     parent_run_id = parent_run.json()["id"]

@@ -1,8 +1,44 @@
 /** @type {import('next').NextConfig} */
+
+// The browser may call the API cross-origin when NEXT_PUBLIC_API_URL is
+// an absolute URL; allow exactly that origin in connect-src.
+function apiOrigin() {
+  const raw = process.env.NEXT_PUBLIC_API_URL;
+  if (!raw) return '';
+  try {
+    return ` ${new URL(raw).origin}`;
+  } catch {
+    return '';
+  }
+}
+
+// Next.js injects inline bootstrap scripts, so script-src needs
+// 'unsafe-inline' until a nonce middleware is adopted; everything
+// else is locked to same-origin. No eval, no objects, no framing.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  `connect-src 'self'${apiOrigin()}`,
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
+  env: {
+    // Changes every build; the service worker uses it as its cache
+    // version so deploys never serve a stale shell from an old cache.
+    NEXT_PUBLIC_BUILD_ID: process.env.NEXT_PUBLIC_BUILD_ID || Date.now().toString(36),
+  },
   experimental: {
     optimizePackageImports: ['@omnexa/contracts'],
   },
@@ -11,9 +47,20 @@ const nextConfig = {
       {
         source: '/:path*',
         headers: [
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          // Browsers ignore HSTS over plain http (local dev).
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains',
+          },
+          {
+            key: 'Permissions-Policy',
+            value:
+              'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+          },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
@@ -33,21 +80,23 @@ const nextConfig = {
     ];
   },
   async rewrites() {
+    // Server-side API target, resolved at server start (NOT baked
+    // into the browser bundle): API_PROXY_URL (full override) wins,
+    // then API_PROXY_HOSTPORT (Render fromService internal hostport),
+    // then a non-empty NEXT_PUBLIC_API_URL (legacy direct mode), then
+    // local dev. With NEXT_PUBLIC_API_URL='' the browser stays
+    // same-origin and this rewrite is the only API hop (C3).
+    const apiTarget = (
+      process.env.API_PROXY_URL ||
+      (process.env.API_PROXY_HOSTPORT ? `http://${process.env.API_PROXY_HOSTPORT}` : '') ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      'http://localhost:8000'
+    ).replace(/\/$/, '');
     return [
-      {
-        source: '/api/:path*',
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/:path*`,
-      },
-      {
-        // Health probes live at the API root, not under /api; without
-        // these the web client /healthz + /readyz calls 404 on Next.
-        source: '/healthz',
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/healthz`,
-      },
-      {
-        source: '/readyz',
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/readyz`,
-      },
+      { source: '/api/:path*', destination: `${apiTarget}/api/:path*` },
+      // Health probes live at the API root, not under /api.
+      { source: '/healthz', destination: `${apiTarget}/healthz` },
+      { source: '/readyz', destination: `${apiTarget}/readyz` },
     ];
   },
 };

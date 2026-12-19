@@ -1,6 +1,6 @@
 # Roadmap and Definition of Done
 
-**Status:** updated 19 December 2026 after the 100% integration pass (streaming, sandbox, platform, e2e and frontend workstreams merged into `muse/do-all`). Code-complete for the defined scope except the owner/hardware gates listed below; limits in the table are stated honestly and must not be read as complete where they say Partial/Core-with-limits. This document is the authority for
+**Status:** updated 19 December 2026 after the integration pass. Implemented to the extent stated per row; several phases are partial/interface-only/gated (see table) — not "complete". limits in the table are stated honestly and must not be read as complete where they say Partial/Core-with-limits. This document is the authority for
 **what is built when** and **what "done" means**. The phase-status table in §1.1 is the honest
 current state (it replaces earlier "complete" claims the audit found overstated); the milestone
 plan below remains the target structure.

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiClient } from '@/lib/api-client';
+import { ApiError, apiClient } from '@/lib/api-client';
 import { AuthProvider } from '@/lib/auth-context';
 
 import { AppShell } from './AppShell';
@@ -24,7 +24,6 @@ vi.mock('@/lib/api-client', () => ({
     }
   },
   apiClient: {
-    getStoredAccessToken: vi.fn(),
     getMe: vi.fn(),
     logout: vi.fn(),
   },
@@ -48,15 +47,14 @@ describe('AppShell', () => {
     pathname = '/agents';
   });
 
-  it('redirects to login with next= when there is no token', async () => {
-    mockApiClient.getStoredAccessToken.mockReturnValue(null);
+  it('redirects to login with next= when the session check 401s', async () => {
+    mockApiClient.getMe.mockRejectedValue(new ApiError('unauthorized', 401));
     renderShell();
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/login?next=%2Fagents'));
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
   });
 
   it('shows navigation, user email and content when authenticated', async () => {
-    mockApiClient.getStoredAccessToken.mockReturnValue('tok');
     mockApiClient.getMe.mockResolvedValue({
       id: 'u1',
       email: 'alex@example.com',
@@ -72,7 +70,6 @@ describe('AppShell', () => {
   });
 
   it('logs out and returns to login', async () => {
-    mockApiClient.getStoredAccessToken.mockReturnValue('tok');
     mockApiClient.getMe.mockResolvedValue({ id: 'u1', email: 'a@b.c', organizations: [] });
     mockApiClient.logout.mockResolvedValue(undefined);
     renderShell();

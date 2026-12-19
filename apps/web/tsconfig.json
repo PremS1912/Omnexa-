@@ -17,6 +17,6 @@
       "@omnexa/contracts": ["../../packages/contracts/src"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "tests/e2e"]
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "scripts/**/*.js", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
 }

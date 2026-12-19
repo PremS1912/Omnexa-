@@ -1,55 +1,99 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { JobListResponse, JobStatus } from '@omnexa/contracts';
 
-import { ApiError, apiClient } from '@/lib/api-client';
+import { ApiError, apiClient, isAbortError } from '@/lib/api-client';
 
 interface JobsListProps {
   onUnauthorized?: () => void;
 }
 
+const PAGE_SIZE = 20;
+const POLL_MS = 30_000;
+const MAX_PAGES = 25;
+
 export function JobsList({ onUnauthorized }: JobsListProps = {}) {
-  const [jobs, setJobs] = useState<JobListResponse['items']>([]);
+  const [jobs, setJobs] = useState<JobListResponse['items'] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState<{
     nextCursor: string | null;
     hasMore: boolean;
   }>({ nextCursor: null, hasMore: false });
+  const pagesLoaded = useRef(0);
+  const sequence = useRef(0);
 
-  const fetchJobs = useCallback(
-    async (cursor?: string) => {
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await apiClient.getJobs({ cursor, limit: 20 });
-        setJobs(response.items);
-        setPagination({
-          nextCursor: response.next_cursor ?? null,
-          hasMore: response.has_more,
-        });
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) {
-          onUnauthorized?.();
-          return;
-        }
-        setError(err instanceof Error ? err.message : 'Failed to fetch jobs');
-      } finally {
-        setLoading(false);
+  const fetchFirstPage = useCallback(async () => {
+    const mine = ++sequence.current;
+    try {
+      setLoading(true);
+      const response = await apiClient.getJobs({ limit: PAGE_SIZE });
+      if (sequence.current !== mine) return;
+      setJobs(response.items);
+      setPagination({
+        nextCursor: response.next_cursor ?? null,
+        hasMore: response.has_more,
+      });
+      pagesLoaded.current = 1;
+      setError(null);
+    } catch (err) {
+      if (sequence.current !== mine || isAbortError(err)) return;
+      if (err instanceof ApiError && err.status === 401) {
+        onUnauthorized?.();
+        return;
       }
-    },
-    [onUnauthorized]
-  );
+      // Keep any already-loaded jobs; the error is shown alongside.
+      setError(err instanceof Error ? err.message : 'Failed to fetch jobs');
+    } finally {
+      if (sequence.current === mine) setLoading(false);
+    }
+  }, [onUnauthorized]);
+
+  const loadMore = useCallback(async () => {
+    if (!pagination.nextCursor || loadingMore || pagesLoaded.current >= MAX_PAGES) return;
+    const mine = ++sequence.current;
+    try {
+      setLoadingMore(true);
+      const response = await apiClient.getJobs({
+        cursor: pagination.nextCursor,
+        limit: PAGE_SIZE,
+      });
+      if (sequence.current !== mine) return;
+      // Append, de-duplicated by id (pages can overlap while jobs run).
+      setJobs((prev) => {
+        const seen = new Set((prev ?? []).map((job) => job.id));
+        return [...(prev ?? []), ...response.items.filter((job) => !seen.has(job.id))];
+      });
+      setPagination({
+        nextCursor: response.next_cursor ?? null,
+        hasMore: response.has_more,
+      });
+      pagesLoaded.current += 1;
+      setError(null);
+    } catch (err) {
+      if (sequence.current !== mine || isAbortError(err)) return;
+      if (err instanceof ApiError && err.status === 401) {
+        onUnauthorized?.();
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Failed to fetch jobs');
+    } finally {
+      if (sequence.current === mine) setLoadingMore(false);
+    }
+  }, [pagination.nextCursor, loadingMore, onUnauthorized]);
 
   useEffect(() => {
-    void fetchJobs();
+    void fetchFirstPage();
     const interval = setInterval(() => {
-      void fetchJobs();
-    }, 30000);
+      // Polling refreshes the first page only; once the user has
+      // paged further, don't yank their place away.
+      if (pagesLoaded.current <= 1) void fetchFirstPage();
+    }, POLL_MS);
     return () => clearInterval(interval);
-  }, [fetchJobs]);
+  }, [fetchFirstPage]);
 
   const getStatusColor = (status: JobStatus) => {
     switch (status) {
@@ -68,14 +112,14 @@ export function JobsList({ onUnauthorized }: JobsListProps = {}) {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString();
-  };
-
-  if (loading && jobs.length === 0) {
+  if (loading && jobs === null) {
     return (
-      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
-        <div className="animate-pulse space-y-4">
+      <div
+        role="status"
+        aria-label="Loading jobs"
+        className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6"
+      >
+        <div aria-hidden="true" className="animate-pulse space-y-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-16 bg-slate-200 dark:bg-slate-700 rounded"></div>
           ))}
@@ -84,124 +128,130 @@ export function JobsList({ onUnauthorized }: JobsListProps = {}) {
     );
   }
 
-  if (error) {
+  if (error && jobs === null) {
     return (
-      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
-        <div className="flex items-center gap-3 text-red-700 dark:text-red-300">
-          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-            <path
-              fillRule="evenodd"
-              d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-              clipRule="evenodd"
-            />
-          </svg>
-          <p>Failed to load jobs: {error}</p>
-        </div>
+      <div
+        role="alert"
+        className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6"
+      >
+        <p className="text-red-700 dark:text-red-300">Failed to load jobs: {error}</p>
         <button
-          onClick={() => {
-            void fetchJobs();
-          }}
-          className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
+          type="button"
+          onClick={() => void fetchFirstPage()}
+          className="mt-4 inline-flex items-center min-h-[40px] px-4 py-2.5 bg-red-700 text-white text-sm rounded-lg hover:bg-red-800 transition-colors"
         >
-          Retry
+          Retry loading jobs
         </button>
       </div>
     );
   }
 
+  const rows = jobs ?? [];
+
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-slate-50 dark:bg-slate-800/50">
-            <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                ID
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Type
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Status
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Created
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Updated
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Progress
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-            {jobs.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
-                >
-                  No jobs found
-                </td>
-              </tr>
-            ) : (
-              jobs.map((job) => (
-                <tr key={job.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <td className="px-4 py-3 font-mono text-sm text-slate-900 dark:text-slate-100">
-                    {job.id.slice(0, 8)}…
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
-                    {job.type}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(job.status)}`}
-                    >
-                      {job.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400 font-mono">
-                    {formatDate(job.created_at)}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400 font-mono">
-                    {formatDate(job.updated_at)}
-                  </td>
-                  <td className="px-4 py-3">
-                    {job.progress !== null && job.progress !== undefined && (
-                      <div
-                        role="progressbar"
-                        aria-valuenow={job.progress}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="w-32 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"
-                      >
-                        <div
-                          className="h-full bg-primary-500 transition-all duration-300"
-                          style={{ width: `${Math.min(100, Math.max(0, job.progress))}%` }}
-                        />
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      {pagination.hasMore && (
-        <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700">
+    <div>
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 flex flex-wrap items-center gap-3"
+        >
+          <p className="text-sm text-red-700 dark:text-red-300">
+            Could not refresh jobs (showing last known list): {error}
+          </p>
           <button
-            onClick={() => {
-              void fetchJobs(pagination.nextCursor ?? undefined);
-            }}
-            disabled={loading}
-            className="w-full px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            type="button"
+            onClick={() => void fetchFirstPage()}
+            className="inline-flex items-center min-h-[40px] px-4 py-2.5 bg-red-700 text-white text-sm rounded-lg hover:bg-red-800 transition-colors"
           >
-            {loading ? 'Loading...' : 'Load More'}
+            Retry loading jobs
           </button>
         </div>
       )}
+      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <caption className="sr-only">Jobs</caption>
+            <thead className="bg-slate-50 dark:bg-slate-800/50">
+              <tr>
+                {['ID', 'Type', 'Status', 'Created', 'Updated', 'Progress'].map((heading) => (
+                  <th
+                    key={heading}
+                    scope="col"
+                    className="px-4 py-3 text-left text-xs font-medium text-slate-600 dark:text-slate-400 uppercase tracking-wider"
+                  >
+                    {heading}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+              {rows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-slate-600 dark:text-slate-400"
+                  >
+                    No jobs found
+                  </td>
+                </tr>
+              ) : (
+                rows.map((job) => (
+                  <tr key={job.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td className="px-4 py-3 font-mono text-sm text-slate-900 dark:text-slate-100">
+                      {job.id.slice(0, 8)}…
+                    </td>
+                    <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
+                      {job.type}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(job.status)}`}
+                      >
+                        {job.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400 font-mono">
+                      {new Date(job.created_at).toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400 font-mono">
+                      {new Date(job.updated_at).toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      {job.progress !== null && job.progress !== undefined && (
+                        <div
+                          role="progressbar"
+                          aria-label={`Job ${job.id.slice(0, 8)} progress`}
+                          aria-valuenow={job.progress}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          className="w-32 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"
+                        >
+                          <div
+                            className="h-full bg-primary-500 transition-all duration-300"
+                            style={{ width: `${Math.min(100, Math.max(0, job.progress))}%` }}
+                          />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {pagination.hasMore && pagesLoaded.current < MAX_PAGES && (
+          <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+              className="w-full inline-flex items-center justify-center min-h-[40px] px-4 py-2.5 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {loadingMore ? 'Loading…' : 'Load More'}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

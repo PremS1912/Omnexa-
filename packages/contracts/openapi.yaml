@@ -361,9 +361,9 @@ components:
     AgentDefinitionCreate:
       properties:
         allowed_tools:
-          default: []
           items:
             type: string
+          maxItems: 100
           title: Allowed Tools
           type: array
         can_delegate:
@@ -372,11 +372,13 @@ components:
           type: boolean
         completion_criteria:
           anyOf:
-          - type: string
+          - maxLength: 5000
+            type: string
           - type: 'null'
           title: Completion Criteria
         max_cost:
           default: 10.0
+          maximum: 10000.0
           minimum: 0.0
           title: Max Cost
           type: number
@@ -388,11 +390,13 @@ components:
           type: integer
         max_tokens:
           default: 16000
+          maximum: 1000000.0
           minimum: 1.0
           title: Max Tokens
           type: integer
         max_tool_calls:
           default: 20
+          maximum: 500.0
           minimum: 1.0
           title: Max Tool Calls
           type: integer
@@ -409,12 +413,14 @@ components:
           type: string
         purpose:
           anyOf:
-          - type: string
+          - maxLength: 5000
+            type: string
           - type: 'null'
           title: Purpose
         system_instructions:
           anyOf:
-          - type: string
+          - maxLength: 20000
+            type: string
           - type: 'null'
           title: System Instructions
       required:
@@ -505,6 +511,7 @@ components:
           anyOf:
           - items:
               type: string
+            maxItems: 100
             type: array
           - type: 'null'
           title: Allowed Tools
@@ -515,56 +522,76 @@ components:
           title: Can Delegate
         completion_criteria:
           anyOf:
-          - type: string
+          - maxLength: 5000
+            type: string
           - type: 'null'
           title: Completion Criteria
         max_cost:
           anyOf:
-          - type: number
+          - maximum: 10000.0
+            minimum: 0.0
+            type: number
           - type: 'null'
           title: Max Cost
         max_steps:
           anyOf:
-          - type: integer
+          - maximum: 50.0
+            minimum: 1.0
+            type: integer
           - type: 'null'
           title: Max Steps
         max_tokens:
           anyOf:
-          - type: integer
+          - maximum: 1000000.0
+            minimum: 1.0
+            type: integer
           - type: 'null'
           title: Max Tokens
         max_tool_calls:
           anyOf:
-          - type: integer
+          - maximum: 500.0
+            minimum: 1.0
+            type: integer
           - type: 'null'
           title: Max Tool Calls
         max_wall_clock_seconds:
           anyOf:
-          - type: integer
+          - maximum: 3600.0
+            minimum: 1.0
+            type: integer
           - type: 'null'
           title: Max Wall Clock Seconds
         name:
           anyOf:
-          - type: string
+          - maxLength: 255
+            minLength: 1
+            type: string
           - type: 'null'
           title: Name
         purpose:
           anyOf:
-          - type: string
+          - maxLength: 5000
+            type: string
           - type: 'null'
           title: Purpose
         system_instructions:
           anyOf:
-          - type: string
+          - maxLength: 20000
+            type: string
           - type: 'null'
           title: System Instructions
       title: AgentDefinitionUpdate
       type: object
     AgentRunCreate:
       properties:
+        execute:
+          default: true
+          title: Execute
+          type: boolean
         goal:
           anyOf:
-          - type: string
+          - maxLength: 20000
+            type: string
           - type: 'null'
           title: Goal
       title: AgentRunCreate
@@ -1386,6 +1413,8 @@ components:
         rankings:
           items:
             $ref: '#/components/schemas/CompetitorKeywordRankingItem'
+          maxItems: 500
+          minItems: 1
           title: Rankings
           type: array
       required:
@@ -3289,12 +3318,14 @@ components:
           title: Execute
           type: boolean
         goal:
+          maxLength: 20000
           minLength: 1
           title: Goal
           type: string
         max_cost:
           anyOf:
-          - minimum: 0.0
+          - maximum: 10000.0
+            minimum: 0.0
             type: number
           - type: 'null'
           title: Max Cost
@@ -3307,13 +3338,15 @@ components:
           title: Max Steps
         max_tokens:
           anyOf:
-          - minimum: 1.0
+          - maximum: 1000000.0
+            minimum: 1.0
             type: integer
           - type: 'null'
           title: Max Tokens
         max_tool_calls:
           anyOf:
-          - minimum: 1.0
+          - maximum: 500.0
+            minimum: 1.0
             type: integer
           - type: 'null'
           title: Max Tool Calls
@@ -3321,6 +3354,7 @@ components:
           anyOf:
           - items:
               type: string
+            maxItems: 100
             type: array
           - type: 'null'
           title: Scoped Tools
@@ -3576,6 +3610,12 @@ components:
             type: string
           - type: 'null'
           title: Candidate Model Id
+        executor_signature:
+          anyOf:
+          - maxLength: 256
+            type: string
+          - type: 'null'
+          title: Executor Signature
         label:
           maxLength: 255
           minLength: 1
@@ -3584,6 +3624,7 @@ components:
         outputs:
           additionalProperties:
             type: string
+          maxProperties: 500
           title: Outputs
           type: object
       required:
@@ -4111,6 +4152,77 @@ components:
           - type: 'null'
           title: Rules
       title: FeatureFlagUpdate
+      type: object
+    GatewayChatMessage:
+      description: 'One client-supplied chat message.
+
+
+        Roles are restricted: at most one ``system`` message and only as
+
+        the first message; ``tool``/``function`` roles are never accepted
+
+        from clients (they would fabricate tool results in history).'
+      properties:
+        content:
+          maxLength: 32000
+          minLength: 1
+          title: Content
+          type: string
+        role:
+          pattern: ^(system|user|assistant)$
+          title: Role
+          type: string
+      required:
+      - role
+      - content
+      title: GatewayChatMessage
+      type: object
+    GatewayChatRequest:
+      description: Validated gateway chat request (replaces the former raw dict).
+      properties:
+        max_tokens:
+          anyOf:
+          - maximum: 8192.0
+            minimum: 1.0
+            type: integer
+          - type: 'null'
+          title: Max Tokens
+        messages:
+          items:
+            $ref: '#/components/schemas/GatewayChatMessage'
+          maxItems: 50
+          minItems: 1
+          title: Messages
+          type: array
+        model:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Model
+        provider:
+          anyOf:
+          - maxLength: 64
+            type: string
+          - type: 'null'
+          title: Provider
+        temperature:
+          anyOf:
+          - maximum: 2.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Temperature
+        timeout:
+          anyOf:
+          - maximum: 60.0
+            minimum: 1.0
+            type: number
+          - type: 'null'
+          title: Timeout
+      required:
+      - messages
+      title: GatewayChatRequest
       type: object
     GatewayResponse:
       properties:
@@ -4651,6 +4763,8 @@ components:
           title: Email
           type: string
         password:
+          maxLength: 128
+          minLength: 1
           title: Password
           type: string
       required:
@@ -5206,7 +5320,8 @@ components:
           - type: 'null'
           title: Provider
         role:
-          pattern: ^(user|assistant|system|tool)$
+          default: user
+          pattern: ^user$
           title: Role
           type: string
         usage_completion_tokens:
@@ -5226,7 +5341,6 @@ components:
           title: Usage Total Tokens
       required:
       - conversation_id
-      - role
       title: MessageCreate
       type: object
     MessageListResponse:
@@ -5417,6 +5531,7 @@ components:
           - type: 'null'
           title: Output Modalities
         provider_id:
+          format: uuid
           title: Provider Id
           type: string
         supports_reasoning:
@@ -6726,6 +6841,31 @@ components:
       - updated_at
       title: ProviderResponse
       type: object
+    ProviderUpdate:
+      properties:
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        display_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Display Name
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+      title: ProviderUpdate
+      type: object
     RadarItemResponse:
       description: An item on the Trending Topics Radar.
       properties:
@@ -6936,6 +7076,7 @@ components:
           - type: 'null'
           title: Last Name
         password:
+          maxLength: 128
           minLength: 8
           title: Password
           type: string
@@ -10457,6 +10598,7 @@ components:
       description: Payload to trigger workflows subscribed to an event.
       properties:
         event_name:
+          maxLength: 255
           minLength: 1
           title: Event Name
           type: string
@@ -10731,6 +10873,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -10777,6 +10924,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -10795,6 +10947,12 @@ paths:
       - Admin & Platform
     post:
       operationId: create_feature_flag_api_v1_admin_feature_flags_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -10828,6 +10986,11 @@ paths:
           format: uuid
           title: Flag Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -10850,6 +11013,11 @@ paths:
           format: uuid
           title: Flag Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -10876,6 +11044,11 @@ paths:
           format: uuid
           title: Flag Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -10901,6 +11074,12 @@ paths:
   /api/v1/admin/health-overview:
     get:
       operationId: get_system_health_overview_api_v1_admin_health_overview_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -10908,6 +11087,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/SystemHealthOverview'
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Get platform system health overview
       tags:
       - Admin & Platform
@@ -10932,6 +11117,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -10959,6 +11149,11 @@ paths:
           format: uuid
           title: Org Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11011,6 +11206,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11029,6 +11229,12 @@ paths:
       - Admin & Platform
     post:
       operationId: set_system_setting_api_v1_admin_settings_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11070,6 +11276,11 @@ paths:
             type: string
           - type: 'null'
           title: Organization Id
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11089,6 +11300,12 @@ paths:
   /api/v1/admin/usage:
     post:
       operationId: record_platform_usage_api_v1_admin_usage_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11142,6 +11359,11 @@ paths:
             type: string
           - type: 'null'
           title: End Time
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11188,6 +11410,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11224,6 +11451,11 @@ paths:
             type: string
           - type: 'null'
           title: Organization Id
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11267,6 +11499,11 @@ paths:
           - type: string
           - type: 'null'
           title: Cursor
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11289,6 +11526,12 @@ paths:
       - Agents
     post:
       operationId: create_agent_api_v1_agents_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11325,6 +11568,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11356,6 +11604,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11384,6 +11637,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11414,6 +11672,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11445,6 +11708,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11479,6 +11747,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11510,6 +11783,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11544,6 +11822,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11580,6 +11863,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11611,6 +11899,11 @@ paths:
           format: uuid
           title: Agent Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11638,6 +11931,11 @@ paths:
           format: uuid
           title: Agent Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11672,6 +11970,11 @@ paths:
           format: uuid
           title: Agent Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11698,6 +12001,12 @@ paths:
   /api/v1/auth/login:
     post:
       operationId: login_api_v1_auth_login_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11726,6 +12035,12 @@ paths:
   /api/v1/auth/logout:
     post:
       operationId: logout_api_v1_auth_logout_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11735,6 +12050,12 @@ paths:
                 title: Response Logout Api V1 Auth Logout Post
                 type: object
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       security:
       - HTTPBearer: []
       summary: Logout
@@ -11744,6 +12065,12 @@ paths:
   /api/v1/auth/me:
     get:
       operationId: get_me_api_v1_auth_me_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11753,6 +12080,12 @@ paths:
                 title: Response Get Me Api V1 Auth Me Get
                 type: object
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Get Me
       tags:
       - Auth
@@ -11761,6 +12094,12 @@ paths:
     post:
       description: Rotate the refresh token (cookie preferred, body accepted).
       operationId: refresh_api_v1_auth_refresh_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11791,6 +12130,12 @@ paths:
   /api/v1/auth/register:
     post:
       operationId: register_api_v1_auth_register_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11829,6 +12174,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11851,6 +12201,12 @@ paths:
       - Browser
     post:
       operationId: create_session_api_v1_browser_sessions_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11885,6 +12241,11 @@ paths:
           format: uuid
           title: Session Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11922,6 +12283,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -11952,6 +12318,11 @@ paths:
           format: uuid
           title: Session Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -11993,6 +12364,11 @@ paths:
           format: uuid
           title: Action Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12028,6 +12404,11 @@ paths:
           format: uuid
           title: Action Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12056,6 +12437,11 @@ paths:
           format: uuid
           title: Session Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12076,6 +12462,12 @@ paths:
   /api/v1/browser/tools:
     get:
       operationId: list_browser_tools_api_v1_browser_tools_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12086,6 +12478,12 @@ paths:
                 title: Response List Browser Tools Api V1 Browser Tools Get
                 type: array
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: List Browser Tools
       tags:
       - Browser
@@ -12094,6 +12492,12 @@ paths:
     post:
       description: Register the browser.* definitions in the existing tool registry.
       operationId: register_browser_tools_api_v1_browser_tools_register_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12101,6 +12505,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/BrowserToolsRegisterResponse'
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Register Browser Tools
       tags:
       - Browser
@@ -12135,6 +12545,11 @@ paths:
           - type: string
           - type: 'null'
           title: Status
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12154,6 +12569,12 @@ paths:
     post:
       description: Register a new competitor for tracking.
       operationId: create_competitor_api_v1_competitors_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12190,6 +12611,11 @@ paths:
             type: string
           - type: 'null'
           title: Site Id
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12219,6 +12645,7 @@ paths:
           - items:
               format: uuid
               type: string
+            maxItems: 50
             type: array
           - type: 'null'
           title: Competitor Ids
@@ -12239,6 +12666,11 @@ paths:
           minimum: 0.0
           title: Max Difficulty
           type: number
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12267,6 +12699,11 @@ paths:
           format: uuid
           title: Competitor Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -12290,6 +12727,11 @@ paths:
           format: uuid
           title: Competitor Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12317,6 +12759,11 @@ paths:
           format: uuid
           title: Competitor Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12360,6 +12807,11 @@ paths:
             type: string
           - type: 'null'
           title: Site Id
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12413,6 +12865,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12440,6 +12897,11 @@ paths:
           format: uuid
           title: Competitor Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12519,6 +12981,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12538,6 +13005,12 @@ paths:
     post:
       description: Create a structured content brief.
       operationId: create_brief_api_v1_content_briefs_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12564,6 +13037,12 @@ paths:
     post:
       description: Compile a grounded content brief from an opportunity.
       operationId: compile_brief_from_opportunity_api_v1_content_briefs_from_opportunity_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12598,6 +13077,11 @@ paths:
           format: uuid
           title: Brief Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -12621,6 +13105,11 @@ paths:
           format: uuid
           title: Brief Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12648,6 +13137,11 @@ paths:
           format: uuid
           title: Brief Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12713,6 +13207,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12732,6 +13231,12 @@ paths:
     post:
       description: Create a content draft manually.
       operationId: create_draft_api_v1_content_drafts_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12758,6 +13263,12 @@ paths:
     post:
       description: Generate a grounded content draft via AI Gateway adhering to the brief.
       operationId: generate_grounded_draft_api_v1_content_drafts_generate_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12792,6 +13303,11 @@ paths:
           format: uuid
           title: Draft Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -12815,6 +13331,11 @@ paths:
           format: uuid
           title: Draft Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12842,6 +13363,11 @@ paths:
           format: uuid
           title: Draft Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12876,6 +13402,11 @@ paths:
           format: uuid
           title: Draft Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12910,6 +13441,11 @@ paths:
           format: uuid
           title: Draft Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -12940,6 +13476,11 @@ paths:
           format: uuid
           title: Draft Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12966,6 +13507,12 @@ paths:
     post:
       description: Evaluate grounding of a draft or raw text against evidence.
       operationId: evaluate_grounding_api_v1_content_grounding_evaluate_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -12992,6 +13539,12 @@ paths:
     post:
       description: Evaluate content optimization score and SEO recommendations.
       operationId: evaluate_optimization_api_v1_content_optimization_evaluate_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13024,7 +13577,8 @@ paths:
         required: false
         schema:
           anyOf:
-          - type: string
+          - format: uuid
+            type: string
           - type: 'null'
           description: Pagination cursor
           title: Cursor
@@ -13050,6 +13604,11 @@ paths:
           - type: 'null'
           description: Filter by project
           title: Project Id
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13069,6 +13628,12 @@ paths:
       - Conversations
     post:
       operationId: create_conversation_api_v1_conversations_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13111,6 +13676,12 @@ paths:
 
         each a JSON ``data:`` frame carrying conversation/message ids.'
       operationId: chat_stream_api_v1_conversations_chat_stream_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13144,6 +13715,11 @@ paths:
           format: uuid
           title: Conversation Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13182,6 +13758,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13204,6 +13785,12 @@ paths:
       - Files
     post:
       operationId: upload_file_api_v1_files_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           multipart/form-data:
@@ -13238,6 +13825,11 @@ paths:
           format: uuid
           title: File Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -13261,6 +13853,11 @@ paths:
           format: uuid
           title: File Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13289,6 +13886,11 @@ paths:
           format: uuid
           title: File Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13316,6 +13918,11 @@ paths:
           format: uuid
           title: File Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13346,6 +13953,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13368,6 +13980,12 @@ paths:
       - Fine-tuning
     post:
       operationId: create_adapter_api_v1_finetuning_adapters_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13402,6 +14020,11 @@ paths:
           format: uuid
           title: Adapter Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13430,6 +14053,11 @@ paths:
           format: uuid
           title: Adapter Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13464,6 +14092,11 @@ paths:
           format: uuid
           title: Adapter Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13498,6 +14131,11 @@ paths:
           format: uuid
           title: Adapter Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13534,6 +14172,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13556,6 +14199,12 @@ paths:
       - Fine-tuning
     post:
       operationId: create_dataset_api_v1_finetuning_datasets_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13590,6 +14239,11 @@ paths:
           format: uuid
           title: Dataset Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13618,6 +14272,11 @@ paths:
           format: uuid
           title: Dataset Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13648,6 +14307,11 @@ paths:
           format: uuid
           title: Dataset Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13685,6 +14349,11 @@ paths:
           format: uuid
           title: Dataset Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13719,6 +14388,11 @@ paths:
           format: uuid
           title: Candidate Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13755,6 +14429,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13777,6 +14456,12 @@ paths:
       - Fine-tuning
     post:
       operationId: create_eval_suite_api_v1_finetuning_eval_suites_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13811,6 +14496,11 @@ paths:
           format: uuid
           title: Suite Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13841,6 +14531,11 @@ paths:
           format: uuid
           title: Suite Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13875,6 +14570,11 @@ paths:
           format: uuid
           title: Suite Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13905,6 +14605,11 @@ paths:
           format: uuid
           title: Suite Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13941,6 +14646,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -13963,6 +14673,12 @@ paths:
       - Fine-tuning
     post:
       operationId: create_training_job_api_v1_finetuning_training_jobs_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -13997,6 +14713,11 @@ paths:
           format: uuid
           title: Job Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14025,6 +14746,11 @@ paths:
           format: uuid
           title: Job Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14059,6 +14785,11 @@ paths:
           format: uuid
           title: Job Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14087,6 +14818,11 @@ paths:
           format: uuid
           title: Job Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14115,6 +14851,11 @@ paths:
           format: uuid
           title: Job Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14136,6 +14877,18 @@ paths:
     post:
       description: Send a chat completion request through the gateway.
       operationId: gateway_chat_api_v1_gateway_chat_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GatewayChatRequest'
+        required: true
       responses:
         '200':
           content:
@@ -14143,6 +14896,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/GatewayResponse'
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Gateway Chat
       tags:
       - AI Gateway
@@ -14158,6 +14917,17 @@ paths:
         schema:
           title: Provider
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GatewayChatRequest'
+        required: true
       responses:
         '200':
           content:
@@ -14193,6 +14963,12 @@ paths:
   /api/v1/integrations:
     get:
       operationId: list_integrations_api_v1_integrations_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14203,6 +14979,12 @@ paths:
                 title: Response List Integrations Api V1 Integrations Get
                 type: array
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: List Integrations
       tags:
       - Integrations
@@ -14210,6 +14992,12 @@ paths:
   /api/v1/integrations/approvals:
     post:
       operationId: create_approval_api_v1_integrations_approvals_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14244,6 +15032,11 @@ paths:
           format: uuid
           title: Approval Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14280,6 +15073,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14303,6 +15101,12 @@ paths:
   /api/v1/integrations/connections:
     get:
       operationId: list_connections_api_v1_integrations_connections_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14313,6 +15117,12 @@ paths:
                 title: Response List Connections Api V1 Integrations Connections Get
                 type: array
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: List Connections
       tags:
       - Integrations
@@ -14328,6 +15138,11 @@ paths:
           format: uuid
           title: Connection Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14355,6 +15170,11 @@ paths:
           format: uuid
           title: Connection Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14389,6 +15209,11 @@ paths:
         schema:
           title: Action Key
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14428,6 +15253,11 @@ paths:
         schema:
           title: State
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14455,6 +15285,11 @@ paths:
         schema:
           title: Integration Key
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14483,15 +15318,6 @@ paths:
       description: List synthesized strategic recommendations across all domains.
       operationId: list_strategic_recommendations_api_v1_intelligence_converged_recommendations_get
       parameters:
-      - description: Active organization context
-        in: query
-        name: organization_id
-        required: true
-        schema:
-          description: Active organization context
-          format: uuid
-          title: Organization Id
-          type: string
       - description: Filter by status
         in: query
         name: status
@@ -14529,6 +15355,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14557,15 +15388,11 @@ paths:
           format: uuid
           title: Recommendation Id
           type: string
-      - description: Active organization context
-        in: query
-        name: organization_id
-        required: true
+      - in: query
+        name: request
+        required: false
         schema:
-          description: Active organization context
-          format: uuid
-          title: Organization Id
-          type: string
+          title: Request
       responses:
         '200':
           content:
@@ -14594,15 +15421,11 @@ paths:
           format: uuid
           title: Recommendation Id
           type: string
-      - description: Active organization context
-        in: query
-        name: organization_id
-        required: true
+      - in: query
+        name: request
+        required: false
         schema:
-          description: Active organization context
-          format: uuid
-          title: Organization Id
-          type: string
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14630,15 +15453,6 @@ paths:
       description: List historical converged intelligence runs.
       operationId: list_converged_runs_api_v1_intelligence_converged_runs_get
       parameters:
-      - description: Active organization context
-        in: query
-        name: organization_id
-        required: true
-        schema:
-          description: Active organization context
-          format: uuid
-          title: Organization Id
-          type: string
       - in: query
         name: limit
         required: false
@@ -14656,6 +15470,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14676,15 +15495,11 @@ paths:
       description: Execute the multi-domain autonomous intelligence synthesis loop.
       operationId: trigger_converged_run_api_v1_intelligence_converged_runs_post
       parameters:
-      - description: Active organization context
-        in: query
-        name: organization_id
-        required: true
+      - in: query
+        name: request
+        required: false
         schema:
-          description: Active organization context
-          format: uuid
-          title: Organization Id
-          type: string
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14719,15 +15534,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
-      - description: Active organization context
-        in: query
-        name: organization_id
-        required: true
+      - in: query
+        name: request
+        required: false
         schema:
-          description: Active organization context
-          format: uuid
-          title: Organization Id
-          type: string
+          title: Request
       responses:
         '200':
           content:
@@ -14755,7 +15566,8 @@ paths:
         required: false
         schema:
           anyOf:
-          - type: string
+          - format: uuid
+            type: string
           - type: 'null'
           description: Pagination cursor
           title: Cursor
@@ -14790,6 +15602,11 @@ paths:
           - type: 'null'
           description: Filter by job type
           title: Type
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14809,6 +15626,12 @@ paths:
     post:
       description: Create a new job.
       operationId: create_job_api_v1_jobs_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14845,6 +15668,11 @@ paths:
           format: uuid
           title: Job Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14883,6 +15711,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -14902,6 +15735,12 @@ paths:
     post:
       description: Create a new target market definition.
       operationId: create_market_api_v1_markets_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14928,6 +15767,12 @@ paths:
     post:
       description: Trigger automated market signal and movement detection.
       operationId: detect_market_signals_api_v1_markets_detect_signals_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -14993,6 +15838,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15021,6 +15871,11 @@ paths:
           format: uuid
           title: Market Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -15044,6 +15899,11 @@ paths:
           format: uuid
           title: Market Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15071,6 +15931,11 @@ paths:
           format: uuid
           title: Market Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15105,6 +15970,11 @@ paths:
           format: uuid
           title: Market Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15166,6 +16036,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15219,6 +16094,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15238,6 +16118,12 @@ paths:
       - Memory
     post:
       operationId: write_memory_api_v1_memory_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15290,6 +16176,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15318,6 +16209,11 @@ paths:
           format: uuid
           title: Record Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -15341,6 +16237,11 @@ paths:
           format: uuid
           title: Record Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15368,6 +16269,11 @@ paths:
           format: uuid
           title: Record Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15412,7 +16318,8 @@ paths:
         required: false
         schema:
           anyOf:
-          - type: string
+          - format: uuid
+            type: string
           - type: 'null'
           description: Pagination cursor
           title: Cursor
@@ -15427,6 +16334,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15456,6 +16368,12 @@ paths:
 
         ``failed`` state — never a fabricated reply.'
       operationId: create_message_api_v1_messages_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15490,6 +16408,11 @@ paths:
           format: uuid
           title: Message Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15510,6 +16433,12 @@ paths:
   /api/v1/metrics:
     get:
       operationId: get_metrics_api_v1_metrics_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15517,6 +16446,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/MetricsResponse'
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Get Metrics
       tags:
       - Performance
@@ -15524,6 +16459,12 @@ paths:
   /api/v1/models:
     get:
       operationId: list_models_api_v1_models_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15534,12 +16475,24 @@ paths:
                 title: Response List Models Api V1 Models Get
                 type: array
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: List Models
       tags:
       - Models
       - Models
     post:
       operationId: create_model_api_v1_models_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15573,6 +16526,11 @@ paths:
         schema:
           title: Canonical Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15598,8 +16556,14 @@ paths:
         name: model_id
         required: true
         schema:
+          format: uuid
           title: Model Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15624,8 +16588,14 @@ paths:
         name: model_id
         required: true
         schema:
+          format: uuid
           title: Model Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15703,6 +16673,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15722,6 +16697,12 @@ paths:
     post:
       description: Propose or manually create a candidate opportunity.
       operationId: create_opportunity_api_v1_opportunities_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15766,6 +16747,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15819,6 +16805,11 @@ paths:
           description: Force re-ranking
           title: Force Refresh
           type: boolean
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15839,6 +16830,12 @@ paths:
     post:
       description: Evaluate staleness, apply decay factor, and retire expired candidates.
       operationId: decay_opportunities_api_v1_opportunities_decay_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15865,6 +16862,12 @@ paths:
     post:
       description: Harvest findings across domains, score deterministically, and persist candidates.
       operationId: generate_opportunities_api_v1_opportunities_generate_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15899,6 +16902,11 @@ paths:
           format: uuid
           title: Opportunity Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -15922,6 +16930,11 @@ paths:
           format: uuid
           title: Opportunity Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -15949,6 +16962,11 @@ paths:
           format: uuid
           title: Opportunity Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -15983,6 +17001,11 @@ paths:
           format: uuid
           title: Opportunity Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16017,6 +17040,11 @@ paths:
           format: uuid
           title: Opportunity Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16042,6 +17070,12 @@ paths:
   /api/v1/organizations:
     post:
       operationId: create_organization_api_v1_organizations_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16070,6 +17104,12 @@ paths:
   /api/v1/organizations/me:
     get:
       operationId: get_my_organizations_api_v1_organizations_me_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16079,6 +17119,12 @@ paths:
                 title: Response Get My Organizations Api V1 Organizations Me Get
                 type: object
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Get My Organizations
       tags:
       - Organizations
@@ -16093,7 +17139,8 @@ paths:
         required: false
         schema:
           anyOf:
-          - type: string
+          - format: uuid
+            type: string
           - type: 'null'
           description: Pagination cursor
           title: Cursor
@@ -16108,6 +17155,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16127,6 +17179,12 @@ paths:
       - Projects
     post:
       operationId: create_project_api_v1_projects_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16161,6 +17219,11 @@ paths:
           format: uuid
           title: Project Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16181,6 +17244,12 @@ paths:
   /api/v1/providers:
     get:
       operationId: list_providers_api_v1_providers_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16191,12 +17260,24 @@ paths:
                 title: Response List Providers Api V1 Providers Get
                 type: array
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: List Providers
       tags:
       - Providers
       - Providers
     post:
       operationId: create_provider_api_v1_providers_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16228,8 +17309,14 @@ paths:
         name: provider_id
         required: true
         schema:
+          format: uuid
           title: Provider Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16254,15 +17341,19 @@ paths:
         name: provider_id
         required: true
         schema:
+          format: uuid
           title: Provider Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
             schema:
-              additionalProperties: true
-              title: Body
-              type: object
+              $ref: '#/components/schemas/ProviderUpdate'
         required: true
       responses:
         '200':
@@ -16301,6 +17392,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16332,6 +17428,11 @@ paths:
           format: uuid
           title: File Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16359,6 +17460,11 @@ paths:
           format: uuid
           title: File Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '201':
           content:
@@ -16379,6 +17485,12 @@ paths:
   /api/v1/rag/retrieve:
     post:
       operationId: retrieve_api_v1_rag_retrieve_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16405,6 +17517,12 @@ paths:
   /api/v1/rag/status:
     get:
       operationId: rag_status_api_v1_rag_status_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16412,6 +17530,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/RagStatusResponse'
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Rag Status
       tags:
       - RAG
@@ -16472,6 +17596,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16520,6 +17649,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16539,6 +17673,12 @@ paths:
     post:
       description: Create a new model routing policy.
       operationId: create_policy_api_v1_routing_policies_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16573,6 +17713,11 @@ paths:
           format: uuid
           title: Policy Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -16596,6 +17741,11 @@ paths:
           format: uuid
           title: Policy Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16623,6 +17773,11 @@ paths:
           format: uuid
           title: Policy Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16657,6 +17812,11 @@ paths:
           format: uuid
           title: Policy Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16698,6 +17858,11 @@ paths:
           format: uuid
           title: Rule Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -16728,6 +17893,11 @@ paths:
           format: uuid
           title: Rule Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16754,6 +17924,12 @@ paths:
     post:
       description: Resolve the target model and provider for a logical role and constraints.
       operationId: resolve_route_api_v1_routing_resolve_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16789,6 +17965,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16811,6 +17992,12 @@ paths:
       - Sandbox
     post:
       operationId: create_session_api_v1_sandbox_sessions_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16845,6 +18032,11 @@ paths:
           format: uuid
           title: Session Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16874,6 +18066,11 @@ paths:
           format: uuid
           title: Session Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16902,6 +18099,11 @@ paths:
           format: uuid
           title: Session Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16932,6 +18134,11 @@ paths:
           format: uuid
           title: Session Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -16968,6 +18175,12 @@ paths:
 
         and mechanisms are reported as unprobed.'
       operationId: sandbox_status_api_v1_sandbox_status_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -16975,6 +18188,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/SandboxStatusResponse'
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Sandbox Status
       tags:
       - Sandbox
@@ -16982,6 +18201,12 @@ paths:
   /api/v1/search:
     post:
       operationId: web_search_api_v1_search_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -17008,6 +18233,12 @@ paths:
   /api/v1/search/status:
     get:
       operationId: get_search_status_api_v1_search_status_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17015,6 +18246,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/SearchStatusResponse'
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Get Search Status
       tags:
       - Search
@@ -17042,6 +18279,11 @@ paths:
           format: uuid
           title: Crawl B Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17080,6 +18322,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17099,6 +18346,12 @@ paths:
     post:
       description: Trigger a new SEO website crawl and technical analysis.
       operationId: create_crawl_api_v1_seo_crawls_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -17133,6 +18386,11 @@ paths:
           format: uuid
           title: Crawl Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -17156,6 +18414,11 @@ paths:
           format: uuid
           title: Crawl Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17184,6 +18447,11 @@ paths:
           format: uuid
           title: Crawl Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17212,6 +18480,11 @@ paths:
           format: uuid
           title: Crawl Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17281,6 +18554,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17334,6 +18612,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17403,6 +18686,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17438,6 +18726,11 @@ paths:
           format: uuid
           title: Page Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17533,6 +18826,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17571,6 +18869,11 @@ paths:
           minimum: 0
           title: Offset
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17590,6 +18893,12 @@ paths:
     post:
       description: Register and link a site domain to Search Console / GA4.
       operationId: create_site_api_v1_seo_sites_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -17624,6 +18933,11 @@ paths:
           format: uuid
           title: Site Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -17647,6 +18961,11 @@ paths:
           format: uuid
           title: Site Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17674,6 +18993,11 @@ paths:
           format: uuid
           title: Site Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -17717,6 +19041,11 @@ paths:
           minLength: 1
           title: Url
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17770,6 +19099,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17812,6 +19146,11 @@ paths:
           - type: 'null'
           description: Optional specific crawl to join with
           title: Crawl Id
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17860,6 +19199,11 @@ paths:
           - type: 'null'
           description: End date YYYY-MM-DD
           title: End Date
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17913,6 +19257,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -17944,6 +19293,11 @@ paths:
           format: uuid
           title: Site Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -17987,6 +19341,11 @@ paths:
           - type: string
           - type: 'null'
           title: Cursor
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18009,6 +19368,12 @@ paths:
       - Tools
     post:
       operationId: create_tool_api_v1_tools_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18035,6 +19400,12 @@ paths:
   /api/v1/tools/execute:
     post:
       operationId: execute_tool_api_v1_tools_execute_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18061,6 +19432,12 @@ paths:
   /api/v1/tools/execute/by-name:
     post:
       operationId: execute_tool_by_name_api_v1_tools_execute_by_name_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18095,6 +19472,11 @@ paths:
           format: uuid
           title: Tool Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18122,6 +19504,11 @@ paths:
           format: uuid
           title: Tool Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18149,6 +19536,12 @@ paths:
     post:
       description: Execute clustering of unassigned signals and calculate multidimensional scores.
       operationId: cluster_and_score_api_v1_trends_cluster_and_score_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18209,6 +19602,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18228,6 +19626,12 @@ paths:
     post:
       description: Manually register a topic cluster.
       operationId: create_cluster_api_v1_trends_clusters_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18262,6 +19666,11 @@ paths:
           format: uuid
           title: Cluster Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -18285,6 +19694,11 @@ paths:
           format: uuid
           title: Cluster Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18312,6 +19726,11 @@ paths:
           format: uuid
           title: Cluster Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18346,6 +19765,11 @@ paths:
           format: uuid
           title: Cluster Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18432,6 +19856,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18519,6 +19948,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18538,6 +19972,12 @@ paths:
     post:
       description: Ingest a normalized trend signal.
       operationId: ingest_signal_api_v1_trends_signals_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18564,6 +20004,12 @@ paths:
     post:
       description: Ingest multiple trend signals in batch.
       operationId: batch_ingest_signals_api_v1_trends_signals_batch_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18598,6 +20044,12 @@ paths:
 
         connection/data exists; never fabricates signals.'
       operationId: sync_signals_from_gsc_api_v1_trends_signals_sync_gsc_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18633,6 +20085,11 @@ paths:
           - type: boolean
           - type: 'null'
           title: Is Active
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18652,6 +20109,12 @@ paths:
     post:
       description: Add a topic to the organization's watchlist.
       operationId: add_to_watchlist_api_v1_trends_watchlist_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18686,6 +20149,11 @@ paths:
           format: uuid
           title: Item Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -18709,6 +20177,11 @@ paths:
           format: uuid
           title: Item Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18750,6 +20223,11 @@ paths:
             type: string
           - type: 'null'
           title: Connection Id
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       - in: header
         name: X-Omnexa-Connection-Id
         required: false
@@ -18818,6 +20296,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18846,6 +20329,11 @@ paths:
           format: uuid
           title: Approval Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18874,6 +20362,11 @@ paths:
           format: uuid
           title: Approval Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18938,6 +20431,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -18957,6 +20455,12 @@ paths:
     post:
       description: Create a new workflow definition.
       operationId: create_definition_api_v1_workflows_definitions_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -18991,6 +20495,11 @@ paths:
           format: uuid
           title: Workflow Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '204':
           description: Successful Response
@@ -19014,6 +20523,11 @@ paths:
           format: uuid
           title: Workflow Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -19041,6 +20555,11 @@ paths:
           format: uuid
           title: Workflow Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -19075,6 +20594,11 @@ paths:
           format: uuid
           title: Workflow Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -19101,6 +20625,12 @@ paths:
     post:
       description: Publish an event to trigger subscribed workflows.
       operationId: trigger_event_api_v1_workflows_events_trigger_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       requestBody:
         content:
           application/json:
@@ -19169,6 +20699,11 @@ paths:
           minimum: 1
           title: Limit
           type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -19197,6 +20732,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -19225,6 +20765,11 @@ paths:
           format: uuid
           title: Run Id
           type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -19245,6 +20790,12 @@ paths:
     post:
       description: Evaluate and trigger schedule-based workflows.
       operationId: evaluate_schedules_api_v1_workflows_schedules_evaluate_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
       responses:
         '200':
           content:
@@ -19255,6 +20806,12 @@ paths:
                 title: Response Evaluate Schedules Api V1 Workflows Schedules Evaluate Post
                 type: array
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       summary: Evaluate Schedules
       tags:
       - Workflow Automation

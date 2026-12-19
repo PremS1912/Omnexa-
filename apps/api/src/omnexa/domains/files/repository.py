@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.domains.files.models import StoredFile
@@ -37,6 +37,14 @@ class FilesRepository:
             .offset(offset)
         )
         return list(result.scalars().all())
+
+    async def org_total_bytes(self, organization_id: UUID) -> int:
+        result = await self.session.execute(
+            select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(
+                StoredFile.organization_id == organization_id
+            )
+        )
+        return int(result.scalar_one() or 0)
 
     async def delete(self, record: StoredFile) -> None:
         await self.session.delete(record)

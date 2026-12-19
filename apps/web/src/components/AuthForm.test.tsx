@@ -137,4 +137,40 @@ describe('AuthForm', () => {
     });
     expect(onSuccess).not.toHaveBeenCalled();
   });
+
+  it('does not enforce minLength on login (legacy passwords) but does on register', () => {
+    render(<AuthForm onSuccess={onSuccess} />);
+    expect(screen.getByLabelText(/password/i)).not.toHaveAttribute('minlength');
+    fireEvent.click(screen.getByRole('button', { name: /sign up/i }));
+    expect(screen.getByLabelText(/password/i)).toHaveAttribute('minlength', '8');
+    expect(screen.getByLabelText(/password/i)).toHaveAttribute('aria-describedby', 'password-hint');
+  });
+
+  it('shows honest forgot-password help (no reset endpoint exists)', () => {
+    render(<AuthForm onSuccess={onSuccess} />);
+    fireEvent.click(screen.getByRole('button', { name: /forgot your password/i }));
+    expect(screen.getByText(/password reset is not available yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/workspace administrator/i)).toBeInTheDocument();
+  });
+
+  it('links the form error to the inputs with aria-describedby', async () => {
+    mockApiClient.login.mockRejectedValueOnce(new ApiError('Invalid email or password', 401));
+    render(<AuthForm onSuccess={onSuccess} />);
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: '  user@example.com  ' },
+    });
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    expect(screen.getByLabelText(/email address/i)).toHaveAttribute(
+      'aria-describedby',
+      'auth-form-error'
+    );
+    expect(screen.getByLabelText(/password/i)).toHaveAttribute('aria-invalid', 'true');
+    // Email is trimmed before sending.
+    expect(mockApiClient.login).toHaveBeenCalledWith({
+      email: 'user@example.com',
+      password: 'wrong',
+    });
+  });
 });

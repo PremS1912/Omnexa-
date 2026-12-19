@@ -14,13 +14,16 @@ import { test, expect } from '@playwright/test';
  * passing against a mock.
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL && process.env.NEXT_PUBLIC_API_URL.trim().length > 0
+    ? process.env.NEXT_PUBLIC_API_URL
+    : 'http://localhost:8000';
 
 test.describe('Auth journey', () => {
   test('register, reach dashboard, login again', async ({ page, request }) => {
     const health = await request.get(`${API_URL}/healthz`, { timeout: 5_000 }).catch(() => null);
     test.skip(
-      !health || !health.ok(),
+      !health?.ok(),
       `API not reachable at ${API_URL}; start it before running browser e2e`
     );
 
@@ -42,7 +45,7 @@ test.describe('Auth journey', () => {
     await expect(page.getByRole('heading', { name: 'Agent runs' })).toBeVisible();
     await expect(page.getByText(email)).toBeVisible();
 
-    // Logout via the button (sends the refresh token + cookie).
+    // Logout via the button (revokes the refresh cookie).
     await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page.getByRole('heading', { name: 'Sign in to Omnexa' })).toBeVisible();
 
@@ -56,7 +59,7 @@ test.describe('Auth journey', () => {
 
   test('logout button returns to sign-in', async ({ page, request }) => {
     const health = await request.get(`${API_URL}/healthz`, { timeout: 5_000 }).catch(() => null);
-    test.skip(!health || !health.ok(), `API not reachable at ${API_URL}`);
+    test.skip(!health?.ok(), `API not reachable at ${API_URL}`);
 
     const email = `e2e-logout-${Date.now()}@example.com`;
     await page.goto('/');

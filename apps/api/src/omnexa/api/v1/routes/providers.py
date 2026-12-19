@@ -1,16 +1,17 @@
 """Providers routes."""
 
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from starlette.requests import Request
 
-from omnexa.domains.auth.deps import get_current_user
+from omnexa.domains.auth.deps import get_current_user, require_platform_admin
 from omnexa.domains.auth.models import User
 from omnexa.domains.models.deps import get_provider_service
 from omnexa.domains.models.exceptions import ProviderAlreadyExists
-from omnexa.domains.models.schemas import ProviderCreate, ProviderResponse
+from omnexa.domains.models.schemas import ProviderCreate, ProviderResponse, ProviderUpdate
 from omnexa.domains.models.service import ProviderService
 
 router = APIRouter(tags=["Providers"])
@@ -27,7 +28,7 @@ class ProviderRequest(BaseModel):
 async def create_provider(
     request: Request,
     body: ProviderRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_platform_admin),
     service: ProviderService = Depends(get_provider_service),
 ) -> ProviderResponse:
     try:
@@ -58,13 +59,11 @@ async def list_providers(
 @router.get("/{provider_id}")
 async def get_provider(
     request: Request,
-    provider_id: str,
+    provider_id: UUID,
     user: User = Depends(get_current_user),
     service: ProviderService = Depends(get_provider_service),
 ) -> ProviderResponse:
-    from uuid import UUID
-
-    provider = await service.get_by_id(UUID(provider_id))
+    provider = await service.get_by_id(provider_id)
     if provider is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provider not found")
     return provider
@@ -73,14 +72,12 @@ async def get_provider(
 @router.patch("/{provider_id}")
 async def update_provider(
     request: Request,
-    provider_id: str,
-    body: dict[str, Any],
-    user: User = Depends(get_current_user),
+    provider_id: UUID,
+    body: ProviderUpdate,
+    user: User = Depends(require_platform_admin),
     service: ProviderService = Depends(get_provider_service),
 ) -> ProviderResponse:
-    from uuid import UUID
-
-    result = await service.update(UUID(provider_id), None)
+    result = await service.update(provider_id, body)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provider not found")
     return result

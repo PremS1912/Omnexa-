@@ -84,7 +84,7 @@ def test_jobs_idempotency_is_organization_scoped() -> None:
     repository = FakeJobRepository(existing)
     service = object.__new__(JobsService)
     service.repository = repository
-    request = JobCreate(type="test", payload={}, idempotency_key="same-key")
+    request = JobCreate(type="seo.crawl", payload={}, idempotency_key="same-key")
 
     async def run() -> None:
         first = await service.create_job(organization_a, request)

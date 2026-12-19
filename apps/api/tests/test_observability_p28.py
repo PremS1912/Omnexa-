@@ -24,7 +24,7 @@ def _settings(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "APP_ENV": "development",
         "DATABASE_URL": "postgresql+psycopg://omnexa:changeme@127.0.0.1:1/omnexa",
-        "AUTH_ACCESS_TOKEN_SECRET": "test-secret",
+        "AUTH_ACCESS_TOKEN_SECRET": "test-secret-at-least-32-characters-long",
         "INTEGRATION_ENCRYPTION_KEY": "test-encryption-key-0123456789abcdef",
     }
     values.update(overrides)

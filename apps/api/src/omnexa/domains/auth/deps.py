@@ -8,6 +8,7 @@ from fastapi.security import HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from omnexa.core.config import Settings, get_settings
 from omnexa.db.session import get_session
 from omnexa.domains.auth.exceptions import (
     InsufficientPermission,
@@ -60,11 +61,11 @@ async def get_current_user(
     return user
 
 
-async def resolve_member_organization_id(
+async def resolve_member_organization(
     request: Request,
     user: User,
     session: AsyncSession,
-) -> UUID:
+) -> tuple[UUID, str]:
     """Resolve the requested organization and verify the user belongs to it.
 
     The organization may be selected with the ``X-Organization-ID`` header
@@ -90,14 +91,86 @@ async def resolve_member_organization_id(
         ) from exc
 
     membership = await session.execute(
-        select(OrganizationMembership.id).where(
+        select(OrganizationMembership.role).where(
             OrganizationMembership.user_id == user.id,
             OrganizationMembership.organization_id == organization_id,
         )
     )
-    if membership.scalar_one_or_none() is None:
+    role = membership.scalars().first()
+    if role is None:
         raise InsufficientPermission()
+    request.state.resolved_organization_id = organization_id
+    request.state.membership_role = role
+    return organization_id, role
+
+
+async def resolve_member_organization_id(
+    request: Request,
+    user: User,
+    session: AsyncSession,
+) -> UUID:
+    organization_id, _role = await resolve_member_organization(request, user, session)
     return organization_id
+
+
+async def get_member_organization_id(
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> UUID:
+    """Central tenant dependency: token/header org, DB membership verified.
+
+    Usable as ``Depends(get_member_organization_id)`` or called directly
+    with ``(request, user, session)`` from routes that already hold them.
+    Every domain's ``get_organization_id`` aliases this function so no
+    domain trusts the token's org claim without a membership re-check.
+    """
+    return await resolve_member_organization_id(request, user, session)
+
+
+async def get_member_role(
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> str:
+    """Membership-verified role of the caller in the resolved organization."""
+    _organization_id, role = await resolve_member_organization(request, user, session)
+    return role
+
+
+def require_org_role(*roles: str):  # type: ignore[no-untyped-def]
+    """Dependency factory: caller must hold one of ``roles`` in the org."""
+
+    async def _require(
+        request: Request,
+        user: Annotated[User, Depends(get_current_user)],
+        session: Annotated[AsyncSession, Depends(get_session)],
+    ) -> str:
+        _organization_id, role = await resolve_member_organization(request, user, session)
+        if role not in roles:
+            raise InsufficientPermission()
+        return role
+
+    return _require
+
+
+async def require_platform_admin(
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> User:
+    """Platform-admin gate for global (non-tenant) registries/settings.
+
+    Fail-closed: email must be on ``PLATFORM_ADMIN_EMAILS`` (empty by
+    default) AND the caller must hold owner/admin in the resolved org.
+    """
+    if not settings.is_platform_admin(user.email):
+        raise InsufficientPermission()
+    _organization_id, role = await resolve_member_organization(request, user, session)
+    if role not in ("owner", "admin"):
+        raise InsufficientPermission()
+    return user
 
 
 async def get_current_membership(
@@ -105,7 +178,9 @@ async def get_current_membership(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     user_id = getattr(request.state, "user_id", None)
-    org_id = getattr(request.state, "organization_id", None)
+    org_id = getattr(request.state, "resolved_organization_id", None) or getattr(
+        request.state, "organization_id", None
+    )
     if user_id is None or org_id is None:
         raise InvalidCredentials()
 

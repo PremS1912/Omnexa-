@@ -72,8 +72,10 @@ class RagRepository:
         *,
         embedding_model: str,
         file_ids: list[UUID] | None = None,
+        limit: int = 500,
+        offset: int = 0,
     ) -> list[tuple[DocumentChunk, str]]:
-        """Chunks eligible for retrieval, with their source filename."""
+        """One bounded page of chunks eligible for retrieval."""
         statement = (
             select(DocumentChunk, StoredFile.filename)
             .join(StoredFile, StoredFile.id == DocumentChunk.file_id)
@@ -86,6 +88,7 @@ class RagRepository:
         )
         if file_ids:
             statement = statement.where(DocumentChunk.file_id.in_(file_ids))
+        statement = statement.order_by(DocumentChunk.id).limit(limit).offset(offset)
         result = await self.session.execute(statement)
         return [(chunk, filename) for chunk, filename in result.all()]
 
@@ -147,7 +150,9 @@ class RagRepository:
             return None
         if not await self.pgvector_ready():
             return None
-        # Rows indexed before pgvector was enabled have no vector yet.
+        # Rows indexed before pgvector was enabled have no vector yet;
+        # backfill lazily (documented in vector_store) so enabling
+        # pgvector never makes existing documents vanish from results.
         await self._sync_embedding_vectors(organization_id)
         # CASE guards the dimension check: <=> errors on mismatched
         # dimensions, and WHERE-clause evaluation order is not promised.

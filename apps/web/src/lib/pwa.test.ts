@@ -116,4 +116,28 @@ describe('service worker', () => {
   it('precaches the offline fallback', () => {
     expect(sw).toContain('/offline.html');
   });
+
+  it('precaches resiliently (not atomic addAll)', () => {
+    expect(sw).toContain('Promise.allSettled');
+    expect(sw).not.toContain('addAll');
+  });
+
+  it('versions caches by build id and bounds them', () => {
+    expect(sw).toContain("searchParams.get('v')");
+    expect(sw).toContain('MAX_STATIC_ENTRIES');
+    expect(sw).toContain('MAX_SHELL_ENTRIES');
+    expect(sw).toContain('trimCache');
+  });
+
+  it('falls back to the cached app shell offline with a network timeout', () => {
+    expect(sw).toContain('SHELL_CACHE');
+    expect(sw).toContain('NAVIGATION_TIMEOUT_MS');
+    expect(sw).toContain("shell.match('/')");
+  });
+
+  it('waits for the update prompt instead of skipWaiting on install', () => {
+    expect(sw).toContain('SKIP_WAITING');
+    const installBlock = sw.slice(sw.indexOf("'install'"), sw.indexOf("'activate'"));
+    expect(installBlock).not.toContain('self.skipWaiting()');
+  });
 });

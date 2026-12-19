@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from omnexa.domains.models.capabilities import Capability
 from omnexa.domains.models.exceptions import (
     ModelDisabled,
     ModelNotRegistered,
@@ -69,6 +70,8 @@ class RegistryService:
         return model
 
     def has_capability(self, model: ModelResponse, capability: str) -> bool:
+        if not Capability.validate(capability) and capability not in (model.capabilities or {}):
+            return False
         direct_attrs = {
             "chat": model.supports_chat,
             "streaming": model.supports_streaming,

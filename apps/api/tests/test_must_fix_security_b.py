@@ -187,7 +187,7 @@ async def test_allowlisted_member_without_org_admin_role_denied(
 
 
 def test_platform_admin_email_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AUTH_ACCESS_TOKEN_SECRET", "test-secret")
+    monkeypatch.setenv("AUTH_ACCESS_TOKEN_SECRET", "test-secret-at-least-32-characters-long")
     settings = Settings()  # type: ignore[call-arg]
     settings.platform_admin_emails = ""
     assert settings.platform_admin_email_set() == frozenset()
@@ -283,8 +283,14 @@ async def test_sandbox_production_fail_closed(
     resp = await async_client.post("/api/v1/sandbox/sessions", json={}, headers=headers)
     assert resp.status_code == 503, resp.text
 
-    # Both explicit opt-ins: execution allowed.
+    # Enable + ack without kernel isolation requirement: still disabled.
     monkeypatch.setattr(settings, "sandbox_enabled", True)
+    monkeypatch.setattr(settings, "sandbox_require_kernel_isolation", False)
+    resp = await async_client.post("/api/v1/sandbox/sessions", json={}, headers=headers)
+    assert resp.status_code == 503, resp.text
+
+    # All three explicit opt-ins: execution allowed.
+    monkeypatch.setattr(settings, "sandbox_require_kernel_isolation", True)
     create = await async_client.post("/api/v1/sandbox/sessions", json={}, headers=headers)
     assert create.status_code == 201, create.text
     execute = await async_client.post(

@@ -55,4 +55,21 @@ describe('DelegationTree', () => {
     expect(tree).toHaveLength(1);
     expect(tree[0]?.run.id).toBe('orphan-1');
   });
+
+  it('does not drop runs in a parent cycle', () => {
+    const runs = [
+      makeRun({ id: 'a-1', goal: 'Run A', parent_run_id: 'b-1' }),
+      makeRun({ id: 'b-1', goal: 'Run B', parent_run_id: 'a-1' }),
+    ];
+    render(<DelegationTree runs={runs} />);
+    expect(screen.getByText('Run A')).toBeInTheDocument();
+    expect(screen.getByText('Run B')).toBeInTheDocument();
+    expect(screen.getByText(/parent cycle detected/)).toBeInTheDocument();
+  });
+
+  it('handles a self-parent run', () => {
+    const tree = buildRunTree([makeRun({ id: 'self-1', parent_run_id: 'self-1' })]);
+    expect(tree).toHaveLength(1);
+    expect(tree[0]?.cycleCut).toBe(true);
+  });
 });

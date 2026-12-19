@@ -9,15 +9,15 @@ ai/
 !.env.example
 
 # Python caches and virtual environments
-__pycache__/
+**/__pycache__/
 *.py[cod]
-*.egg-info/
-.venv/
+**/*.egg-info/
+**/.venv/
 venv/
 env/
 
 # Node.js
-node_modules/
+**/node_modules/
 npm-debug.log*
 
 # Git and editor
@@ -39,7 +39,7 @@ coverage/
 # Build output
 build/
 dist/
-.next/
+**/.next/
 .nuxt
 .nuxt/
 
@@ -75,3 +75,10 @@ docker-compose*.yml
 docs/
 CONTRIBUTING.md
 LICENSE
+
+# Local state / secrets / test output at any depth
+**/.omnexa/
+**/test-results/
+**/playwright-report/
+*.pem
+*.key

@@ -30,6 +30,7 @@ webhook_router = APIRouter(tags=["Webhooks"])
 
 @router.get("/integrations", response_model=list[IntegrationDefinitionResponse])
 async def list_integrations(
+    user: Annotated[User, Depends(get_current_user)],
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> list[IntegrationDefinitionResponse]:
     definitions = await service.list_definitions()
@@ -55,7 +56,7 @@ async def start_oauth(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> OAuthStartResponse:
-    organization_id = await get_organization_id(request)
+    organization_id = await get_organization_id(request, user, service.session)
     connection, authorization_url = await service.start_oauth(
         organization_id,
         integration_key,
@@ -82,7 +83,7 @@ async def list_connections(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> list[Any]:
-    organization_id = await get_organization_id(request)
+    organization_id = await get_organization_id(request, user, service.session)
     connections = await service.repository.list_connections(organization_id)
     keys = {definition.id: definition.key for definition in await service.list_definitions()}
     return [
@@ -98,7 +99,7 @@ async def get_connection(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> ConnectionResponse:
-    organization_id = await get_organization_id(request)
+    organization_id = await get_organization_id(request, user, service.session)
     connection = await service.repository.get_connection(organization_id, connection_id)
     definition = await service.repository.get_definition_by_id(connection.definition_id)
     return _connection_response(connection, definition.key)
@@ -111,7 +112,7 @@ async def revoke_connection(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> ConnectionResponse:
-    organization_id = await get_organization_id(request)
+    organization_id = await get_organization_id(request, user, service.session)
     connection = await service.revoke_connection(organization_id, connection_id)
     definition = await service.repository.get_definition_by_id(connection.definition_id)
     return _connection_response(connection, definition.key)
@@ -125,11 +126,12 @@ async def create_approval(
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> Any:
     return await service.create_approval(
-        await get_organization_id(request),
+        await get_organization_id(request, user, service.session),
         body.connection_id,
         body.action_key,
         body.arguments,
         body.expires_in_seconds,
+        requested_by_user_id=user.id,
     )
 
 
@@ -142,7 +144,7 @@ async def decide_approval(
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> Any:
     return await service.decide_approval(
-        await get_organization_id(request),
+        await get_organization_id(request, user, service.session),
         approval_id,
         body.approved,
         user.id,
@@ -163,7 +165,7 @@ async def enqueue_action(
     service: Annotated[IntegrationService, Depends(get_integration_service)],
 ) -> JobResponse:
     return await service.jobs_service.create_job(
-        await get_organization_id(request),
+        await get_organization_id(request, user, service.session),
         JobCreate(
             type="integration.action",
             payload={
@@ -186,7 +188,9 @@ async def list_audit(
     service: Annotated[IntegrationService, Depends(get_integration_service)],
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> list[Any]:
-    return await service.list_audit(await get_organization_id(request), limit)
+    return await service.list_audit(
+        await get_organization_id(request, user, service.session), limit
+    )
 
 
 @webhook_router.post("/webhooks/{integration_key}", response_model=WebhookResponse, status_code=202)

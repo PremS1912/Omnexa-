@@ -269,3 +269,13 @@ AGENTS.md
 # Playwright artifacts
 apps/web/test-results/
 apps/web/playwright-report/
+
+# OMNEXA local state / tool caches / key material
+.omnexa/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+*.pem
+*.key
+*.p12
+.envrc.local

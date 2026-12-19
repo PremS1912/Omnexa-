@@ -8,8 +8,9 @@ useDefault = true
 [[allowlists]]
 description = "Fake test and CI-only credentials"
 regexes = [
-  '''abcd1234efgh5678''',
-  '''ci-test-secret''',
-  '''ci-integration-secret''',
-  '''01234567890123456789012345678901''',
+  '''^abcd1234efgh5678$''',
+  '''^ci-test-secret$''',
+  '''^ci-test-secret-ci-test-secret-0123456789$''',
+  '''^ci-integration-secret$''',
+  '''^01234567890123456789012345678901$''',
 ]

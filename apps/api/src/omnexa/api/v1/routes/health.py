@@ -93,7 +93,7 @@ async def readyz(request: Request) -> JSONResponse:
 
         base_url = (
             cfg.ai_base_url.strip()
-            or getattr(cfg, "omniroute_base_url", "http://localhost:20128/v1").strip()
+            or getattr(cfg, "omniroute_base_url", "http://localhost:20128/api/v1").strip()
         )
         host = urlparse(base_url).hostname or "unknown"
         adapter = OmniRouteAdapter(

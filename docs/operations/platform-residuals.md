@@ -1,8 +1,8 @@
 # Platform residuals — disposition of every partial phase
 
 Snapshot after the backend-platform residual pass on branch
-`muse/100-platform` (base `befaf5f`), updated after the 100%
-integration merge into `muse/do-all` (streaming, sandbox, platform,
+`muse/100-platform` (base `befaf5f`), updated after the integration
+merge into `muse/do-all` (streaming, sandbox, platform,
 e2e, frontend). Items closed by other workstreams are marked
 **Closed** in the table below. Each partial item from the
 19 Dec 2026 audit / roadmap table is classified:

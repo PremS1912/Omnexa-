@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { ConversationResponse, MessageResponse } from '@omnexa/contracts';
 
@@ -17,42 +17,64 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/components/ui';
-import { apiClient } from '@/lib/api-client';
+import { apiClient, isAbortError } from '@/lib/api-client';
+
+const CONVERSATION_LIMIT = 50;
+const MESSAGE_LIMIT = 100;
 
 export function ChatPanel() {
   const [conversations, setConversations] = useState<ConversationResponse[] | null>(null);
+  const [conversationsHasMore, setConversationsHasMore] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageResponse[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [draft, setDraft] = useState('');
   const [streamingText, setStreamingText] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
+  // Latest-wins guards: a slow response for a previously selected
+  // conversation must never overwrite the current one.
+  const conversationsSeq = useRef(0);
+  const messagesSeq = useRef(0);
+  const streamAbort = useRef<AbortController | null>(null);
+
+  const clearBusy = useCallback((key: string) => {
+    setBusy((prev) => (prev === key ? null : prev));
+  }, []);
+
   const loadConversations = useCallback(async (selectFirst = false) => {
-    setError(null);
+    const mine = ++conversationsSeq.current;
     try {
-      const result = await apiClient.listConversations();
+      const result = await apiClient.listConversations(CONVERSATION_LIMIT);
+      if (conversationsSeq.current !== mine) return;
       setConversations(result.items);
+      setConversationsHasMore(result.has_more ?? false);
+      setError(null);
       if (selectFirst && result.items.length > 0) {
         setSelectedId((prev) => prev ?? result.items[0]?.id ?? null);
       }
     } catch (err) {
+      if (conversationsSeq.current !== mine) return;
       setError(errorMessage(err, 'Failed to load conversations'));
     }
   }, []);
 
   const loadMessages = useCallback(async (conversationId: string) => {
+    const mine = ++messagesSeq.current;
     setMessagesLoading(true);
     try {
-      const result = await apiClient.listMessages(conversationId);
+      const result = await apiClient.listMessages(conversationId, MESSAGE_LIMIT);
+      if (messagesSeq.current !== mine) return;
       setMessages(result.items);
     } catch (err) {
+      if (messagesSeq.current !== mine) return;
       setActionError(errorMessage(err, 'Failed to load messages'));
     } finally {
-      setMessagesLoading(false);
+      if (messagesSeq.current === mine) setMessagesLoading(false);
     }
   }, []);
 
@@ -64,65 +86,132 @@ export function ChatPanel() {
     if (selectedId) void loadMessages(selectedId);
   }, [selectedId, loadMessages]);
 
+  // Stop any in-flight stream when leaving the page.
+  useEffect(() => () => streamAbort.current?.abort(), []);
+
   const createConversation = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setBusy('create');
     setActionError(null);
+    setNotice(null);
     try {
       const created = await apiClient.createConversation({ title: title.trim() || undefined });
       setTitle('');
       await loadConversations();
-      setSelectedId(created.id);
       setMessages([]);
+      setSelectedId(created.id);
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to create conversation'));
     } finally {
-      setBusy(null);
+      clearBusy('create');
     }
   };
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedId || !draft.trim()) return;
+    if (!selectedId || !draft.trim() || busy === 'send') return;
+    const conversationId = selectedId;
     const content = draft.trim();
-    setDraft('');
+    // The draft is NOT cleared until the user message is saved; on
+    // failure it stays in the box so nothing the user typed is lost.
     setBusy('send');
     setActionError(null);
-    setStreamingText('');
+    setNotice(null);
+
     try {
-      // The stream endpoint does not persist; save the user message first,
-      // stream the reply, then save the completed assistant message.
       await apiClient.createMessage({
-        conversation_id: selectedId,
+        conversation_id: conversationId,
         role: 'user',
         content,
       });
-      await loadMessages(selectedId);
+      setDraft('');
+      await loadMessages(conversationId);
+    } catch (err) {
+      setActionError(
+        `${errorMessage(err, 'Failed to send message')} (Your message was not saved; it is still in the box below.)`
+      );
+      clearBusy('send');
+      return;
+    }
+
+    const controller = new AbortController();
+    streamAbort.current = controller;
+    setStreamingText('');
+    let partial = '';
+    try {
+      // The stream endpoint does not persist; the user message is
+      // saved above, the completed reply is saved below.
       const reply = await apiClient.streamChat(
-        { conversation_id: selectedId, role: 'user', content },
-        (delta) => setStreamingText((prev) => (prev ?? '') + delta)
+        { conversation_id: conversationId, role: 'user', content },
+        (delta) => {
+          partial += delta;
+          setStreamingText(partial);
+        },
+        { signal: controller.signal }
       );
       if (reply) {
         await apiClient.createMessage({
-          conversation_id: selectedId,
+          conversation_id: conversationId,
           role: 'assistant',
           content: reply,
         });
       }
       setStreamingText(null);
-      await loadMessages(selectedId);
+      await loadMessages(conversationId);
     } catch (err) {
-      // e.g. 503 gateway.provider_not_configured: the user message is
-      // already saved; say so instead of pretending a reply exists.
-      setStreamingText(null);
-      setActionError(
-        `${errorMessage(err, 'Chat failed')} (Your message was saved; no reply was generated.)`
-      );
-      await loadMessages(selectedId);
+      const stopped = isAbortError(err);
+      // Preserve a partial reply: try to save it; if that fails, keep
+      // it on screen and say plainly that it was not saved.
+      let partialSaved = false;
+      if (partial) {
+        try {
+          await apiClient.createMessage({
+            conversation_id: conversationId,
+            role: 'assistant',
+            content: partial,
+          });
+          partialSaved = true;
+        } catch {
+          partialSaved = false;
+        }
+      }
+      if (partialSaved) {
+        setStreamingText(null);
+        await loadMessages(conversationId);
+      }
+      // If not saved, streamingText stays visible (labelled below).
+      if (stopped) {
+        setNotice(
+          partial
+            ? partialSaved
+              ? 'Stopped. The partial reply was saved.'
+              : 'Stopped. The partial reply below could not be saved.'
+            : 'Stopped. Your message was saved; no reply was generated.'
+        );
+      } else {
+        setActionError(
+          `${errorMessage(err, 'Chat failed')} (Your message was saved${
+            partial
+              ? partialSaved
+                ? '; the partial reply was saved'
+                : '; the partial reply below was not saved'
+              : '; no reply was generated'
+          }.)`
+        );
+        if (!partial) await loadMessages(conversationId);
+      }
     } finally {
-      setBusy(null);
+      if (streamAbort.current === controller) streamAbort.current = null;
+      clearBusy('send');
     }
   };
+
+  const stop = () => {
+    streamAbort.current?.abort();
+  };
+
+  const streaming = busy === 'send' && streamingText !== null;
 
   return (
     <>
@@ -130,9 +219,14 @@ export function ChatPanel() {
         title="Chat"
         description="Conversations with streaming replies. Replies need a configured AI provider."
       />
+      {notice && (
+        <p role="status" className="mb-4 text-sm text-green-700 dark:text-green-400">
+          {notice}
+        </p>
+      )}
       {actionError && (
         <div className="mb-4">
-          <ErrorState title="Chat action failed" message={actionError} />
+          <ErrorState id="chat-action-error" title="Chat action failed" message={actionError} />
         </div>
       )}
 
@@ -156,40 +250,54 @@ export function ChatPanel() {
             </button>
           </form>
           {conversations === null && !error && <LoadingState label="Loading conversations…" />}
-          {error && (
+          {error && conversations === null && (
             <ErrorState
               title="Failed to load conversations"
               message={error}
+              retryLabel="Retry loading conversations"
               onRetry={() => void loadConversations(true)}
             />
           )}
+          {error && conversations !== null && (
+            <p role="alert" className="mb-2 text-sm text-red-700 dark:text-red-300">
+              Could not refresh conversations: {error}
+            </p>
+          )}
           {conversations?.length === 0 && (
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               No conversations yet. Create one to start chatting.
             </p>
           )}
           {conversations !== null && conversations.length > 0 && (
-            <ul className="space-y-1" aria-label="Conversation list">
-              {conversations.map((conversation) => (
-                <li key={conversation.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(conversation.id)}
-                    aria-current={conversation.id === selectedId ? 'true' : undefined}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-sm ${
-                      conversation.id === selectedId
-                        ? 'bg-primary-600 text-white'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    {conversation.title ?? 'Untitled conversation'}
-                    <span className="block text-xs opacity-75">
-                      {formatDate(conversation.updated_at)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="space-y-1" aria-label="Conversation list">
+                {conversations.map((conversation) => (
+                  <li key={conversation.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(conversation.id)}
+                      aria-current={conversation.id === selectedId ? 'true' : undefined}
+                      aria-label={`Open conversation: ${conversation.title ?? 'Untitled conversation'}`}
+                      className={`w-full text-left px-3 py-2.5 min-h-[40px] rounded-lg text-sm ${
+                        conversation.id === selectedId
+                          ? 'bg-primary-600 text-white'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {conversation.title ?? 'Untitled conversation'}
+                      <span className="block text-xs opacity-80">
+                        {formatDate(conversation.updated_at)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {conversationsHasMore && (
+                <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                  Showing the {CONVERSATION_LIMIT} most recent conversations.
+                </p>
+              )}
+            </>
           )}
         </section>
 
@@ -204,7 +312,7 @@ export function ChatPanel() {
             <LoadingState label="Loading messages…" />
           )}
           {selectedId && !messagesLoading && messages.length === 0 && streamingText === null && (
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
               No messages yet. Send the first one below.
             </p>
           )}
@@ -218,7 +326,7 @@ export function ChatPanel() {
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100'
                   }`}
                 >
-                  <span className="block text-xs font-semibold opacity-75 mb-1">
+                  <span className="block text-xs font-semibold opacity-80 mb-1">
                     {message.role}
                   </span>
                   {message.content ?? ''}
@@ -227,9 +335,13 @@ export function ChatPanel() {
             ))}
             {streamingText !== null && (
               <li className="text-left">
-                <div className="inline-block max-w-[85%] rounded-lg px-4 py-2 text-sm whitespace-pre-wrap bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100">
-                  <span className="block text-xs font-semibold opacity-75 mb-1">
-                    assistant (streaming…)
+                <div
+                  aria-live="polite"
+                  aria-label={streaming ? 'Assistant reply, streaming' : 'Assistant partial reply'}
+                  className="inline-block max-w-[85%] rounded-lg px-4 py-2 text-sm whitespace-pre-wrap bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+                >
+                  <span className="block text-xs font-semibold opacity-80 mb-1">
+                    {streaming ? 'assistant (streaming…)' : 'assistant (partial, not saved)'}
                   </span>
                   {streamingText || '…'}
                 </div>
@@ -248,20 +360,28 @@ export function ChatPanel() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   disabled={busy === 'send'}
+                  aria-describedby={actionError ? 'chat-action-error' : undefined}
                   className={inputClass}
                   placeholder="Type a message…"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={busy === 'send'}
-                className={`${primaryButtonClass} shrink-0`}
-              >
-                {busy === 'send' ? 'Sending…' : 'Send'}
-              </button>
+              {streaming ? (
+                <button type="button" onClick={stop} className={`${secondaryButtonClass} shrink-0`}>
+                  Stop generating
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={busy === 'send'}
+                  className={`${primaryButtonClass} shrink-0`}
+                >
+                  {busy === 'send' ? 'Sending…' : 'Send'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void loadMessages(selectedId)}
+                aria-label="Refresh messages"
                 className={`${secondaryButtonClass} shrink-0`}
               >
                 Refresh

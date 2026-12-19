@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json as json_mod
 from typing import List
 from uuid import UUID
 
@@ -39,7 +38,7 @@ class ProviderService:
             description=provider_create.description,
         )
         if provider_create.metadata:
-            provider.metadata_json = json_mod.dumps(provider_create.metadata)
+            provider.metadata_json = provider_create.metadata
         created = await self.repository.create(provider)
         return ProviderResponse.model_validate(created)
 
@@ -67,14 +66,11 @@ class ProviderService:
             return None
         if provider_update:
             update_data = provider_update.model_dump(exclude_unset=True)
-            for key, value in update_data.items():
-                if key == "metadata" and value is not None:
-                    provider.metadata_json = json_mod.dumps(value)
-                elif key == "metadata" and value is None:
-                    provider.metadata_json = None
-                else:
-                    setattr(provider, key, value)
-            await self.repository.update(provider_id, **update_data)
+            mapped = {
+                ("metadata_json" if key == "metadata" else key): value
+                for key, value in update_data.items()
+            }
+            await self.repository.update(provider_id, **mapped)
         return ProviderResponse.model_validate(provider)
 
 
@@ -103,11 +99,11 @@ class ModelService:
             supports_reasoning=model_create.supports_reasoning,
         )
         if model_create.capabilities:
-            model.capabilities_json = json_mod.dumps(model_create.capabilities)
+            model.capabilities_json = model_create.capabilities
         if model_create.input_modalities:
-            model.input_modalities = json_mod.dumps(model_create.input_modalities)
+            model.input_modalities = model_create.input_modalities
         if model_create.output_modalities:
-            model.output_modalities = json_mod.dumps(model_create.output_modalities)
+            model.output_modalities = model_create.output_modalities
         created = await self.repository.create(model)
         return ModelResponse.model_validate(created)
 
@@ -152,11 +148,12 @@ class ModelService:
         if model is None:
             return None
         update_data = model_update.model_dump(exclude_unset=True)
-        for key, value in update_data.items():
-            if (
-                key in ("capabilities", "input_modalities", "output_modalities")
-                and value is not None
-            ):
-                update_data[key] = json_mod.dumps(value)
-        await self.repository.update(model_id, **update_data)
+        # capabilities is stored in capabilities_json; the other JSON
+        # fields keep their names. Values are stored as JSON, not as
+        # pre-encoded strings (which double-encoded them).
+        mapped = {
+            ("capabilities_json" if key == "capabilities" else key): value
+            for key, value in update_data.items()
+        }
+        await self.repository.update(model_id, **mapped)
         return await self.get_by_id(model_id)

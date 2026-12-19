@@ -62,15 +62,44 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
         return response
 
 
+# API-only CSP: no scripts/frames/objects are ever served from the API
+# origin; docs (non-production) need inline assets, hence 'unsafe-inline'
+# for style/script only in that surface is still denied here — Swagger UI
+# is served with its own headers by FastAPI and this API CSP applies to
+# API responses. HSTS is only meaningful over HTTPS; sending it always
+# is safe (browsers ignore it on plain HTTP) and protects the deployed
+# HTTPS origin from downgrade.
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Cache-Control": "no-store",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Content-Security-Policy": (
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    ),
+}
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Add security headers to responses."""
+    """Add security headers to every response.
+
+    Mounted outermost (see main.py) so error responses produced by
+    inner middleware — 429 rate-limit, 504 timeout, CORS preflight —
+    carry the headers too.
+    """
 
     async def dispatch(self, request: Request, call_next: Any) -> Any:
         response = await call_next(request)
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["X-XSS-Protection"] = "1; mode=block"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        for name, value in SECURITY_HEADERS.items():
+            # Swagger/ReDoc (non-production only) load their own assets;
+            # the API CSP would blank them. All other headers still apply.
+            if name == "Content-Security-Policy" and request.url.path in (
+                "/docs",
+                "/redoc",
+                "/openapi.json",
+            ):
+                continue
+            response.headers.setdefault(name, value)
         return response

@@ -5,9 +5,13 @@
     "apps/web",
     "packages/*"
   ],
-  "packageManager": "npm",
+  "packageManager": "npm@10.9.4",
   "devDependencies": {
     "eslint": "^9.39.0",
     "eslint-import-resolver-typescript": "3.6.1"
+  },
+  "engines": {
+    "node": "22.x",
+    "npm": ">=10"
   }
 }

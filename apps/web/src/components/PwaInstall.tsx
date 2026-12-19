@@ -56,9 +56,18 @@ export function PwaInstall() {
       return;
     }
     if (!promptEvent) return;
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    if (choice.outcome === 'accepted') setPromptEvent(null);
+    // A beforeinstallprompt event can be used exactly once: clear it
+    // whatever the outcome, or a dismissed prompt leaves a dead
+    // button that throws on the next click. The browser may fire a
+    // fresh event later.
+    const event = promptEvent;
+    setPromptEvent(null);
+    try {
+      await event.prompt();
+      await event.userChoice;
+    } catch {
+      // Prompt unavailable; the button is already hidden.
+    }
   };
 
   return (
@@ -67,7 +76,7 @@ export function PwaInstall() {
         type="button"
         onClick={() => void handleInstall()}
         aria-expanded={affordance === 'ios-help' ? showIosHelp : undefined}
-        className="px-3 py-1.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors"
+        className="inline-flex items-center min-h-[40px] px-3 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors"
       >
         Install Omnexa
       </button>

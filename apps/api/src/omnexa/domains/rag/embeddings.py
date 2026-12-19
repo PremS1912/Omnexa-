@@ -95,6 +95,10 @@ class GatewayEmbeddingProvider:
             )
         dimension: int | None = None
         for vector in vectors:
+            if any(not math.isfinite(float(value)) for value in vector):
+                raise EmbeddingUnavailable(
+                    message="Gateway returned a non-finite (NaN/inf) embedding."
+                )
             if not vector or all(value == 0.0 for value in vector):
                 raise EmbeddingUnavailable(
                     message="Gateway returned an empty or all-zero embedding."
@@ -111,6 +115,18 @@ class GatewayEmbeddingProvider:
 def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
     """Select the configured provider; misconfiguration fails closed."""
     provider = settings.rag_embedding_provider.strip().lower()
+    if provider in ("", "auto"):
+        # Sensible default: dev/test uses the labelled local hash;
+        # production uses the OmniRoute gateway (ADR-0024) and fails
+        # closed with a clear message if no embedding model is set.
+        if settings.app_env.lower() != "production" or settings.rag_allow_dev_embeddings:
+            provider = "local_hash"
+        else:
+            provider = "gateway"
+            if not settings.rag_embedding_base_url.strip():
+                settings = settings.model_copy(
+                    update={"rag_embedding_base_url": getattr(settings, "omniroute_base_url", "")}
+                )
     if provider == "local_hash":
         if settings.app_env.lower() == "production" and not settings.rag_allow_dev_embeddings:
             raise EmbeddingNotConfigured(
@@ -135,7 +151,10 @@ def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
             raise EmbeddingNotConfigured(
                 message=(
                     "Gateway embeddings are selected but not configured; "
-                    "missing " + ", ".join(missing) + "."
+                    "missing " + ", ".join(missing) + ". Set "
+                    "RAG_EMBEDDING_MODEL to an embedding model served by "
+                    "the gateway (and RAG_EMBEDDING_BASE_URL if not using "
+                    "the OmniRoute default)."
                 )
             )
         gateway_provider = settings.rag_embedding_gateway_provider.strip().lower()
@@ -179,12 +198,15 @@ def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
 
 
 def cosine_similarity(left: list[float], right: list[float]) -> float:
-    """Cosine similarity; mismatched/zero vectors score 0."""
+    """Cosine similarity; mismatched/zero/non-finite vectors score 0."""
     if len(left) != len(right) or not left:
+        return 0.0
+    if any(not math.isfinite(v) for v in left) or any(not math.isfinite(v) for v in right):
         return 0.0
     dot = sum(a * b for a, b in zip(left, right, strict=True))
     left_norm = math.sqrt(sum(a * a for a in left))
     right_norm = math.sqrt(sum(b * b for b in right))
     if left_norm == 0.0 or right_norm == 0.0:
         return 0.0
-    return dot / (left_norm * right_norm)
+    score = dot / (left_norm * right_norm)
+    return score if math.isfinite(score) else 0.0

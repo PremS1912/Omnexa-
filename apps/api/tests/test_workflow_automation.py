@@ -72,6 +72,19 @@ async def _create_auth_headers(
     }
 
 
+async def _make_approver(session: AsyncSession, org: Organization) -> User:
+    """Distinct admin approver (separation of duties, H4)."""
+    user = User(
+        email=f"approver-{uuid4().hex[:8]}@example.com",
+        password_hash="not-used-in-service-tests",
+    )
+    session.add(user)
+    await session.flush()
+    session.add(OrganizationMembership(organization_id=org.id, user_id=user.id, role="admin"))
+    await session.commit()
+    return user
+
+
 # =============================================================================
 # Unit Tests: Template Resolution & Condition Evaluation
 # =============================================================================
@@ -322,11 +335,13 @@ async def test_human_in_the_loop_approval_flow(session: AsyncSession) -> None:
     assert approval.status == "pending"
     assert "AI Advances 2026" in approval.prompt_message
 
-    # 2. Decide approval (approved)
+    # 2. Decide approval (approved) by a distinct admin approver
+    approver = await _make_approver(session, org)
     decided_approval = await service.decide_approval(
         org.id,
         approval.id,
         WorkflowApprovalDecisionRequest(decision="approved", notes="Approved by editor-in-chief"),
+        actor_user_id=approver.id,
         sync=True,
     )
     assert decided_approval.status == "approved"
@@ -383,11 +398,13 @@ async def test_rejection_approval_flow(session: AsyncSession) -> None:
     assert run.status == "waiting_approval"
     approval = run.approvals[0]
 
-    # Reject
+    # Reject (distinct admin approver)
+    approver = await _make_approver(session, org)
     await service.decide_approval(
         org.id,
         approval.id,
         WorkflowApprovalDecisionRequest(decision="rejected", notes="Budget too high"),
+        actor_user_id=approver.id,
         sync=True,
     )
 
@@ -613,11 +630,15 @@ async def test_workflow_api_routes(async_client: AsyncClient, session: AsyncSess
     assert len(approvals_data) == 1
     approval_id = approvals_data[0]["id"]
 
-    # 5. Decide approval via REST
+    # 5. Decide approval via REST (distinct admin approver; the
+    # trigger user cannot approve their own run)
+    from tests.conftest import make_approver_headers
+
+    approver_headers = await make_approver_headers(async_client, session, org.id)
     resp = await async_client.post(
         f"/api/v1/workflows/approvals/{approval_id}/decide",
         json={"decision": "approved", "notes": "Staging release approved"},
-        headers=headers,
+        headers=approver_headers,
     )
     assert resp.status_code == 200
     assert resp.json()["decision"] == "approved"

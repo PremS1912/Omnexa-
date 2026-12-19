@@ -1,5 +1,6 @@
 """Trend Intelligence API routes."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -30,6 +31,8 @@ from omnexa.domains.trends.schemas import (
 )
 from omnexa.domains.trends.service import TrendService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/trends", tags=["Trend Intelligence"])
 
 
@@ -47,9 +50,10 @@ async def ingest_signal(
     try:
         return await service.ingest_signal(organization_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to ingest trend signal: {exc}",
+            detail="Failed to ingest trend signal",
         ) from exc
 
 
@@ -68,9 +72,10 @@ async def batch_ingest_signals(
     try:
         return await service.batch_ingest_signals(organization_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to batch ingest trend signals: {exc}",
+            detail="Failed to batch ingest trend signals",
         ) from exc
 
 
@@ -171,9 +176,10 @@ async def create_cluster(
     try:
         return await service.create_cluster(organization_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to create topic cluster: {exc}",
+            detail="Failed to create topic cluster",
         ) from exc
 
 
@@ -299,9 +305,10 @@ async def add_to_watchlist(
     try:
         return await service.add_to_watchlist(organization_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to add to watchlist: {exc}",
+            detail="Failed to add to watchlist",
         ) from exc
 
 

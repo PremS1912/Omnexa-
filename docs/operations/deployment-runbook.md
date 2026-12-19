@@ -2,6 +2,15 @@
 
 **Status:** P33 Canonical Operational Standard
 
+> **Reality check (2026-12-19):** there is no staging environment, no
+> GHCR image promotion, and no automated backup schedule today. The
+> only real deployment is the Render Blueprint
+> ([deploy-render.md](deploy-render.md)) and/or single-host Compose
+> (`infra/compose/docker-compose.prod.yml`). Sections below describing
+> staging/GHCR/promotion are the target process, not current fact —
+> do not cite them as evidence a step happened.
+
+
 ---
 
 ## 1. Scope & Core Principles
@@ -10,7 +19,7 @@ This runbook defines the operational procedure for deploying Omnexa across Stagi
 
 ### Guiding Principles:
 - **Single Immutable Artifact:** The container images (`omnexa-api`, `omnexa-web`, `omnexa-worker`) built during the CI quality gate are promoted directly between environments. Images are never rebuilt for production.
-- **Dedicated, Gated Migrations:** Database migrations are run as an independent, gated pre-deployment job (`alembic upgrade head`). Migrations are never executed automatically inside application process startup.
+- **Migrations:** Compose-prod runs one dedicated `api-migrate` job (`RUN_MIGRATIONS=false` on api/worker). Render free tier has no pre-deploy job, so the single API instance migrates in its entrypoint — an accepted deviation, unsafe with >1 instance.
 - **Private Database & Services:** PostgreSQL is deployed within private internal container networks or VPC subnets with zero public ingress.
 - **Environment Isolation:** Secrets and environment-specific parameters are injected strictly via deployment environment secrets, never committed or baked into Docker layers.
 - **Manual Production Approval:** Production deployments require explicit owner sign-off and trigger.

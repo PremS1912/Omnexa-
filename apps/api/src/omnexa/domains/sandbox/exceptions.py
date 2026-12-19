@@ -35,7 +35,7 @@ class SandboxDisabled(SandboxError):
     code = "sandbox.disabled"
     message = (
         "Sandbox code execution is disabled. In production it requires "
-        "SANDBOX_ENABLED=true and SANDBOX_UNSAFE_SUBPROCESS_ACK=true "
+        "SANDBOX_ENABLED=true, SANDBOX_UNSAFE_SUBPROCESS_ACK=true and SANDBOX_REQUIRE_KERNEL_ISOLATION=true "
         "(the subprocess runtime has layered kernel isolation but is "
         "not a container; see docs/security/sandbox-isolation.md)."
     )

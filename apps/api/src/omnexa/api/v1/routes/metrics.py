@@ -9,7 +9,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
-from omnexa.domains.auth.deps import get_current_user
+from omnexa.domains.auth.deps import require_platform_admin
 from omnexa.domains.auth.models import User
 from omnexa.observability.errors import ErrorTracker
 from omnexa.observability.metrics import MetricsRegistry
@@ -51,7 +51,8 @@ class MetricsResponse(BaseModel):
 @router.get("", response_model=MetricsResponse)
 async def get_metrics(
     request: Request,
-    user: Annotated[User, Depends(get_current_user)],
+    # Global (all-tenant) operational stats: platform admins only.
+    user: Annotated[User, Depends(require_platform_admin)],
 ) -> MetricsResponse:
     registry: Any = getattr(request.app.state, "metrics_registry", None)
     if not isinstance(registry, MetricsRegistry):

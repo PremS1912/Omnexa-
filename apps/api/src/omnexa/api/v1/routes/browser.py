@@ -57,15 +57,16 @@ async def register_browser_tools(
     session: AsyncSession = Depends(get_session),
 ) -> BrowserToolsRegisterResponse:
     """Register the browser.* definitions in the existing tool registry."""
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, session)
     repo = ToolRepository(session)
     registered: list[str] = []
     already_registered: list[str] = []
     for definition in BROWSER_TOOLS:
-        # Tool names are globally unique in the existing registry; a name
-        # registered by another organisation counts as already registered.
+        # Tool names are unique per organization (migration 0026).
         existing = (
-            await session.execute(select(Tool).where(Tool.name == definition.name))
+            await session.execute(
+                select(Tool).where(Tool.organization_id == org_id, Tool.name == definition.name)
+            )
         ).scalar_one_or_none()
         if existing is not None:
             already_registered.append(definition.name)
@@ -100,7 +101,7 @@ async def create_session(
     user: User = Depends(get_current_user),
     service: BrowserService = Depends(get_browser_service),
 ) -> BrowserSessionResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     browser_session = await service.create_session(org_id, data)
     return BrowserSessionResponse.model_validate(browser_session)
 
@@ -112,7 +113,7 @@ async def list_sessions(
     limit: int = Query(20, ge=1, le=100),
     service: BrowserService = Depends(get_browser_service),
 ) -> list[BrowserSessionResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     sessions = await service.list_sessions(org_id, limit=limit)
     return [BrowserSessionResponse.model_validate(s) for s in sessions]
 
@@ -124,7 +125,7 @@ async def get_session_route(
     user: User = Depends(get_current_user),
     service: BrowserService = Depends(get_browser_service),
 ) -> BrowserSessionResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     browser_session = await service.get_session(org_id, session_id)
     return BrowserSessionResponse.model_validate(browser_session)
 
@@ -136,7 +137,7 @@ async def close_session(
     user: User = Depends(get_current_user),
     service: BrowserService = Depends(get_browser_service),
 ) -> BrowserSessionResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     browser_session = await service.close_session(org_id, session_id)
     return BrowserSessionResponse.model_validate(browser_session)
 
@@ -150,7 +151,7 @@ async def request_action(
     user: User = Depends(get_current_user),
     service: BrowserService = Depends(get_browser_service),
 ) -> BrowserActionResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     action = await service.request_action(org_id, session_id, data)
     response.status_code = (
         status.HTTP_202_ACCEPTED if action.status == "pending_approval" else status.HTTP_201_CREATED
@@ -166,7 +167,7 @@ async def list_actions(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     service: BrowserService = Depends(get_browser_service),
 ) -> list[BrowserActionResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     actions = await service.list_actions(org_id, session_id, limit=limit)
     return [BrowserActionResponse.model_validate(a) for a in actions]
 
@@ -182,7 +183,7 @@ async def approve_action(
     user: User = Depends(get_current_user),
     service: BrowserService = Depends(get_browser_service),
 ) -> BrowserActionResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     action = await service.approve_action(org_id, session_id, action_id)
     return BrowserActionResponse.model_validate(action)
 
@@ -198,6 +199,6 @@ async def deny_action(
     user: User = Depends(get_current_user),
     service: BrowserService = Depends(get_browser_service),
 ) -> BrowserActionResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     action = await service.deny_action(org_id, session_id, action_id)
     return BrowserActionResponse.model_validate(action)

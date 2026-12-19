@@ -53,7 +53,7 @@ async def create_dataset(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> DatasetResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     dataset = await service.create_dataset(org_id, data)
     return _dataset_response(dataset, 0)
 
@@ -65,7 +65,7 @@ async def list_datasets(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> list[DatasetResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     datasets = await service.list_datasets(org_id, limit=limit)
     return [_dataset_response(d, await service.repo.count_examples(org_id, d.id)) for d in datasets]
 
@@ -77,7 +77,7 @@ async def get_dataset(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> DatasetResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     dataset = await service.get_dataset(org_id, dataset_id)
     return _dataset_response(dataset, await service.repo.count_examples(org_id, dataset_id))
 
@@ -94,7 +94,7 @@ async def add_examples(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> list[ExampleResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     examples = await service.add_examples(org_id, dataset_id, data.examples)
     return [ExampleResponse.model_validate(e) for e in examples]
 
@@ -106,7 +106,7 @@ async def list_examples(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> list[ExampleResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     examples = await service.list_examples(org_id, dataset_id)
     return [ExampleResponse.model_validate(e) for e in examples]
 
@@ -119,7 +119,7 @@ async def export_dataset(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> DatasetExportResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     return await service.export_dataset(org_id, dataset_id, data)
 
 
@@ -130,7 +130,7 @@ async def create_eval_suite(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> EvalSuiteResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     suite = await service.create_suite(org_id, data)
     response = EvalSuiteResponse.model_validate(suite)
     response.case_count = len(data.cases)
@@ -144,7 +144,7 @@ async def list_eval_suites(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> list[EvalSuiteResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     suites = await service.list_suites(org_id, limit=limit)
     responses = []
     for suite in suites:
@@ -166,7 +166,7 @@ async def add_eval_case(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> EvalCaseResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     case = await service.add_case(org_id, suite_id, data)
     return EvalCaseResponse.model_validate(case)
 
@@ -178,7 +178,7 @@ async def list_eval_cases(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> list[EvalCaseResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     cases = await service.list_cases(org_id, suite_id)
     return [EvalCaseResponse.model_validate(c) for c in cases]
 
@@ -195,7 +195,7 @@ async def create_eval_run(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> EvalRunResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     run = await service.create_run(org_id, suite_id, data)
     return EvalRunResponse.model_validate(run)
 
@@ -207,7 +207,7 @@ async def list_eval_runs(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> list[EvalRunResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     runs = await service.list_runs(org_id, suite_id)
     return [EvalRunResponse.model_validate(r) for r in runs]
 
@@ -224,7 +224,7 @@ async def compare_eval_runs(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> EvalComparisonResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     comparison = await service.compare_runs(org_id, candidate_run_id, data.baseline_run_id)
     return EvalComparisonResponse.model_validate(comparison)
 
@@ -236,7 +236,7 @@ async def create_adapter(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> AdapterResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     adapter = await service.create_adapter(org_id, data)
     return AdapterResponse.model_validate(adapter)
 
@@ -248,7 +248,7 @@ async def list_adapters(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> list[AdapterResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     adapters = await service.list_adapters(org_id, limit=limit)
     return [AdapterResponse.model_validate(a) for a in adapters]
 
@@ -260,7 +260,7 @@ async def get_adapter(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> AdapterResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     adapter = await service.get_adapter(org_id, adapter_id)
     return AdapterResponse.model_validate(adapter)
 
@@ -273,7 +273,7 @@ async def approve_adapter(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> AdapterResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     adapter = await service.decide_adapter(org_id, adapter_id, approve=True, request=data)
     return AdapterResponse.model_validate(adapter)
 
@@ -286,7 +286,7 @@ async def reject_adapter(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> AdapterResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     adapter = await service.decide_adapter(org_id, adapter_id, approve=False, request=data)
     return AdapterResponse.model_validate(adapter)
 
@@ -299,7 +299,7 @@ async def promote_adapter(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> AdapterResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     adapter = await service.promote_adapter(org_id, adapter_id, data)
     return AdapterResponse.model_validate(adapter)
 
@@ -313,7 +313,7 @@ async def create_training_job(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> TrainingJobResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     job = await service.create_job(org_id, data)
     return TrainingJobResponse.model_validate(job)
 
@@ -325,7 +325,7 @@ async def list_training_jobs(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> list[TrainingJobResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     jobs = await service.list_jobs(org_id, limit=limit)
     return [TrainingJobResponse.model_validate(j) for j in jobs]
 
@@ -337,7 +337,7 @@ async def get_training_job(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> TrainingJobResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     job = await service.get_job(org_id, job_id)
     return TrainingJobResponse.model_validate(job)
 
@@ -349,7 +349,7 @@ async def submit_training_job(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> TrainingJobResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     job = await service.submit_job(org_id, job_id)
     return TrainingJobResponse.model_validate(job)
 
@@ -362,7 +362,7 @@ async def approve_training_job(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> TrainingJobResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     job = await service.approve_job(org_id, job_id, data)
     return TrainingJobResponse.model_validate(job)
 
@@ -374,7 +374,7 @@ async def start_training_job(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> TrainingJobResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     job = await service.start_job(org_id, job_id)
     return TrainingJobResponse.model_validate(job)
 
@@ -386,6 +386,6 @@ async def cancel_training_job(
     user: User = Depends(get_current_user),
     service: FineTuningService = Depends(get_finetuning_service),
 ) -> TrainingJobResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     job = await service.cancel_job(org_id, job_id)
     return TrainingJobResponse.model_validate(job)

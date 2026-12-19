@@ -128,7 +128,10 @@ class EvalRunCreate(BaseModel):
     label: str = Field(min_length=1, max_length=255)
     candidate_model_id: str | None = Field(default=None, max_length=255)
     # Supplied candidate outputs keyed by eval case id; no live model call.
-    outputs: dict[str, str] = Field(default_factory=dict)
+    # Without a valid executor HMAC signature the run is recorded as
+    # completed_unverified and cannot support adapter promotion.
+    outputs: dict[str, str] = Field(default_factory=dict, max_length=500)
+    executor_signature: str | None = Field(default=None, max_length=256)
 
 
 class EvalRunResponse(BaseModel):

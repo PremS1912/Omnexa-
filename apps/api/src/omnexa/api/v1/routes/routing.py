@@ -1,5 +1,6 @@
 """Model Routing API routes (Phase 25)."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -30,6 +31,8 @@ from omnexa.domains.routing.schemas import (
 )
 from omnexa.domains.routing.service import RoutingService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/routing", tags=["Model Routing"])
 
 
@@ -53,9 +56,10 @@ async def create_policy(
     try:
         return await service.create_policy(organization_id, payload)
     except RoutingPolicyAlreadyExists as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -85,9 +89,10 @@ async def get_policy(
     try:
         return await service.get_policy(organization_id, policy_id)
     except RoutingPolicyNotFound as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -103,9 +108,10 @@ async def update_policy(
     try:
         return await service.update_policy(organization_id, policy_id, payload)
     except RoutingPolicyNotFound as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -120,9 +126,10 @@ async def delete_policy(
     try:
         await service.delete_policy(organization_id, policy_id)
     except RoutingPolicyNotFound as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -147,9 +154,10 @@ async def add_rule_to_policy(
     try:
         return await service.add_rule_to_policy(organization_id, policy_id, payload)
     except RoutingPolicyNotFound as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -169,9 +177,10 @@ async def update_rule(
     try:
         return await service.update_rule(organization_id, policy_id, rule_id, payload)
     except (RoutingPolicyNotFound, RoutingRuleNotFound) as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -190,9 +199,10 @@ async def delete_rule(
     try:
         await service.delete_rule(organization_id, policy_id, rule_id)
     except (RoutingPolicyNotFound, RoutingRuleNotFound) as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -212,24 +222,28 @@ async def resolve_route(
     try:
         return await service.resolve_route(organization_id, payload, user_id=user.id)
     except RoutingNotConfigured as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={"code": exc.code, "message": exc.message},
         ) from exc
     except PrivacyViolationError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except NoEligibleModelError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except RoutingPolicyNotFound as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 

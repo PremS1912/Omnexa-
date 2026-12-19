@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import { ApiError, apiClient } from '@/lib/api-client';
 import type { UserSummary } from '@/lib/api-client';
@@ -11,7 +11,7 @@ interface AuthContextValue {
   status: AuthStatus;
   user: UserSummary | null;
   error: string | null;
-  /** Re-check the stored token against GET /api/v1/auth/me. */
+  /** Re-check the session against GET /api/v1/auth/me. */
   refresh: () => Promise<UserSummary | null>;
   logout: () => Promise<void>;
 }
@@ -19,35 +19,37 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
- * Session state. Tokens stay where they already were: sessionStorage
- * (see api-client AUTH_STORAGE_KEYS) — cleared when the tab closes,
- * never persisted to localStorage or cookies by this app.
+ * Session state. The access token lives in memory only (api-client);
+ * the refresh token is an httpOnly cookie. On load there is no access
+ * token, so getMe() 401s once, the client refreshes via the cookie,
+ * and retries — restoring the session across reloads without any
+ * JS-readable long-lived credential. Latest check wins: a slow stale
+ * response never overwrites a newer one.
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<UserSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const sequence = useRef(0);
 
   const refresh = useCallback(async (): Promise<UserSummary | null> => {
-    if (!apiClient.getStoredAccessToken()) {
-      setUser(null);
-      setError(null);
-      setStatus('anon');
-      return null;
-    }
+    const mine = ++sequence.current;
     try {
       const me = await apiClient.getMe();
+      if (sequence.current !== mine) return me;
       setUser(me);
       setError(null);
       setStatus('authed');
       return me;
     } catch (err) {
+      if (sequence.current !== mine) return null;
       setUser(null);
       if (err instanceof ApiError && err.status === 401) {
         setError(null);
         setStatus('anon');
       } else {
-        // Token exists but the API could not confirm it (e.g. offline).
+        // The API could not confirm the session (e.g. offline). This
+        // is not proof of being logged out, so it is its own state.
         setError(err instanceof Error ? err.message : 'Could not verify your session');
         setStatus('error');
       }
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const logout = useCallback(async () => {
+    sequence.current += 1;
     try {
       await apiClient.logout();
     } finally {

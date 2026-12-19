@@ -3,7 +3,16 @@
 The sandbox executes untrusted Python in a **separate interpreter process** with
 layered kernel isolation — the strongest isolation achievable without Docker.
 It is **not a container**, and production execution remains fail-closed behind
-`SANDBOX_ENABLED=true` **and** `SANDBOX_UNSAFE_SUBPROCESS_ACK=true`. For
+`SANDBOX_ENABLED=true`, `SANDBOX_UNSAFE_SUBPROCESS_ACK=true`, **and**
+`SANDBOX_REQUIRE_KERNEL_ISOLATION=true` (fault review H6: without kernel
+network/filesystem isolation the Python-level socket guard is bypassable via
+`ctypes`; seccomp — which denies `connect`/`bind`/`listen`/`accept` and
+restricts `socket()` to `AF_UNIX` — is the authoritative boundary, so
+production must refuse to run when it cannot be applied). Per-organization
+session quotas (`SANDBOX_MAX_SESSIONS_PER_ORG`, default 5) bound concurrent
+sessions. Browser automation likewise fails closed in production when the
+operator allowlist ceiling `BROWSER_ALLOWED_HOSTS` is empty, and bounds
+sessions with `BROWSER_MAX_SESSIONS_PER_ORG` (default 5). For
 untrusted multi-tenant execution, a container/VM runtime is still the
 recommendation (ADR-0013, ADR-0016); this stack narrows the gap until one
 exists and reports honestly what it could and could not apply on the host.

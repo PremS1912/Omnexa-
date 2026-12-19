@@ -1,5 +1,6 @@
 """Daily Opportunity Engine API routes (Phase 22)."""
 
+import logging
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -24,6 +25,8 @@ from omnexa.domains.opportunities.schemas import (
     OpportunityUpdate,
 )
 from omnexa.domains.opportunities.service import OpportunityService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/opportunities", tags=["Daily Opportunity Engine"])
 
@@ -51,9 +54,10 @@ async def get_daily_brief(
             force_refresh=force_refresh,
         )
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to compile daily brief: {exc}",
+            detail="Failed to compile daily brief",
         ) from exc
 
 
@@ -77,9 +81,10 @@ async def list_daily_briefs(
             "limit": limit,
         }
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to list daily briefs: {exc}",
+            detail="Failed to list daily briefs",
         ) from exc
 
 
@@ -99,9 +104,10 @@ async def generate_opportunities(
     try:
         return await service.generate_opportunities(organization_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to generate opportunities: {exc}",
+            detail="Failed to generate opportunities",
         ) from exc
 
 
@@ -120,9 +126,10 @@ async def decay_opportunities(
             staleness_threshold_days=payload.staleness_threshold_days,
         )
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to decay opportunities: {exc}",
+            detail="Failed to decay opportunities",
         ) from exc
 
 
@@ -164,9 +171,10 @@ async def create_opportunity(
     try:
         return await service.create_opportunity(organization_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to create opportunity: {exc}",
+            detail="Failed to create opportunity",
         ) from exc
 
 
@@ -199,9 +207,10 @@ async def update_opportunity(
     try:
         return await service.update_opportunity(organization_id, opportunity_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to update opportunity: {exc}",
+            detail="Failed to update opportunity",
         ) from exc
 
 
@@ -243,9 +252,10 @@ async def record_decision(
             actor_user_id=user.id,
         )
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to record decision: {exc}",
+            detail="Failed to record decision",
         ) from exc
 
 
@@ -265,7 +275,8 @@ async def record_outcome(
             request=payload,
         )
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to record outcome: {exc}",
+            detail="Failed to record outcome",
         ) from exc

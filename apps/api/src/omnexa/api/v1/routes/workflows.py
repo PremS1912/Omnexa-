@@ -1,5 +1,6 @@
 """Workflow Automation API routes (Phase 24)."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -31,6 +32,8 @@ from omnexa.domains.workflows.schemas import (
 )
 from omnexa.domains.workflows.service import WorkflowService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/workflows", tags=["Workflow Automation"])
 
 
@@ -54,14 +57,16 @@ async def create_definition(
     try:
         return await service.create_definition(organization_id, payload)
     except WorkflowAlreadyExistsError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to create workflow definition: {exc}",
+            detail="Failed to create workflow definition",
         ) from exc
 
 
@@ -96,9 +101,10 @@ async def get_definition(
     try:
         return await service.get_definition(organization_id, workflow_id)
     except WorkflowNotFoundError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -114,19 +120,22 @@ async def update_definition(
     try:
         return await service.update_definition(organization_id, workflow_id, payload)
     except WorkflowNotFoundError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except WorkflowAlreadyExistsError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to update workflow definition: {exc}",
+            detail="Failed to update workflow definition",
         ) from exc
 
 
@@ -141,9 +150,10 @@ async def delete_definition(
     try:
         await service.delete_definition(organization_id, workflow_id)
     except WorkflowNotFoundError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -166,21 +176,26 @@ async def trigger_workflow(
 ) -> WorkflowRunRead:
     """Trigger a workflow run manually."""
     try:
-        return await service.trigger_workflow(organization_id, workflow_id, payload)
+        return await service.trigger_workflow(
+            organization_id, workflow_id, payload, actor_user_id=user.id
+        )
     except WorkflowNotFoundError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except WorkflowNotEnabledError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to trigger workflow: {exc}",
+            detail="Failed to trigger workflow",
         ) from exc
 
 
@@ -197,6 +212,7 @@ async def trigger_event(
         event_name=payload.event_name,
         payload=payload.payload,
         sync=True,
+        actor_user_id=user.id,
     )
 
 
@@ -246,9 +262,10 @@ async def get_run(
     try:
         return await service.get_run(organization_id, run_id)
     except WorkflowRunNotFoundError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -263,9 +280,10 @@ async def cancel_run(
     try:
         return await service.cancel_run(organization_id, run_id)
     except WorkflowRunNotFoundError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -305,9 +323,10 @@ async def get_approval(
     try:
         return await service.get_approval(organization_id, approval_id)
     except WorkflowApprovalNotFoundError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 
@@ -329,17 +348,20 @@ async def decide_approval(
             sync=True,
         )
     except WorkflowApprovalNotFoundError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except WorkflowApprovalAlreadyDecidedError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to decide approval: {exc}",
+            detail="Failed to decide approval",
         ) from exc

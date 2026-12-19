@@ -45,6 +45,8 @@ from omnexa.domains.conversations.schemas import MessageCreate, MessageResponse
 logger = logging.getLogger(__name__)
 
 HISTORY_LIMIT = 50
+HISTORY_FETCH_LIMIT = 200
+HISTORY_MAX_CHARS = 100_000
 _INCOMPLETE_STATUSES = {"streaming", "cancelled", "error", "unavailable", "failed"}
 
 
@@ -220,6 +222,9 @@ class ChatService:
     async def _history(
         self, session: AsyncSession, organization_id: UUID, conversation_id: UUID
     ) -> list[dict[str, Any]]:
+        # Bounded load: newest HISTORY_FETCH_LIMIT rows only (never the
+        # whole conversation), then filter and keep the last
+        # HISTORY_LIMIT messages within a character budget.
         result = await session.execute(
             select(Message)
             .where(
@@ -227,10 +232,11 @@ class ChatService:
                 Message.organization_id == organization_id,
                 Message.role.in_(("user", "assistant", "system")),
             )
-            .order_by(Message.created_at.asc(), Message.id.asc())
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .limit(HISTORY_FETCH_LIMIT)
         )
         messages: list[dict[str, Any]] = []
-        for row in result.scalars().all():
+        for row in reversed(result.scalars().all()):
             if not row.content:
                 continue
             meta = _metadata_of(row)
@@ -238,7 +244,12 @@ class ChatService:
             if row.role == "assistant" and status in _INCOMPLETE_STATUSES:
                 continue  # never feed partial/failed replies back as context
             messages.append({"role": row.role, "content": row.content})
-        return messages[-HISTORY_LIMIT:]
+        messages = messages[-HISTORY_LIMIT:]
+        total_chars = sum(len(str(m["content"])) for m in messages)
+        while messages and total_chars > HISTORY_MAX_CHARS:
+            total_chars -= len(str(messages[0]["content"]))
+            messages.pop(0)
+        return messages
 
     @staticmethod
     def _timeout(body: MessageCreate) -> float:

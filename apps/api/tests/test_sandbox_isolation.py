@@ -410,7 +410,9 @@ def test_production_gate_still_enforced() -> None:
         ("production", None, False, False),
         ("production", True, False, False),
         ("production", False, True, False),
-        ("production", True, True, True),
+        # Production additionally requires kernel-isolation enforcement
+        # (H6): enable+ack alone is no longer enough.
+        ("production", True, True, False),
         ("development", None, False, True),
         ("development", False, False, False),
     ]
@@ -420,6 +422,7 @@ def test_production_gate_still_enforced() -> None:
                 "app_env": app_env,
                 "sandbox_enabled": enabled,
                 "sandbox_unsafe_subprocess_ack": ack,
+                "sandbox_require_kernel_isolation": False,
             }
         )
         assert settings.sandbox_execution_allowed() is expected, (
@@ -502,3 +505,15 @@ async def test_leftover_children_killed_after_parent_exits() -> None:
     assert result["status"] == "completed", result
     assert "parent done" in result["stdout"]
     assert result["duration_ms"] < 8000, result
+
+
+def test_production_gate_allows_with_kernel_isolation_required() -> None:
+    settings = get_settings().model_copy(
+        update={
+            "app_env": "production",
+            "sandbox_enabled": True,
+            "sandbox_unsafe_subprocess_ack": True,
+            "sandbox_require_kernel_isolation": True,
+        }
+    )
+    assert settings.sandbox_execution_allowed() is True

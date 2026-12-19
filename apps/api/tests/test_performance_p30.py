@@ -142,7 +142,11 @@ async def _register(client: AsyncClient, label: str) -> str:
 
 
 @pytest.mark.asyncio
-async def test_timing_header_and_metrics_endpoint(async_client: AsyncClient) -> None:
+async def test_timing_header_and_metrics_endpoint(async_client: AsyncClient, monkeypatch) -> None:
+    # Global metrics are platform-admin only; run as the operator.
+    from omnexa.core.config import Settings
+
+    monkeypatch.setattr(Settings, "is_platform_admin", lambda self, email: True)
     health = await async_client.get("/healthz")
     assert health.status_code == 200
     assert float(health.headers["X-Response-Time-Ms"]) >= 0.0

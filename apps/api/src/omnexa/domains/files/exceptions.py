@@ -68,6 +68,12 @@ class ExtractionFailed(FilesError):
     status_code = 422
 
 
+class StorageQuotaExceeded(FilesError):
+    code = "files.quota_exceeded"
+    message = "Organization file storage quota exceeded."
+    status_code = 413
+
+
 class StorageNotConfigured(FilesError):
     code = "files.storage_not_configured"
     message = "File storage is not configured."

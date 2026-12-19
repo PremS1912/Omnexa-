@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from starlette.requests import Request
 
-from omnexa.domains.auth.deps import get_current_user
+from omnexa.domains.auth.deps import get_current_user, require_platform_admin
 from omnexa.domains.auth.models import User
 from omnexa.domains.models.deps import get_model_service
 from omnexa.domains.models.exceptions import ModelAlreadyExists
@@ -18,7 +18,7 @@ router = APIRouter(tags=["Models"])
 
 
 class ModelRequest(BaseModel):
-    provider_id: str
+    provider_id: uuid_mod.UUID
     canonical_id: str
     display_name: str
     description: str | None = None
@@ -37,13 +37,13 @@ class ModelRequest(BaseModel):
 async def create_model(
     request: Request,
     body: ModelRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_platform_admin),
     service: ModelService = Depends(get_model_service),
 ) -> ModelResponse:
     try:
         return await service.create(
             model_create=ModelCreate(
-                provider_id=uuid_mod.UUID(body.provider_id),
+                provider_id=body.provider_id,
                 canonical_id=body.canonical_id,
                 display_name=body.display_name,
                 description=body.description,
@@ -77,11 +77,11 @@ async def list_models(
 @router.get("/{model_id}")
 async def get_model(
     request: Request,
-    model_id: str,
+    model_id: uuid_mod.UUID,
     user: User = Depends(get_current_user),
     service: ModelService = Depends(get_model_service),
 ) -> ModelResponse:
-    model = await service.get_by_id(uuid_mod.UUID(model_id))
+    model = await service.get_by_id(model_id)
     if model is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model not found")
     return model
@@ -105,16 +105,16 @@ async def resolve_model(
 @router.patch("/{model_id}")
 async def update_model(
     request: Request,
-    model_id: str,
+    model_id: uuid_mod.UUID,
     body: dict[str, Any],
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_platform_admin),
     service: ModelService = Depends(get_model_service),
 ) -> ModelResponse:
-    model = await service.get_by_id(uuid_mod.UUID(model_id))
+    model = await service.get_by_id(model_id)
     if model is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model not found")
     update = ModelUpdate.model_validate(body)
-    result = await service.update(uuid_mod.UUID(model_id), update)
+    result = await service.update(model_id, update)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model not found")
     return result

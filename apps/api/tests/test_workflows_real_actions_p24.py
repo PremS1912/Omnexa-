@@ -14,6 +14,7 @@ import uuid
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -178,7 +179,13 @@ async def test_undelegatable_actions_fail_not_fake_succeed(
     session: AsyncSession, config: dict[str, Any]
 ) -> None:
     org_id = await _org(session)
-    run = await _run_workflow(session, org_id, _action_step(config))
+    try:
+        run = await _run_workflow(session, org_id, _action_step(config))
+    except ValidationError as exc:
+        # Unknown action kinds are now rejected at definition time
+        # (fail closed even earlier); never a fake success either way.
+        assert "unknown action_kind" in str(exc)
+        return
     assert run.status == "failed"
     assert run.error is not None
     assert run.error["code"] == "workflow.invalid_step"

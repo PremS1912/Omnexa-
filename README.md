@@ -12,13 +12,12 @@ designed to become an intelligent growth operating system.
 
 ## Project status
 
-**Honest status as of 19 December 2026 (100% integration pass).** All five
-workstreams (streaming/chat, sandbox, platform, e2e/deps, frontend) are merged
-into `muse/do-all`. The code is complete for its defined scope except the
-owner/hardware gates below; where a phase has real limits (keyword-only
+**Status as of 19 December 2026.** The phases below are implemented to
+the extent stated per row — several are partial, interface-only, or
+gated, and a full fault review the same day found critical/high
+issues being fixed in tracks; do not read this table as "complete". where a phase has real limits (keyword-only
 memory, no virus scan/OCR, thin external data sources, no admin console)
-the roadmap table says so — "code-complete" must not be read as
-"every imaginable feature". Per-phase detail:
+the roadmap table says so. Per-phase detail:
 [`docs/architecture/roadmap-and-definition-of-done.md`](docs/architecture/roadmap-and-definition-of-done.md)
 and [`docs/operations/platform-residuals.md`](docs/operations/platform-residuals.md).
 
@@ -206,7 +205,8 @@ inconsistency: this README says "not yet chosen" while
 `apps/api/pyproject.toml` declares `license = {text = "Proprietary"}` and
 there is no `LICENSE` file. The owner needs to pick one (e.g. MIT, Apache-2.0,
 or proprietary) and make all three agree; until then, treat the code as
-all-rights-reserved.
+all-rights-reserved. Decision worksheet:
+[`docs/operations/licence-decision.md`](docs/operations/licence-decision.md).
 
 ---
 
@@ -214,5 +214,5 @@ all-rights-reserved.
 
 See [`docs/development/getting-started.md`](docs/development/getting-started.md)
 for local setup (PostgreSQL, API, web), configuration, and the test commands.
-For a one-click Render deploy (free tier, installable PWA), see
+For the Render Blueprint deploy (free-tier limits apply — read them), see
 [`docs/operations/deploy-render.md`](docs/operations/deploy-render.md).

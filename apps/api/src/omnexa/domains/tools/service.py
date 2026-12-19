@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     # (ai_gateway.service -> models -> db -> agents -> tools).
     from omnexa.domains.ai_gateway.service import GatewayService
 from omnexa.domains.auth.models import OrganizationMembership
+from omnexa.domains.auth.roles import require_org_admin
 from omnexa.domains.tools.exceptions import (
     ToolAlreadyExists,
     ToolApprovalRequired,
@@ -74,7 +75,22 @@ class ToolsService:
         self.repo = repo
         self.gateway = gateway
 
+    async def _require_admin_for_privileged(
+        self, organization_id: UUID, data: Any, *, update: bool = False
+    ) -> None:
+        fields: set[str] = getattr(data, "model_fields_set", set())
+        privileged = (
+            bool(fields & {"required_permission", "is_destructive"})
+            if update
+            else getattr(data, "required_permission", None) is not None
+            or bool(getattr(data, "is_destructive", False))
+        )
+        if privileged:
+            actor_id = getattr(self.actor_user, "id", None)
+            await require_org_admin(self.session, organization_id, actor_id)
+
     async def create_tool(self, organization_id: UUID, data: Any) -> Tool:
+        await self._require_admin_for_privileged(organization_id, data)
         existing = await self.repo.get_by_name(organization_id, data.name)
         if existing is not None:
             raise ToolAlreadyExists()
@@ -105,6 +121,7 @@ class ToolsService:
         tool = await self.repo.get_by_id(organization_id, tool_id)
         if tool is None:
             return None
+        await self._require_admin_for_privileged(organization_id, data, update=True)
         for field in [
             "display_name",
             "description",
@@ -183,10 +200,19 @@ class ToolsService:
     def _truncate(self, data: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         import json as json_mod
 
-        serialized = json_mod.dumps(data)
-        if len(serialized.encode()) > TOOL_OUTPUT_MAX:
-            truncated = serialized[:TOOL_OUTPUT_MAX]
-            return json_mod.loads(truncated), True
+        serialized = json_mod.dumps(data, default=str)
+        size = len(serialized.encode())
+        if size > TOOL_OUTPUT_MAX:
+            # Never json.loads a sliced document (invalid JSON crash);
+            # return a bounded truncation envelope instead.
+            return (
+                {
+                    "truncated": True,
+                    "original_bytes": size,
+                    "preview": serialized[:4096],
+                },
+                True,
+            )
         return data, False
 
     async def _check_permission(self, tool: Tool) -> None:

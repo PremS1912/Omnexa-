@@ -360,8 +360,9 @@ class TestRagApi:
             headers=_auth(token),
         )
         assert created.status_code == 201, created.text
-        if created.json()["extraction_status"] != "unsupported":
-            pytest.skip("a PDF parser is installed in this environment")
+        # Built-in PDF extraction finds no text in the fake body and
+        # says so honestly instead of indexing an empty document.
+        assert created.json()["extraction_status"] == "failed"
         file_id = created.json()["id"]
         indexed = await async_client.post(
             f"/api/v1/rag/files/{file_id}/index", headers=_auth(token)
@@ -369,4 +370,4 @@ class TestRagApi:
         assert indexed.status_code == 422
         fetched = await async_client.get(f"/api/v1/files/{file_id}", headers=_auth(token))
         assert fetched.json()["status"] == "failed"
-        assert "pypdf" in (fetched.json()["failure_reason"] or "")
+        assert "extractable text" in (fetched.json()["failure_reason"] or "")

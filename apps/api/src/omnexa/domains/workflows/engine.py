@@ -15,6 +15,9 @@ state) and claims nothing else happened.
 
 from __future__ import annotations
 
+import asyncio
+import copy
+import json
 import logging
 import re
 import time
@@ -49,6 +52,31 @@ from omnexa.domains.workflows.models import (
 from omnexa.domains.workflows.repository import WorkflowRepository
 
 logger = logging.getLogger(__name__)
+
+# Hard execution budgets: a branching workflow can loop back to an
+# earlier step, so total step executions (not just definition length)
+# and wall-clock time are both capped. Reserved context key holding the
+# definition snapshot taken when the run was created/started, so editing
+# a definition mid-run never changes an in-flight run.
+MAX_STEP_EXECUTIONS = 200
+MAX_RUN_SECONDS = 300.0
+MAX_CONTEXT_BYTES = 256 * 1024
+SNAPSHOT_KEY = "_definition_snapshot"
+
+
+def _bound_payload(value: Any, *, limit: int = 64 * 1024) -> Any:
+    """Replace oversized step outputs with a truncation marker."""
+    try:
+        encoded = json.dumps(value, default=str)
+    except (TypeError, ValueError, RecursionError):
+        return {"truncated": True, "reason": "unserializable step output"}
+    if len(encoded.encode()) <= limit:
+        return value
+    return {
+        "truncated": True,
+        "original_bytes": len(encoded.encode()),
+        "preview": encoded[:4096],
+    }
 
 
 def _utcnow() -> datetime:
@@ -129,11 +157,23 @@ class WorkflowEngine:
         self,
         organization_id: UUID,
         run_id: UUID,
+        *,
+        max_step_executions: int = MAX_STEP_EXECUTIONS,
+        max_run_seconds: float = MAX_RUN_SECONDS,
     ) -> WorkflowRunModel:
-        """Executes or resumes a workflow run through all defined steps until complete or paused on approval."""
+        """Executes or resumes a workflow run until complete or paused.
+
+        Exactly one executor owns a run (atomic claim); a concurrent
+        execute returns the run untouched. Branch jumps are handled in
+        this loop (no recursion) under a total step-execution budget
+        and a wall-clock deadline, and cancellation is re-checked from
+        the database before every step.
+        """
         run = await self.repository.get_run(organization_id, run_id, with_steps=True)
         if not run:
             raise WorkflowExecutionError(f"Workflow run {run_id} not found")
+        if run.status in ("completed", "failed", "cancelled", "waiting_approval", "timed_out"):
+            return run
 
         definition = await self.repository.get_definition(organization_id, run.workflow_id)
         if not definition:
@@ -141,52 +181,106 @@ class WorkflowEngine:
                 f"Workflow definition {run.workflow_id} for run {run_id} not found"
             )
 
-        if run.status in ("completed", "failed", "cancelled", "waiting_approval"):
-            # waiting_approval: decide_approval resumes from the next
-            # step; re-executing here would duplicate the approval.
+        if not await self.repository.claim_run(organization_id, run_id):
+            # Another executor owns this run (or it just changed state).
+            fresh = await self.repository.get_run(organization_id, run_id, with_steps=True)
+            return fresh or run
+        await self.session.refresh(run)
+
+        context: dict[str, Any] = dict(run.context or {})
+        snapshot = context.get(SNAPSHOT_KEY)
+        if not isinstance(snapshot, dict) or not isinstance(snapshot.get("steps"), list):
+            snapshot = {
+                "workflow_id": str(definition.id),
+                "version": definition.version,
+                "steps": copy.deepcopy(definition.steps or []),
+            }
+            context[SNAPSHOT_KEY] = snapshot
+        steps: list[dict[str, Any]] = snapshot["steps"]
+
+        from omnexa.domains.workflows.schemas import validate_workflow_steps
+
+        try:
+            validate_workflow_steps(steps)
+        except ValueError as exc:
+            run.status = "failed"
+            run.error = {"code": "workflow.invalid_definition", "message": str(exc)}
+            run.finished_at = _utcnow()
+            run.context = context
+            await self.repository.update_run(run)
             return run
 
         if not run.started_at:
             run.started_at = _utcnow()
         run.status = "running"
+        run.context = context
         await self.repository.update_run(run)
 
-        steps: list[dict[str, Any]] = definition.steps or []
-        context: dict[str, Any] = dict(run.context or {})
+        deadline = time.monotonic() + max(max_run_seconds, 0.0)
+        executions = 0
+        idx = min(max(run.current_step_index, 0), len(steps))
+        while idx < len(steps):
+            # Cancel (or another terminal transition) stops in-flight work
+            # at the next step boundary.
+            fresh_status = await self.repository.get_run_status(organization_id, run_id)
+            if fresh_status is not None and fresh_status != "running":
+                await self.session.refresh(run)
+                return run
+            if executions >= max_step_executions or time.monotonic() >= deadline:
+                reason = (
+                    "step execution budget exhausted"
+                    if executions >= max_step_executions
+                    else "run time budget exhausted"
+                )
+                run.status = "timed_out"
+                run.error = {"code": "workflow.budget_exhausted", "message": reason}
+                run.finished_at = _utcnow()
+                run.current_step_index = idx
+                run.context = context
+                await self.repository.update_run(run)
+                return run
 
-        start_index = run.current_step_index
-        total_steps = len(steps)
-
-        for idx in range(start_index, total_steps):
             step_cfg = steps[idx]
             step_id = str(step_cfg.get("id", f"step_{idx}"))
             step_name = str(step_cfg.get("name", f"Step {idx + 1}"))
             step_type = str(step_cfg.get("type", "action")).lower()
             on_failure = str(step_cfg.get("on_failure", "stop")).lower()
-
             run.current_step_id = step_id
             run.current_step_index = idx
+            executions += 1
 
-            # Execute the step
-            step_result, paused = await self._execute_step(
-                organization_id=organization_id,
-                run=run,
-                step_idx=idx,
-                step_id=step_id,
-                step_name=step_name,
-                step_type=step_type,
-                step_cfg=step_cfg,
-                context=context,
-            )
+            remaining = deadline - time.monotonic()
+            try:
+                step_result, paused = await asyncio.wait_for(
+                    self._execute_step(
+                        organization_id=organization_id,
+                        run=run,
+                        step_idx=idx,
+                        step_id=step_id,
+                        step_name=step_name,
+                        step_type=step_type,
+                        step_cfg=step_cfg,
+                        context=context,
+                    ),
+                    timeout=max(remaining, 0.001),
+                )
+            except TimeoutError:
+                run.status = "timed_out"
+                run.error = {
+                    "code": "workflow.budget_exhausted",
+                    "message": "run time budget exhausted during step execution",
+                }
+                run.finished_at = _utcnow()
+                run.context = context
+                await self.repository.update_run(run)
+                return run
 
-            # If the step requested a pause (e.g. approval required)
             if paused:
                 run.status = "waiting_approval"
                 run.context = context
                 await self.repository.update_run(run)
                 return run
 
-            # Step succeeded or handled
             if step_result.get("status") == "failed":
                 if on_failure == "stop":
                     run.status = "failed"
@@ -195,29 +289,40 @@ class WorkflowEngine:
                     run.context = context
                     await self.repository.update_run(run)
                     return run
-                # If continue on failure, record error and proceed
                 context[f"{step_id}_error"] = step_result.get("error")
 
-            # Merge step outputs into context
             if "output" in step_result:
-                context[step_id] = step_result["output"]
-                context["latest_output"] = step_result["output"]
+                bounded = _bound_payload(step_result["output"])
+                context[step_id] = bounded
+                context["latest_output"] = bounded
+            if len(json.dumps(context, default=str).encode()) > MAX_CONTEXT_BYTES:
+                run.status = "failed"
+                run.error = {
+                    "code": "workflow.context_too_large",
+                    "message": f"Run context exceeds {MAX_CONTEXT_BYTES} bytes",
+                }
+                run.finished_at = _utcnow()
+                # Persist without the oversized payloads.
+                run.context = {SNAPSHOT_KEY: snapshot}
+                await self.repository.update_run(run)
+                return run
 
-            # Check if condition step requested a jump / branch
             next_step_id = step_result.get("next_step_id")
             if next_step_id:
-                # Find index of target step
                 target_idx = next(
                     (i for i, s in enumerate(steps) if s.get("id") == next_step_id), None
                 )
                 if target_idx is not None:
-                    run.current_step_index = target_idx
+                    idx = target_idx
+                    run.current_step_index = idx
                     run.context = context
                     await self.repository.update_run(run)
-                    # We continue execution from targeted index in next loop
-                    return await self.execute_run(organization_id, run_id)
+                    continue
+            idx += 1
+            run.current_step_index = idx
+            run.context = context
+            await self.repository.update_run(run)
 
-        # All steps completed successfully
         run.status = "completed"
         run.finished_at = _utcnow()
         run.context = context
@@ -247,7 +352,7 @@ class WorkflowEngine:
             step_name=step_name,
             step_type=step_type,
             status="running",
-            input_payload=resolved_config,
+            input_payload=_bound_payload(resolved_config),
             output_payload={},
             started_at=_utcnow(),
         )
@@ -275,7 +380,7 @@ class WorkflowEngine:
                     context=context,
                 )
                 step_run.status = "completed"
-                step_run.output_payload = action_result
+                step_run.output_payload = _bound_payload(action_result)
                 step_run.finished_at = _utcnow()
                 step_run.duration_ms = int((time.perf_counter() - start_time) * 1000)
                 await self.repository.update_step_run(step_run)
@@ -298,6 +403,7 @@ class WorkflowEngine:
                         run_id=run.id,
                         step_run_id=step_run.id,
                         step_id=step_id,
+                        requested_by_user_id=run.created_by_user_id,
                         status="pending",
                         prompt_message=prompt_msg,
                         context_summary={

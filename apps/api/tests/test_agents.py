@@ -178,7 +178,14 @@ class TestAgentRun:
         )
         assert response.status_code == 202
         data = response.json()
-        assert data["status"] == "running"
+        # Created pending and actually started in the background; by the
+        # time we read it back the test-provider loop has completed it.
+        assert data["status"] == "pending"
+        fetched = await async_client.get(
+            f"/api/v1/agents/runs/{data['id']}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert fetched.json()["status"] == "completed"
 
     @pytest.mark.asyncio
     async def test_get_run(self, async_client: AsyncClient):
@@ -245,10 +252,11 @@ class TestAgentRun:
         agent_id = agent.json()["id"]
         run = await async_client.post(
             f"/api/v1/agents/{agent_id}/runs",
-            json={"goal": "Test"},
+            json={"goal": "Test", "execute": False},
             headers={"Authorization": f"Bearer {token}"},
         )
         run_id = run.json()["id"]
+        assert run.json()["status"] == "pending"
         response = await async_client.post(
             f"/api/v1/agents/runs/{run_id}/resume",
             headers={"Authorization": f"Bearer {token}"},

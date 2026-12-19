@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from starlette.requests import Request
 
 from omnexa.domains.agents.deps import (
@@ -40,7 +40,7 @@ async def create_agent(
     user: User = Depends(get_current_user),
     service: AgentsService = Depends(get_agents_service),
 ) -> AgentDefinition:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     definition = await service.create_definition(org_id, data)
     return definition
 
@@ -53,7 +53,7 @@ async def list_agents(
     cursor: str | None = Query(None),
     service: AgentsService = Depends(get_agents_service),
 ) -> list[AgentDefinition]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     definitions = await service.list_definitions(org_id, limit=limit)
     return definitions
 
@@ -65,7 +65,7 @@ async def list_runs(
     limit: int = Query(20, ge=1, le=100),
     service: AgentsService = Depends(get_agents_service),
 ) -> list[AgentRun]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     runs = await service.list_runs(org_id, limit=limit)
     return runs
 
@@ -73,10 +73,12 @@ async def list_runs(
 @router.get("/runs/{run_id}", response_model=AgentRunResponse)
 async def get_run(
     run_id: uuid.UUID,
+    request: Request,
     user: User = Depends(get_current_user),
     service: AgentsService = Depends(get_agents_service),
 ) -> AgentRun | None:
-    run = await service.get_run(run_id)
+    org_id = await get_organization_id(request, user, service.session)
+    run = await service.get_run_in_org(org_id, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="Run not found")
     return run
@@ -85,31 +87,37 @@ async def get_run(
 @router.post("/runs/{run_id}/resume", response_model=AgentRunResponse)
 async def resume_run(
     run_id: uuid.UUID,
+    request: Request,
     user: User = Depends(get_current_user),
     data: ResumeRunRequest | None = None,
     service: AgentsService = Depends(get_agents_service),
 ) -> AgentRun:
-    run = await service.resume_run(run_id, data)
+    org_id = await get_organization_id(request, user, service.session)
+    run = await service.resume_run_in_org(org_id, run_id, data)
     return run
 
 
 @router.post("/runs/{run_id}/cancel")
 async def cancel_run(
     run_id: uuid.UUID,
+    request: Request,
     user: User = Depends(get_current_user),
     service: AgentsService = Depends(get_agents_service),
 ) -> dict[str, Any]:
-    await service.cancel_run_safe(run_id)
+    org_id = await get_organization_id(request, user, service.session)
+    await service.cancel_run_in_org(org_id, run_id)
     return {"cancelled": True, "run_id": str(run_id)}
 
 
 @router.get("/runs/{run_id}/steps", response_model=list[AgentStepResponse])
 async def get_steps(
     run_id: uuid.UUID,
+    request: Request,
     user: User = Depends(get_current_user),
     service: AgentsService = Depends(get_agents_service),
 ) -> list[AgentStep]:
-    steps = await service.get_steps(run_id)
+    org_id = await get_organization_id(request, user, service.session)
+    steps = await service.get_steps_in_org(org_id, run_id)
     return steps
 
 
@@ -121,7 +129,7 @@ async def delegate_run(
     user: User = Depends(get_current_user),
     orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
 ) -> AgentDelegation:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, orchestrator.session)
     return await orchestrator.delegate(org_id, run_id, data)
 
 
@@ -133,7 +141,7 @@ async def orchestrate_run(
     user: User = Depends(get_current_user),
     orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
 ) -> OrchestrationResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, orchestrator.session)
     delegations = await orchestrator.orchestrate(org_id, run_id, data.delegations, data.mode)
     completed = sum(1 for d in delegations if d.status == "completed")
     return OrchestrationResponse(
@@ -152,7 +160,7 @@ async def list_delegations(
     user: User = Depends(get_current_user),
     orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
 ) -> list[AgentDelegation]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, orchestrator.session)
     return await orchestrator.list_delegations(org_id, run_id)
 
 
@@ -163,7 +171,7 @@ async def list_children(
     user: User = Depends(get_current_user),
     orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
 ) -> list[AgentRun]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, orchestrator.session)
     return await orchestrator.list_children(org_id, run_id)
 
 
@@ -174,7 +182,7 @@ async def get_agent(
     user: User = Depends(get_current_user),
     service: AgentsService = Depends(get_agents_service),
 ) -> AgentDefinition | None:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     definition = await service.get_definition(org_id, agent_id)
     if definition is None:
         raise HTTPException(status_code=404, detail="Agent not found")
@@ -189,7 +197,7 @@ async def update_agent(
     user: User = Depends(get_current_user),
     service: AgentsService = Depends(get_agents_service),
 ) -> AgentDefinition | None:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     definition = await service.update_definition(org_id, agent_id, data)
     if definition is None:
         raise HTTPException(status_code=404, detail="Agent not found")
@@ -201,9 +209,15 @@ async def create_run(
     agent_id: uuid.UUID,
     request: Request,
     data: AgentRunCreate,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     service: AgentsService = Depends(get_agents_service),
 ) -> AgentRun:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     run = await service.create_run(org_id, agent_id, data.goal or "")
+    # Commit so the background executor (fresh session) can see the run,
+    # then actually start the loop instead of returning a dead 202.
+    await service.session.commit()
+    if data.execute:
+        background_tasks.add_task(service.execute_in_background, run.id, user.id)
     return run

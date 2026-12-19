@@ -30,6 +30,7 @@ from omnexa.domains.conversations.schemas import (
 
 class ProjectService:
     def __init__(self, session: AsyncSession):
+        self.session = session
         self.repository = ProjectRepository(session)
 
     async def create(self, organization_id: UUID, project_create: ProjectCreate) -> ProjectResponse:
@@ -64,11 +65,21 @@ class ProjectService:
 
 class ConversationService:
     def __init__(self, session: AsyncSession):
+        self.session = session
         self.repository = ConversationRepository(session)
 
     async def create(
         self, organization_id: UUID, conversation_create: ConversationCreate
     ) -> ConversationResponse:
+        if conversation_create.project_id is not None:
+            project = await ProjectRepository(self.session).get_by_id(
+                conversation_create.project_id
+            )
+            if project is None or project.organization_id != organization_id:
+                # Indistinguishable from a missing project.
+                from omnexa.domains.conversations.exceptions import ProjectNotFound
+
+                raise ProjectNotFound()
         conversation = Conversation(
             project_id=conversation_create.project_id,
             organization_id=organization_id,
@@ -102,11 +113,11 @@ class ConversationService:
 
 class MessageService:
     def __init__(self, session: AsyncSession):
+        self.session = session
         self.repository = MessageRepository(session)
 
     async def create(self, organization_id: UUID, message_create: MessageCreate) -> MessageResponse:
-        valid_roles = {"user", "assistant", "system", "tool"}
-        if message_create.role not in valid_roles:
+        if message_create.role != "user":
             raise InvalidMessageRole()
         conversation = await ConversationRepository(self.repository.session).get_by_id(
             message_create.conversation_id

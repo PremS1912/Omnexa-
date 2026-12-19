@@ -2,7 +2,8 @@
 
 import json
 from collections.abc import AsyncGenerator
-from typing import Any
+from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.requests import Request
@@ -23,9 +24,10 @@ from omnexa.domains.ai_gateway.exceptions import (
     ProviderUnsupported,
 )
 from omnexa.domains.ai_gateway.protocol import ChatCompletionRequest
-from omnexa.domains.ai_gateway.schemas import GatewayResponse
+from omnexa.domains.ai_gateway.quota import OrgQuotaExceeded, org_token_quota
+from omnexa.domains.ai_gateway.schemas import GatewayChatRequest, GatewayResponse
 from omnexa.domains.ai_gateway.service import GatewayService, build_gateway_service
-from omnexa.domains.auth.deps import get_current_user
+from omnexa.domains.auth.deps import get_current_user, get_member_organization_id
 from omnexa.domains.auth.models import User
 from omnexa.domains.models.deps import get_model_service
 from omnexa.domains.models.service import ModelService
@@ -39,31 +41,80 @@ def get_gateway_service() -> GatewayService:
     return build_gateway_service()
 
 
+def _model_allowed(model: str | None, provider: str) -> bool:
+    """Model allowlist: configured model, OmniRoute auto* combos,
+    "default", or a registered canonical id (checked against the DB
+    by the caller when it contains "/"). The deterministic test
+    provider is free and non-production only."""
+    if model is None or model == "default":
+        return True
+    configured = {
+        settings.ai_model.strip(),
+        settings.omniroute_model.strip(),
+    }
+    if model in configured:
+        return True
+    if model == "auto" or model.startswith("auto/"):
+        return True
+    if provider == "test" and not settings.is_production:
+        return True
+    return "/" in model  # canonical id: DB registration check follows
+
+
+def _charge_quota(organization_id: UUID, body: GatewayChatRequest) -> None:
+    try:
+        org_token_quota.charge(
+            organization_id,
+            body.estimated_tokens(),
+            settings.ai_gateway_org_daily_token_quota,
+        )
+    except OrgQuotaExceeded as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={"code": "gateway.org_quota_exceeded", "message": str(exc)},
+        ) from exc
+
+
 @router.post("/chat")
 async def gateway_chat(
-    request: Request,
+    body: GatewayChatRequest,
+    organization_id: Annotated[UUID, Depends(get_member_organization_id)],
     user: User = Depends(get_current_user),
     service: GatewayService = Depends(get_gateway_service),
     model_service: ModelService = Depends(get_model_service),
 ) -> GatewayResponse:
     """Send a chat completion request through the gateway."""
-    body: dict[str, Any] = await request.json()
     provider = (
-        body.get("provider")
+        (body.provider or "").strip().lower()
         or settings.ai_provider.strip().lower()
         or ("" if settings.is_production else "test")
     )
-    model = body.get("model")
+    model = body.model
     chat_req = ChatCompletionRequest(
         model=model or "default",
-        messages=body.get("messages", []),
-        temperature=body.get("temperature"),
-        max_tokens=body.get("max_tokens"),
-        timeout=body.get("timeout"),
+        messages=[m.model_dump() for m in body.messages],
+        temperature=body.temperature,
+        max_tokens=body.max_tokens,
+        timeout=body.timeout,
     )
     try:
-        if model and "/" in model:
-            resolved = await model_service.get_by_canonical_id(model)
+        is_canonical = bool(model and "/" in model and not model.startswith("auto/"))
+        if not is_canonical:
+            # Provider existence first (404/503 semantics), then the
+            # model allowlist and quota charge.
+            service.get_adapter(provider)
+            if not _model_allowed(model, provider):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail={
+                        "code": "gateway.model_not_allowed",
+                        "message": "Model is not in the configured allowlist",
+                        "provider": provider,
+                    },
+                )
+        _charge_quota(organization_id, body)
+        if is_canonical:
+            resolved = await model_service.get_by_canonical_id(model or "")
             if resolved is None or not resolved.is_active:
                 raise GatewayNotImplemented(provider=model)
             provider_name = resolved.provider_name or str(resolved.provider_id)
@@ -127,16 +178,18 @@ async def gateway_chat(
 async def gateway_chat_stream(
     request: Request,
     provider: str,
+    body: GatewayChatRequest,
+    organization_id: Annotated[UUID, Depends(get_member_organization_id)],
     user: User = Depends(get_current_user),
     service: GatewayService = Depends(get_gateway_service),
 ) -> StreamingResponse:
     """Stream chat completion from a specific provider."""
-    body: dict[str, Any] = await request.json()
     chat_req = ChatCompletionRequest(
-        model=body.get("model", "default"),
-        messages=body.get("messages", []),
+        model=body.model or "default",
+        messages=[m.model_dump() for m in body.messages],
         stream=True,
-        timeout=body.get("timeout"),
+        max_tokens=body.max_tokens,
+        timeout=body.timeout,
     )
     # Fail closed before opening the stream so an unconfigured
     # production deployment gets an honest 503, not a 200 SSE error.
@@ -149,6 +202,16 @@ async def gateway_chat_stream(
         ) from exc
     except GatewayNotImplemented as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=exc.message) from exc
+    if not _model_allowed(body.model, provider.strip().lower()):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "gateway.model_not_allowed",
+                "message": "Model is not in the configured allowlist",
+                "provider": provider,
+            },
+        )
+    _charge_quota(organization_id, body)
 
     async def event_generator() -> AsyncGenerator[str, None]:
         # Stateless provider passthrough: no conversation rows exist to

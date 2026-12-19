@@ -8,7 +8,7 @@
 OMNEXA's design specifies that AI traffic routes through **OmniRoute**
 (<https://github.com/ChrisCompton/omniroute>, a fork of
 diegosouzapw/OmniRoute; MIT): a free, local-first AI gateway exposing
-one OpenAI-compatible endpoint (default `http://localhost:20128/v1`,
+one OpenAI-compatible endpoint (default `http://localhost:20128/api/v1`,
 also `cloud.omniroute.online/v1`) with smart routing, load balancing,
 retries and auto-fallback across many upstream providers (free tiers,
 API keys, subscriptions, local models). It serves chat completions,
@@ -28,7 +28,7 @@ a gap against the design.
 2. **Dedicated adapter.** `OmniRouteAdapter` (subclass of the
    OpenAI-compatible adapter) speaks `/chat/completions` (incl.
    streaming and tool calling) and `/embeddings` to
-   `OMNIROUTE_BASE_URL` (default `http://localhost:20128/v1`), sends
+   `OMNIROUTE_BASE_URL` (default `http://localhost:20128/api/v1`), sends
    `OMNIROUTE_API_KEY` as a Bearer token when set (empty = local
    no-auth, no header), and defaults the model to `OMNIROUTE_MODEL`
    (default `auto`; combos like `auto/best-coding` are OmniRoute

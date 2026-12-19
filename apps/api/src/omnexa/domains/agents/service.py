@@ -103,6 +103,10 @@ MAX_WALL_CLOCK = 300
 MAX_TOKENS = 16000
 MAX_TOOL_CALLS = 20
 MAX_COST = 10.00
+# Fallback cost estimate when a provider reports tokens but no price:
+# USD per 1k tokens. Without it max_cost could never trigger for the
+# common providers that return usage without a cost field.
+ESTIMATED_COST_PER_1K_TOKENS = 0.01
 
 _STEP_ACTIONS = ["plan", "act", "observe", "check", "decide"]
 
@@ -155,6 +159,7 @@ class AgentsService:
         self.routing_role = routing_role
         self._selection: GatewaySelection | None = None
         self._routing_decision: dict[str, Any] | None = None
+        self._routing_candidates: list[tuple[str, str]] = []
 
     def clone_for_session(self, session: AsyncSession) -> "AgentsService":
         """Same loop configuration on a new session (P14 parallel workers)."""
@@ -271,13 +276,15 @@ class AgentsService:
             organization_id=organization_id,
             agent_definition_id=definition_id,
             goal=goal,
-            status="running",
+            # Honest initial state: created, not yet executing. The
+            # route schedules the loop in the background; resume claims it.
+            status="pending",
             current_step=0,
             total_steps=0,
             tokens_used=0,
             tool_calls_made=0,
-            cost_estimate=0.00,
-            started_at=datetime.now(UTC),
+            cost_estimate=Decimal("0.00"),
+            started_at=None,
         )
         run = await self.repo.create_run(run)
         run.root_run_id = run.id
@@ -285,6 +292,27 @@ class AgentsService:
 
     async def get_run(self, run_id: UUID) -> AgentRun | None:
         return await self.repo.get_run(run_id)
+
+    async def get_run_in_org(self, organization_id: UUID, run_id: UUID) -> AgentRun | None:
+        """Org-scoped run lookup; another tenant's run looks missing."""
+        return await self.repo.get_run_in_org(organization_id, run_id)
+
+    async def resume_run_in_org(
+        self, organization_id: UUID, run_id: UUID, request: ResumeRunRequest | None = None
+    ) -> AgentRun:
+        if await self.repo.get_run_in_org(organization_id, run_id) is None:
+            raise AgentRunNotFound(run_id=str(run_id))
+        return await self.resume_run(run_id, request)
+
+    async def cancel_run_in_org(self, organization_id: UUID, run_id: UUID) -> AgentRun:
+        if await self.repo.get_run_in_org(organization_id, run_id) is None:
+            raise AgentRunNotFound(run_id=str(run_id))
+        return await self.cancel_run_safe(run_id)
+
+    async def get_steps_in_org(self, organization_id: UUID, run_id: UUID) -> list[AgentStep]:
+        if await self.repo.get_run_in_org(organization_id, run_id) is None:
+            raise AgentRunNotFound(run_id=str(run_id))
+        return await self.repo.get_steps(run_id)
 
     async def list_runs(self, organization_id: UUID, *, limit: int = 20) -> list[AgentRun]:
         return await self.repo.list_runs(organization_id, limit=limit)
@@ -298,16 +326,51 @@ class AgentsService:
                 code="agent.bad_state",
                 message=f"Cannot resume run with status {run.status}",
             )
-        if run.status == "awaiting_approval":
-            # Resume = continue without executing the pending tool call;
-            # it stays unexecuted and is fed back as an observation.
-            run.status = "running"
+        # Atomic claim: exactly one executor runs the loop. Awaiting-
+        # approval resume continues without executing the pending tool
+        # call; it stays unexecuted and is fed back as an observation.
+        if not await self.repo.claim_run(run_id):
+            raise AgentError(
+                code="agent.already_running",
+                message="Run is already being executed by another executor",
+            )
+        await self.session.refresh(run)
+        if run.started_at is None:
+            run.started_at = datetime.now(UTC)
             await self.repo.update_run(run)
         await self._run_loop(run)
         run = await self.repo.get_run(run_id)
         if run is None:
             raise AgentRunNotFound(run_id=str(run_id))
         return run
+
+    async def execute_in_background(self, run_id: UUID, actor_user_id: UUID | None = None) -> None:
+        """Run the loop on a fresh session (POST /runs background task).
+
+        The request session is gone by the time this runs, so it opens
+        its own, reloads the actor, claims the run via resume_run and
+        commits the terminal state. Failures are logged and, if the run
+        never reached a terminal state, recorded on the run itself.
+        """
+        from sqlalchemy import select
+
+        from omnexa.db.session import get_session_factory
+        from omnexa.domains.auth.models import User
+
+        try:
+            async with get_session_factory()() as session:
+                actor = None
+                if actor_user_id is not None:
+                    actor = (
+                        await session.execute(select(User).where(User.id == actor_user_id))
+                    ).scalar_one_or_none()
+                service = self.clone_for_session(session)
+                service.actor_user = actor
+                service.tools_service = ToolsService(session, actor, ToolRepository(session))
+                await service.resume_run(run_id)
+                await session.commit()
+        except Exception:
+            logger.exception("agent.background_run_failed run=%s", run_id)
 
     async def cancel_run_safe(self, run_id: UUID) -> AgentRun:
         run = await self.repo.get_run(run_id)
@@ -453,15 +516,66 @@ class AgentsService:
             try:
                 response = await selection.service.chat(selection.provider, request)
             except GatewayError as exc:
-                await self._finish_failed(run, f"{exc.code}: {exc.message}", budget)
-                return
+                # Routing fallback, actually executed: try each remaining
+                # routed candidate before failing the run.
+                response = None
+                last_exc: GatewayError = exc
+                for fb_provider, fb_model in self._routing_candidates:
+                    if (fb_provider, fb_model) == (selection.provider, selection.model):
+                        continue
+                    try:
+                        fb_request = ChatCompletionRequest(
+                            model=fb_model,
+                            messages=messages,
+                            max_tokens=request.max_tokens,
+                            tools=specs or None,
+                            tool_choice="auto" if specs else None,
+                            timeout=remaining_seconds,
+                        )
+                        response = await selection.service.chat(fb_provider, fb_request)
+                    except GatewayError as fb_exc:
+                        last_exc = fb_exc
+                        continue
+                    selection = GatewaySelection(
+                        selection.service,
+                        fb_provider,
+                        fb_model,
+                        configured=selection.configured,
+                        reason=selection.reason,
+                    )
+                    if self._routing_decision is not None:
+                        self._routing_decision = {
+                            **self._routing_decision,
+                            "fallback_used": True,
+                            "effective_provider": fb_provider,
+                            "effective_model": fb_model,
+                        }
+                    break
+                if response is None:
+                    await self._finish_failed(run, f"{last_exc.code}: {last_exc.message}", budget)
+                    return
+            assert response is not None  # fallback loop either sets or returns
             duration_ms = int((time.monotonic() - started) * 1000)
 
-            usage = dict(response.usage or {})
-            run.tokens_used += self._usage_tokens(usage)
+            usage: dict[str, Any] = dict(response.usage or {})
+            step_tokens = self._usage_tokens(usage)
+            if step_tokens == 0:
+                # No usage at all: estimate from content length so token
+                # and cost budgets still advance instead of never firing.
+                step_tokens = max(len(response.content or "") // 4, 1)
+                usage = {**usage, "estimated_tokens": step_tokens}
+            run.tokens_used += step_tokens
             cost = usage.get("cost", usage.get("cost_usd"))
-            if isinstance(cost, (int, float)):
+            if isinstance(cost, (int, float)) and not isinstance(cost, bool):
                 run.cost_estimate = Decimal(str(run.cost_estimate)) + Decimal(str(cost))
+            else:
+                estimated = (
+                    Decimal(str(step_tokens))
+                    * Decimal(str(ESTIMATED_COST_PER_1K_TOKENS))
+                    / Decimal(1000)
+                )
+                run.cost_estimate = Decimal(str(run.cost_estimate)) + estimated
+                usage = {**usage, "estimated_cost_usd": float(estimated)}
             budget = self._check_budgets(run, definition, effective)
 
             parsed = parse_model_reply(response.content, response.tool_calls, known_tools)
@@ -623,6 +737,16 @@ class AgentsService:
             return None, f"agent.routing_failed: {exc.code}: {exc.message}"
 
         candidates = [decision.selected_model_id, *decision.fallback_model_ids]
+        self._routing_candidates = []
+        for candidate in candidates:
+            if "/" in candidate:
+                _prov, _model = candidate.split("/", 1)
+                _prov, _model = _prov.strip().lower(), _model.strip()
+            else:
+                _prov, _model = decision.selected_provider, candidate.strip()
+            if _model and _prov in selection.service.provider_names:
+                if (_prov, _model) not in self._routing_candidates:
+                    self._routing_candidates.append((_prov, _model))
         for index, candidate in enumerate(candidates):
             if "/" in candidate:
                 provider, model = candidate.split("/", 1)
@@ -927,7 +1051,8 @@ class AgentsService:
             reasons.append("max_tokens")
         # max_tool_calls is enforced per tool call in the loop, not here:
         # reaching the cap exactly must not block a final answer.
-        if float(run.cost_estimate) >= effective.max_cost:
+        # max_cost=0 means unlimited (no cost cap), never instant exhaustion.
+        if effective.max_cost > 0 and float(run.cost_estimate) >= effective.max_cost:
             exhausted = True
             reasons.append("max_cost")
         return {

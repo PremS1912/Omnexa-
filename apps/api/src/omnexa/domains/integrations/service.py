@@ -1,13 +1,14 @@
 """Integration lifecycle, approval, execution, and audit service."""
 
 import asyncio
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 from urllib.parse import urlparse
 from uuid import UUID, uuid4
 
 import jsonschema
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -167,11 +168,31 @@ class IntegrationService:
             state_hash=stable_hash(state),
             redirect_uri=callback_uri,
             pkce=pkce,
-            pkce_verifier=pkce_verifier,
+            # Encrypted at rest (never plaintext): the verifier is a
+            # credential for the token exchange.
+            pkce_verifier=(
+                json.dumps(self.cipher.encrypt({"pkce_verifier": pkce_verifier}))
+                if pkce_verifier
+                else None
+            ),
             expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=10),
         )
         await self.repository.create_oauth_state(state_record)
         return connection, authorization_url
+
+    def _decrypt_pkce_verifier(self, state_record: IntegrationOAuthState) -> str | None:
+        stored = state_record.pkce_verifier
+        if not stored:
+            return None
+        try:
+            envelope = json.loads(stored)
+        except ValueError:
+            return stored  # legacy plaintext (10-minute in-flight states)
+        if isinstance(envelope, dict) and "ciphertext" in envelope:
+            decrypted = self.cipher.decrypt(envelope)
+            value = decrypted.get("pkce_verifier")
+            return str(value) if value else None
+        return stored
 
     async def _exchange_oauth_code(
         self,
@@ -180,7 +201,7 @@ class IntegrationService:
         state_record: IntegrationOAuthState,
         code: str,
     ) -> dict[str, Any]:
-        verifier = state_record.pkce_verifier if state_record.pkce else None
+        verifier = self._decrypt_pkce_verifier(state_record) if state_record.pkce else None
         try:
             return cast(
                 dict[str, Any],
@@ -223,11 +244,12 @@ class IntegrationService:
         if not returned_scopes or not returned_scopes.issubset(allowed_scopes):
             raise ProviderAuthenticationError(message="Provider OAuth scope validation failed")
         credentials = dict(credentials)
-        if definition.webhook_support:
-            if definition.key == "github":
-                credentials["webhook_secret"] = settings.github_webhook_secret
-            elif definition.key == "slack":
-                credentials["signing_secret"] = settings.slack_signing_secret
+        # Global webhook/signing secrets are NOT copied into each
+        # connection's credentials (one connection leak would expose
+        # the global secret); they are injected from settings at
+        # webhook verification time instead.
+        credentials.pop("webhook_secret", None)
+        credentials.pop("signing_secret", None)
         connection.encrypted_credentials = self.cipher.encrypt(credentials)
         connection.credential_key_version = self.cipher.version
         connection.status = "active"
@@ -307,6 +329,7 @@ class IntegrationService:
         action_key: str,
         arguments: dict[str, Any],
         expires_in_seconds: int = 300,
+        requested_by_user_id: UUID | None = None,
     ) -> IntegrationActionApproval:
         connection = await self.repository.get_connection(organization_id, connection_id)
         self._require_active(connection)
@@ -320,6 +343,7 @@ class IntegrationService:
             connection_id=connection_id,
             action_key=action_key,
             arguments_hash=stable_hash(arguments),
+            requested_by_user_id=requested_by_user_id,
             status="pending",
             expires_at=now + timedelta(seconds=expires_in_seconds),
         )
@@ -337,12 +361,13 @@ class IntegrationService:
         approval = await self.repository.get_approval(organization_id, approval_id)
         if approval.status != "pending":
             raise ApprovalExpired()
-        if (
-            not is_admin
-            and approval.approved_by is not None
-            and approval.approved_by != actor_user_id
-        ):
-            raise ApprovalExpired()
+        # Separation of duties + admin/owner role (wires the previously
+        # dead _require_approval_admin). is_admin is a trusted internal
+        # override only; routes never set it.
+        if not is_admin:
+            if actor_user_id is None or actor_user_id == approval.requested_by_user_id:
+                raise ApprovalExpired()
+            await self._require_approval_admin(organization_id, actor_user_id, None)
         approval.status = "approved" if approved else "rejected"
         approval.approved_by = actor_user_id if approved else None
         approval.approved_at = datetime.now(UTC).replace(tzinfo=None) if approved else None
@@ -389,10 +414,28 @@ class IntegrationService:
                 raise ApprovalRequired()
             if approval.organization_id != organization_id:
                 raise ApprovalExpired()
+            if approval.action_key != action_key or approval.arguments_hash != stable_hash(
+                arguments
+            ):
+                # An approval is bound to the exact action + arguments.
+                raise ApprovalExpired()
             if approval.status != "approved" or approval.expires_at <= datetime.now(UTC).replace(
                 tzinfo=None
             ):
                 raise ApprovalExpired()
+            # Consume exactly once, atomically: a second execute with
+            # the same approval (even concurrently) fails here.
+            consumed = await self.session.execute(
+                update(IntegrationActionApproval)
+                .where(
+                    IntegrationActionApproval.id == approval.id,
+                    IntegrationActionApproval.status == "approved",
+                )
+                .values(status="consumed")
+            )
+            if consumed.rowcount != 1:  # type: ignore[attr-defined]
+                raise ApprovalExpired()
+            await self.session.flush()
 
         arguments_hash = stable_hash(arguments)
         idempotency_record: IntegrationActionIdempotency | None = None

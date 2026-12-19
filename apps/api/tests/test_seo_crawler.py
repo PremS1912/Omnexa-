@@ -47,7 +47,9 @@ def test_validate_crawl_url_schemes_and_domains() -> None:
     with pytest.raises(CrawlSecurityError, match="Unsupported URL scheme"):
         validate_crawl_url("file:///etc/passwd")
 
-    scheme, host, port = validate_crawl_url("https://example.com/page")
+    # DNS validation is on by default (H2); this assertion is about
+    # URL shape only, so opt out explicitly to stay hermetic.
+    scheme, host, port = validate_crawl_url("https://example.com/page", validate_dns=False)
     assert scheme == "https"
     assert host == "example.com"
     assert port == 443

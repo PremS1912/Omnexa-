@@ -9,6 +9,7 @@ re-index leaves the previous chunks untouched.
 
 from __future__ import annotations
 
+import math
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -84,6 +85,11 @@ class RagService:
             await self.session.commit()
             raise
 
+        if any(not math.isfinite(value) for vector in vectors for value in vector):
+            message = "Embedding provider returned non-finite (NaN/inf) values."
+            await self.files.mark_status(record, status="failed", failure_reason=message)
+            await self.session.commit()
+            raise RagValidationFailed(message=message)
         rows = [
             DocumentChunk(
                 organization_id=organization_id,
@@ -175,38 +181,51 @@ class RagService:
                     for chunk, filename, score in ranked
                 ],
             )
-        candidates = await self.repo.retrievable_chunks(
-            organization_id,
-            embedding_model=self.embeddings.model_name,
-            file_ids=file_ids,
-        )
+        # Fallback ranking in bounded pages: memory stays O(page+top_k)
+        # regardless of corpus size, and scanning is hard-capped.
         scored: list[RetrievedChunk] = []
-        for chunk, filename in candidates:
-            score = cosine_similarity(query_vector, chunk.embedding)
-            if score < min_score:
-                continue
-            scored.append(
-                RetrievedChunk(
-                    score=score,
-                    text=chunk.text,
-                    citation=Citation(
-                        file_id=chunk.file_id,
-                        filename=filename,
-                        chunk_id=chunk.id,
-                        chunk_index=chunk.chunk_index,
-                        char_start=chunk.char_start,
-                        char_end=chunk.char_end,
-                    ),
+        page_size = 500
+        max_scanned = 50_000
+        offset = 0
+        while offset < max_scanned:
+            candidates = await self.repo.retrievable_chunks(
+                organization_id,
+                embedding_model=self.embeddings.model_name,
+                file_ids=file_ids,
+                limit=page_size,
+                offset=offset,
+            )
+            if not candidates:
+                break
+            for chunk, filename in candidates:
+                score = cosine_similarity(query_vector, chunk.embedding)
+                if score < min_score:
+                    continue
+                scored.append(
+                    RetrievedChunk(
+                        score=score,
+                        text=chunk.text,
+                        citation=Citation(
+                            file_id=chunk.file_id,
+                            filename=filename,
+                            chunk_id=chunk.id,
+                            chunk_index=chunk.chunk_index,
+                            char_start=chunk.char_start,
+                            char_end=chunk.char_end,
+                        ),
+                    )
+                )
+            scored.sort(
+                key=lambda item: (
+                    -item.score,
+                    str(item.citation.file_id),
+                    item.citation.chunk_index,
                 )
             )
-        # Deterministic ordering: score desc, then citation identity.
-        scored.sort(
-            key=lambda item: (
-                -item.score,
-                str(item.citation.file_id),
-                item.citation.chunk_index,
-            )
-        )
+            scored = scored[:top_k]
+            if len(candidates) < page_size:
+                break
+            offset += page_size
         return RetrieveResponse(
             query=query,
             embedding_model=self.embeddings.model_name,

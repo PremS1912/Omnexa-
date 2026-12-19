@@ -4,6 +4,15 @@ import pytest
 from httpx import AsyncClient
 
 
+@pytest.fixture(autouse=True)
+def _platform_admin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Provider/model registry writes are platform-admin only (H3);
+    these tests exercise the registry as the platform operator."""
+    from omnexa.core.config import Settings
+
+    monkeypatch.setattr(Settings, "is_platform_admin", lambda self, email: True)
+
+
 class TestProviders:
     """Tests for provider CRUD."""
 

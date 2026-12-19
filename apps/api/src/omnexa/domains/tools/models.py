@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import mapped_column
@@ -17,10 +17,11 @@ def _utcnow() -> datetime:
 
 class Tool(Base):
     __tablename__ = "tools"
+    __table_args__ = (UniqueConstraint("organization_id", "name", name="uq_tools_org_name"),)
 
     id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
     organization_id = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
-    name = mapped_column(String(255), nullable=False, unique=True)
+    name = mapped_column(String(255), nullable=False)
     display_name = mapped_column(String(255), nullable=True)
     description = mapped_column(Text(), nullable=True)
     input_schema = mapped_column(JSONB(), nullable=True)

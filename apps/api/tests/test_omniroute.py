@@ -26,14 +26,14 @@ from omnexa.domains.ai_gateway.service import (
     select_gateway_from_settings,
 )
 
-BASE = "http://localhost:20128/v1"
+BASE = "http://localhost:20128/api/v1"
 
 
 def _settings(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "_env_file": None,
         "DATABASE_URL": "postgresql+psycopg://unused:unused@localhost/unused",
-        "AUTH_ACCESS_TOKEN_SECRET": "unused-omniroute-tests-only",
+        "AUTH_ACCESS_TOKEN_SECRET": "unused-omniroute-tests-only-32-chars",
     }
     values.update(overrides)
     return Settings(**values)  # type: ignore[arg-type]
@@ -71,7 +71,7 @@ class TestOmniRouteAdapter:
                 temperature=0.2,
             )
         )
-        assert seen["path"] == "/v1/chat/completions"
+        assert seen["path"] == "/api/v1/chat/completions"
         assert seen["auth"] == "Bearer gw-key"
         assert seen["body"] == {
             "model": "auto/best-coding",
@@ -93,7 +93,7 @@ class TestOmniRouteAdapter:
             )
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-        adapter = OmniRouteAdapter(client=client)  # defaults: localhost:20128/v1, no key
+        adapter = OmniRouteAdapter(client=client)  # defaults: localhost:20128/api/v1, no key
         assert adapter.base_url == BASE
         res = await adapter.chat(
             ChatCompletionRequest(model="auto", messages=[{"role": "user", "content": "hi"}])
@@ -167,7 +167,7 @@ class TestOmniRouteAdapter:
     @pytest.mark.asyncio
     async def test_embed_maps_vectors(self) -> None:
         async def handler(request: httpx.Request) -> httpx.Response:
-            assert request.url.path == "/v1/embeddings"
+            assert request.url.path == "/api/v1/embeddings"
             assert json.loads(request.content) == {"model": "auto", "input": ["a", "b"]}
             return httpx.Response(
                 200,
@@ -194,7 +194,7 @@ class TestOmniRouteAdapter:
     @pytest.mark.asyncio
     async def test_ping_true_on_models_200(self) -> None:
         async def handler(request: httpx.Request) -> httpx.Response:
-            assert request.url.path == "/v1/models"
+            assert request.url.path == "/api/v1/models"
             return httpx.Response(200, json={"data": [{"id": "auto"}]})
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -242,7 +242,9 @@ class TestOmniRouteSelection:
         assert service.default_model == "auto/best-coding"
 
     def test_other_providers_still_selectable(self) -> None:
-        cfg = _settings(APP_ENV="production", AI_PROVIDER="ollama", AI_BASE_URL="http://x:11434")
+        cfg = _settings(
+            APP_ENV="production", AI_PROVIDER="ollama", AI_BASE_URL="http://localhost:11434"
+        )
         service = build_gateway_service(cfg)
         assert service.provider_names == ["ollama"]
 

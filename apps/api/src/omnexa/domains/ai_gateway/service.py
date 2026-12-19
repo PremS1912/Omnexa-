@@ -440,7 +440,7 @@ def select_gateway(
     cfg = Settings(  # type: ignore[call-arg]
         _env_file=None,
         DATABASE_URL="postgresql+psycopg://unused:unused@localhost/unused",
-        AUTH_ACCESS_TOKEN_SECRET="unused-provider-selection-only",
+        AUTH_ACCESS_TOKEN_SECRET="unused-provider-selection-only-32chars",
         APP_ENV=app_env,
         AI_PROVIDER=provider,
         AI_MODEL=model,

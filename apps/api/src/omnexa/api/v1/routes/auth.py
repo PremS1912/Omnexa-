@@ -1,17 +1,17 @@
 """Auth routes.
 
-Token storage (P3/P29): register/login/refresh return the token pair
-in the body (existing clients) AND set the refresh token as an
-httpOnly cookie scoped to ``/api/v1/auth``. A web client should keep
-only the short-lived access token in memory and let the cookie carry
-the refresh token, so an XSS bug cannot exfiltrate a long-lived
-credential from JS-readable storage. ``POST /auth/refresh`` accepts
-the cookie (preferred) or a body ``refresh_token`` (existing clients)
-and rotates it; reuse of a rotated token revokes the whole family.
-Removing the refresh token from response bodies is a breaking change
-to coordinate with the frontend, so it is not done here.
+Token storage: register/login/refresh set the refresh token ONLY as
+an httpOnly cookie scoped to ``/api/v1/auth``; response bodies carry
+``refresh_token: null`` so JS-readable storage never holds the
+long-lived credential (fault review H9/medium-auth). Clients keep the
+short-lived access token in memory and call ``POST /auth/refresh``
+with the cookie. A body ``refresh_token`` is still accepted on
+refresh/logout for non-browser clients that obtained one out of band.
+Reuse of a rotated token revokes the whole family.
 """
 
+import re
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, Security, status
@@ -24,7 +24,7 @@ from starlette.responses import Response
 from omnexa.core.config import settings
 from omnexa.db.session import get_session
 from omnexa.domains.auth.deps import get_auth_service
-from omnexa.domains.auth.exceptions import InvalidCredentials
+from omnexa.domains.auth.exceptions import InvalidCredentials, OrganizationSlugTaken
 from omnexa.domains.auth.schemas import LoginRequest, RegistrationRequest
 from omnexa.domains.auth.service import AuthService, OrganizationService, decode_access_token
 from omnexa.observability.audit import audit_event
@@ -57,6 +57,11 @@ def _set_refresh_cookie(response: Response, token_pair: dict[str, Any]) -> None:
     )
 
 
+def _body_token_pair(token_pair: dict[str, Any]) -> dict[str, Any]:
+    """Token pair for the response body: refresh token is cookie-only."""
+    return {**token_pair, "refresh_token": None}
+
+
 def _clear_refresh_cookie(response: Response) -> None:
     response.delete_cookie(
         key=settings.auth_refresh_cookie_name,
@@ -81,11 +86,22 @@ async def register(
     )
 
     org_service = OrganizationService(session)
-    org = await org_service.create_organization(
-        name=f"{body.first_name or body.email.split('@')[0]}'s Org",
-        slug=body.email.split("@")[0].lower().replace(".", "-"),
-        owner_id=user.id,
-    )
+    base_slug = re.sub(r"[^a-z0-9-]+", "-", body.email.split("@")[0].lower()).strip("-")
+    base_slug = base_slug[:100] or "org"
+    org = None
+    for attempt in range(5):
+        slug = base_slug if attempt == 0 else f"{base_slug}-{uuid.uuid4().hex[:8]}"
+        try:
+            org = await org_service.create_organization(
+                name=f"{body.first_name or body.email.split('@')[0]}'s Org",
+                slug=slug,
+                owner_id=user.id,
+            )
+            break
+        except OrganizationSlugTaken:
+            continue
+    if org is None:  # pragma: no cover - 5 collisions in a row
+        raise OrganizationSlugTaken()
 
     token_pair = await auth_service.create_token_pair(user, org)
     audit_event("auth.register", outcome="success", actor_id=user.id, organization_id=org.id)
@@ -102,7 +118,7 @@ async def register(
             "name": org.name,
             "slug": org.slug,
         },
-        "tokens": token_pair,
+        "tokens": _body_token_pair(token_pair),
     }
 
 
@@ -119,7 +135,7 @@ async def login(
     if token_pair is None:
         raise InvalidCredentials()
     _set_refresh_cookie(response, token_pair)
-    return token_pair
+    return _body_token_pair(token_pair)
 
 
 @router.post("/refresh")
@@ -140,7 +156,7 @@ async def refresh(
     if token_pair is None:
         raise InvalidCredentials()
     _set_refresh_cookie(response, token_pair)
-    return token_pair
+    return _body_token_pair(token_pair)
 
 
 @router.post("/logout")

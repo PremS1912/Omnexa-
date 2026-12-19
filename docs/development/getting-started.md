@@ -24,7 +24,7 @@ Omnexa-/
 
 - **Python 3.12** (canonical backend runtime, ADR-0002) and
   [uv](https://docs.astral.sh/uv/) for the locked dependency install
-- **Node.js + npm** for the frontend
+- **Node.js 22 + npm** for the frontend (matches CI and the web Docker image)
 - **PostgreSQL** — via Docker Compose (below) or any local instance
 - **Docker** (optional, for the full Compose stack)
 
@@ -34,7 +34,7 @@ No large AI models are downloaded without explicit owner approval.
 
 ```bash
 docker compose -f infra/compose/docker-compose.yml up -d
-docker compose -f infra/compose/docker-compose.yml run --rm api-migrate
+docker compose -f infra/compose/docker-compose.yml --profile migrate run --rm api-migrate
 ```
 
 API on `http://localhost:8000` (`/healthz`, `/docs` outside production),
@@ -56,9 +56,10 @@ export AUTH_ACCESS_TOKEN_SECRET=dev-only-not-real
 uv run alembic upgrade head
 PYTHONPATH=src uv run uvicorn omnexa.main:app --reload --port 8000
 
-# Frontend (separate terminal)
+# Frontend (separate terminal) — install ONCE at the repo root
+# (npm workspaces, single root package-lock.json), then run the web app
+npm ci
 cd apps/web
-npm install
 npm run dev                 # http://localhost:3000
 ```
 
@@ -68,9 +69,13 @@ Gateway chat/streaming, content generation, model routing and the agent
 loop all read the same keys: `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`,
 `AI_MODEL`.
 
-- **Development/test:** leave `AI_PROVIDER` empty — a deterministic test
-  adapter answers locally. It is labelled as such and never used in
-  production.
+- **Default is OmniRoute** (`AI_PROVIDER=omniroute`, ADR-0024): with
+  no OmniRoute running/configured, AI endpoints fail closed with 503
+  even locally. Run it (`--profile omniroute` in Compose, or
+  docs/operations/omniroute.md) and set `OMNIROUTE_API_KEY`, or:
+- **Development/test:** set `AI_PROVIDER=test` (or empty) — a
+  deterministic test adapter answers locally. It is labelled as such
+  and rejected in production.
 - **Production:** set a real provider or AI endpoints fail closed with
   503. `ollama` needs `AI_BASE_URL`; `openai_compatible`, `vllm` and
   `cloud` (a real OpenAI-compatible HTTP endpoint) also need
@@ -105,8 +110,7 @@ npm run build
 
 One-click Render Blueprint (free tier, installable PWA):
 [deploy-render.md](../operations/deploy-render.md). Read its caveats first —
-free tier has no worker, and `TRUSTED_HOSTS`/`CORS_ORIGINS`/
-`NEXT_PUBLIC_API_URL` must match the real service URLs.
+free tier has no worker, ephemeral disks, and an expiring database.
 
 ## 7. Repository hygiene rules
 
