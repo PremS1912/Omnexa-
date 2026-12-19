@@ -39,6 +39,8 @@ COPY --chown=appuser:appgroup apps/api/src ./src
 COPY --chown=appuser:appgroup apps/worker/worker.py ./worker.py
 COPY --chown=appuser:appgroup apps/api/alembic.ini .
 COPY --chown=appuser:appgroup apps/api/migrations ./migrations
+COPY infra/docker/api/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 
 USER appuser
 
@@ -48,4 +50,4 @@ ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONPATH=/app/src
 
-CMD ["uvicorn", "omnexa.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/app/entrypoint.sh"]
