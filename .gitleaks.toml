@@ -1,0 +1,15 @@
+title = "OMNEXA Gitleaks config"
+
+[extend]
+useDefault = true
+
+# Intentional fake values used to test secret rejection and CI-only
+# throwaway credentials. Real secrets must never be committed.
+[[allowlists]]
+description = "Fake test and CI-only credentials"
+regexes = [
+  '''abcd1234efgh5678''',
+  '''ci-test-secret''',
+  '''ci-integration-secret''',
+  '''01234567890123456789012345678901''',
+]
