@@ -29,8 +29,11 @@ if TYPE_CHECKING:
 
 # Providers backed by a real HTTP adapter. "cloud" is an
 # OpenAI-compatible endpoint configured with base_url + api_key; there
-# is no fake cloud adapter any more.
-REAL_PROVIDERS = frozenset({"ollama", "openai_compatible", "vllm", "cloud"})
+# is no fake cloud adapter any more. "omniroute" is OMNEXA's
+# designated AI route by design (ADR-0024): the local-first
+# OpenAI-compatible OmniRoute gateway
+# (https://github.com/ChrisCompton/omniroute).
+REAL_PROVIDERS = frozenset({"omniroute", "ollama", "openai_compatible", "vllm", "cloud"})
 
 
 class GatewayService:
@@ -165,6 +168,10 @@ class GatewayService:
 
 def _real_adapter(provider: str, *, base_url: str, api_key: str) -> BaseProviderAdapter:
     """Build the real HTTP adapter for *provider* (never a fake)."""
+    if provider == "omniroute":
+        from omnexa.domains.ai_gateway.adapters import OmniRouteAdapter
+
+        return OmniRouteAdapter(base_url=base_url, api_key=api_key)
     if provider == "ollama":
         from omnexa.domains.ai_gateway.adapters import OllamaAdapter
 
@@ -181,18 +188,21 @@ def _real_adapter(provider: str, *, base_url: str, api_key: str) -> BaseProvider
 def build_gateway_service(cfg: "Settings | None" = None) -> GatewayService:
     """Wire the gateway from settings, failing closed in production.
 
-    - Production: only the explicitly configured real provider
-      (AI_PROVIDER + AI_BASE_URL, plus AI_API_KEY for
-      OpenAI-compatible/cloud) is registered. Unset/test/unknown
-      providers register nothing and every lookup raises
-      ProviderNotConfigured (503).
+    - Production: only the selected real provider is registered
+      (AI_PROVIDER, default "omniroute" by design; AI_BASE_URL /
+      AI_API_KEY where required — OmniRoute uses OMNIROUTE_BASE_URL /
+      OMNIROUTE_API_KEY / OMNIROUTE_MODEL, with the AI_* values
+      overriding when set). Unset/test/unknown providers register
+      nothing and every lookup raises ProviderNotConfigured (503); a
+      configured-but-unreachable OmniRoute raises
+      ProviderUnavailable per request. Never a fake answer.
     - Development/test: the deterministic test adapter plus the real
-      local adapters (ollama/openai_compatible/vllm at their localhost
-      defaults, which fail honestly when nothing is listening) keep
-      existing local behaviour. An explicit AI_PROVIDER still wins as
-      the default provider. The former fake "cloud" adapter is gone in
-      every environment; "cloud" only works as a configured
-      OpenAI-compatible endpoint.
+      local adapters (omniroute/ollama/openai_compatible/vllm at their
+      localhost defaults, which fail honestly when nothing is
+      listening) are registered; AI_PROVIDER (default "omniroute")
+      wins as the default provider. The former fake "cloud" adapter
+      is gone in every environment; "cloud" only works as a
+      configured OpenAI-compatible endpoint.
     """
     if cfg is None:
         from omnexa.core.config import settings
@@ -202,13 +212,19 @@ def build_gateway_service(cfg: "Settings | None" = None) -> GatewayService:
     base_url = (cfg.ai_base_url or "").strip()
     api_key = (cfg.ai_api_key or "").strip()
     model = (cfg.ai_model or "").strip() or None
+    if provider == "omniroute":
+        # OmniRoute has its own env config; AI_* overrides when set.
+        base_url = base_url or (getattr(cfg, "omniroute_base_url", "") or "").strip()
+        api_key = api_key or (getattr(cfg, "omniroute_api_key", "") or "").strip()
+        model = model or (getattr(cfg, "omniroute_model", "") or "").strip() or None
 
     if cfg.is_production:
         if provider == "test":
             return GatewayService(
                 unavailable_reason=(
                     "AI_PROVIDER=test is not allowed in production; configure "
-                    "a real provider (ollama, openai_compatible, vllm or cloud)."
+                    "a real provider (omniroute, ollama, openai_compatible, "
+                    "vllm or cloud)."
                 ),
                 default_model=model,
             )
@@ -216,8 +232,9 @@ def build_gateway_service(cfg: "Settings | None" = None) -> GatewayService:
             return GatewayService(
                 unavailable_reason=(
                     "No AI provider is configured for production. Set "
-                    "AI_PROVIDER to ollama, openai_compatible, vllm or cloud "
-                    "(with AI_BASE_URL, and AI_API_KEY where required)."
+                    "AI_PROVIDER to omniroute (the default), ollama, "
+                    "openai_compatible, vllm or cloud (with AI_BASE_URL, "
+                    "and AI_API_KEY where required)."
                 ),
                 default_model=model,
             )
@@ -226,7 +243,7 @@ def build_gateway_service(cfg: "Settings | None" = None) -> GatewayService:
                 unavailable_reason=(f"AI_PROVIDER={provider} requires AI_BASE_URL in production."),
                 default_model=model,
             )
-        if provider != "ollama" and not api_key:
+        if provider not in ("ollama", "omniroute") and not api_key:
             return GatewayService(
                 unavailable_reason=(f"AI_PROVIDER={provider} requires AI_API_KEY in production."),
                 default_model=model,
@@ -243,9 +260,17 @@ def build_gateway_service(cfg: "Settings | None" = None) -> GatewayService:
     from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
 
     service.register(TestProviderAdapter())
-    for local_provider in ("ollama", "openai_compatible", "vllm"):
+    for local_provider in ("omniroute", "ollama", "openai_compatible", "vllm"):
         if local_provider == provider and (base_url or api_key):
             service.register(_real_adapter(local_provider, base_url=base_url, api_key=api_key))
+        elif local_provider == "omniroute":
+            service.register(
+                _real_adapter(
+                    local_provider,
+                    base_url=(getattr(cfg, "omniroute_base_url", "") or "").strip(),
+                    api_key=(getattr(cfg, "omniroute_api_key", "") or "").strip(),
+                )
+            )
         else:
             service.register(_real_adapter(local_provider, base_url="", api_key=""))
     if provider == "cloud" and base_url:
@@ -283,10 +308,10 @@ def create_gateway_service_from_config(
         elif provider in REAL_PROVIDERS:
             base_url = str(adapter_config.get("base_url", "") or "")
             api_key = str(adapter_config.get("api_key", "") or "")
-            if cfg.is_production and not base_url:
+            if cfg.is_production and not base_url and provider != "omniroute":
                 reasons.append(f"{provider} config requires base_url in production")
                 continue
-            if cfg.is_production and provider != "ollama" and not api_key:
+            if cfg.is_production and provider not in ("ollama", "omniroute") and not api_key:
                 reasons.append(f"{provider} config requires api_key in production")
                 continue
             if provider == "cloud" and not base_url:
@@ -398,13 +423,15 @@ def select_gateway(
     """Agent-loop selection over the SAME builder as every other caller.
 
     There is one provider configuration (AI_PROVIDER / AI_BASE_URL /
-    AI_API_KEY / AI_MODEL) and one wiring function
-    (:func:`build_gateway_service`): production fails closed without a
-    fully configured real provider (ollama needs AI_BASE_URL;
-    openai_compatible/vllm/cloud also need AI_API_KEY), the test
-    adapter is development/test only, and a real provider needs
-    AI_MODEL for the loop. ``cloud`` is a real OpenAI-compatible
-    endpoint, never a canned fake.
+    AI_API_KEY / AI_MODEL, plus OMNIROUTE_* for the default OmniRoute
+    route) and one wiring function (:func:`build_gateway_service`):
+    production fails closed without a fully configured real provider
+    (ollama needs AI_BASE_URL; openai_compatible/vllm/cloud also need
+    AI_API_KEY; omniroute uses its localhost default base URL and
+    "auto" model unless OMNIROUTE_* / AI_* override), the test adapter
+    is development/test only, and a real provider needs a model for
+    the loop. ``cloud`` is a real OpenAI-compatible endpoint, never a
+    canned fake.
     """
     from omnexa.core.config import Settings
 

@@ -222,20 +222,38 @@ class Settings(BaseSettings):
     rag_chunk_overlap_chars: int = Field(default=200, ge=0, alias="RAG_CHUNK_OVERLAP_CHARS")
 
     # AI provider (Phases 5/6/13/23/25 — one config for gateway, content,
-    # routing and the P13 agent loop). Empty AI_PROVIDER means no real
-    # provider is configured: production then fails closed with a 503
-    # config error instead of answering from the deterministic test
-    # adapter. Outside production the test adapter stays available for
-    # local development and tests. AI_PROVIDER=test is honoured only
-    # outside production. Real providers: "ollama" (needs AI_BASE_URL in
-    # production), "openai_compatible"/"vllm"/"cloud" (OpenAI-compatible
-    # HTTP; needs AI_BASE_URL and AI_API_KEY in production). AI_MODEL is
-    # the default model for content/streaming/routing defaults and is
-    # required for agent-loop runs on a real provider.
-    ai_provider: str = Field(default="", alias="AI_PROVIDER")
+    # routing and the P13 agent loop). By design (see
+    # docs/adr/0024-omniroute-ai-gateway.md) OMNEXA's AI route is
+    # OmniRoute (https://github.com/ChrisCompton/omniroute): a free,
+    # local-first, OpenAI-compatible gateway. AI_PROVIDER therefore
+    # defaults to "omniroute"; set it explicitly to select another
+    # provider, or to "" for no provider. Production fails closed with
+    # a 503 when the selected provider is unconfigured or unreachable
+    # instead of answering from the deterministic test adapter. Outside
+    # production the test adapter stays available for local development
+    # and tests. AI_PROVIDER=test is honoured only outside production.
+    # Other real providers: "ollama" (needs AI_BASE_URL in production),
+    # "openai_compatible"/"vllm"/"cloud" (OpenAI-compatible HTTP; needs
+    # AI_BASE_URL and AI_API_KEY in production). AI_MODEL is the default
+    # model for content/streaming/routing defaults and is required for
+    # agent-loop runs on a real provider (OmniRoute defaults it to
+    # OMNIROUTE_MODEL).
+    ai_provider: str = Field(default="omniroute", alias="AI_PROVIDER")
     ai_base_url: str = Field(default="", alias="AI_BASE_URL")
     ai_api_key: str = Field(default="", alias="AI_API_KEY")
     ai_model: str = Field(default="", alias="AI_MODEL")
+
+    # OmniRoute gateway (the designated AI route). Base URL is operator
+    # configuration only — never user input — so the localhost/private
+    # default is the intended local deployment, not an SSRF vector.
+    # OMNIROUTE_API_KEY is the gateway key from the OmniRoute dashboard;
+    # empty means local no-auth mode (no Authorization header sent).
+    # OMNIROUTE_MODEL is an OmniRoute combo id ("auto",
+    # "auto/best-coding", ...). AI_BASE_URL/AI_API_KEY/AI_MODEL, when
+    # set, override these for the omniroute provider too.
+    omniroute_base_url: str = Field(default="http://localhost:20128/v1", alias="OMNIROUTE_BASE_URL")
+    omniroute_api_key: str = Field(default="", alias="OMNIROUTE_API_KEY")
+    omniroute_model: str = Field(default="auto", alias="OMNIROUTE_MODEL")
 
     # Core platform middleware (Phase 2). REQUEST_TIMEOUT_SECONDS bounds
     # a whole request (health probes and the SSE chat stream are exempt;

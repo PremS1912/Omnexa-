@@ -12,6 +12,7 @@ What gets created, all on Render's free tier:
 | PostgreSQL database | `omnexa-db` | (internal only) |
 | API (FastAPI) | `omnexa-api` | https://omnexa-api.onrender.com |
 | Web app (Next.js PWA) | `omnexa-web` | https://omnexa-web.onrender.com |
+| OmniRoute AI gateway | `omnexa-omniroute` | https://omnexa-omniroute.onrender.com |
 
 The background **worker is not created**: background workers are a paid
 service type on Render. The app and API work without it; scheduled
@@ -29,22 +30,34 @@ stay off online — no Chromium runner / GPU on the free tier.
 
 1. In the Render dashboard, click **New +** → **Blueprint**.
 2. Connect/select the `Omnexa-` repository and the `main` branch.
-3. Render reads `render.yaml` and shows the database + two services.
+3. Render reads `render.yaml` and shows the database + three services.
    Click **Apply** / **Create**.
 
-## Step 3 — Secrets: nothing to type
+## Step 3 — Secrets: one password to type
 
-The Blueprint generates the two required secrets automatically
+The Blueprint generates the two required OMNEXA secrets automatically
 (`AUTH_ACCESS_TOKEN_SECRET`, `INTEGRATION_ENCRYPTION_KEY` —
 `generateValue: true`) and wires `DATABASE_URL` from the database.
-**You do not need to enter any secret values to get OMNEXA running.**
+
+You **are** prompted for two values (`sync: false`):
+
+- `INITIAL_PASSWORD` (omnexa-omniroute): ⚠️ **set a strong, unique
+  password.** The OmniRoute dashboard is publicly reachable at the
+  service URL, and OmniRoute's fallback password when unset is
+  well-known — anyone who can sign in can spend your connected
+  provider quota.
+- `OMNIROUTE_API_KEY` (omnexa-api): leave blank on first apply — you
+  create this key in the OmniRoute dashboard in Step 6 and paste it
+  in afterwards.
 
 Optional, later, only if you use those features (add under each
 service's **Environment** tab; names are from `.env.example`):
 
-- AI provider: there is **no AI API-key environment variable** in
-  OMNEXA — provider/model configuration is managed inside the app
-  (AI gateway settings), not via env vars.
+- AI route: OMNEXA's designated AI gateway is **OmniRoute**
+  (ADR-0024, `docs/operations/omniroute.md`), deployed as
+  `omnexa-omniroute` and wired via `AI_PROVIDER=omniroute` +
+  `OMNIROUTE_BASE_URL` on `omnexa-api`. Until Step 6 is done, AI
+  endpoints fail closed with 503 — by design, no fake answers.
 - OAuth integrations (GitHub / Slack / Salesforce / Certinia / Google):
   `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET`, `SLACK_*`,
   `SALESFORCE_*`, `CERTINIA_*`, `GOOGLE_SEARCH_CONSOLE_*`,
@@ -111,6 +124,33 @@ https://render.com/pricing — at the time of writing:
 - No free background worker (see above), no custom domain SSL issues —
   `*.onrender.com` URLs already have HTTPS, which the iPhone install
   requires.
+
+## Step 6 — Set up OmniRoute (AI gateway) after deploy
+
+1. Open the **omnexa-omniroute** service URL
+   (https://omnexa-omniroute.onrender.com — note any suffix Render
+   added; if there is one, also update `OMNIROUTE_BASE_URL` on
+   `omnexa-api` to that URL + `/v1`).
+2. Sign in to the dashboard with the `INITIAL_PASSWORD` you set in
+   Step 3. ⚠️ If you skipped it, set a strong password **now** —
+   the dashboard is public and the fallback password is well-known.
+3. **Connect a free provider** (Providers page) — e.g. Pollinations
+   (no key), or a free Groq / Cerebras / NVIDIA NIM API key, or
+   Gemini CLI OAuth.
+4. **Create a gateway API key** (Endpoints page) and copy it.
+5. In Render, open **omnexa-api → Environment**, paste the key as
+   `OMNIROUTE_API_KEY`, save, and redeploy `omnexa-api`.
+6. Verify: `https://omnexa-api-723h.onrender.com/readyz` (your API
+   URL) should report OmniRoute configured and reachable; then try
+   Chat / an agent run in the web app.
+
+⚠️ **Free-tier warning:** Render free services have an **ephemeral
+disk** — OmniRoute's state (provider connections, API keys, dashboard
+password) in `/app/data` is **lost on every redeploy/restart**. Expect
+to redo steps 2–5 after redeploys, or attach a paid persistent disk,
+or run OmniRoute locally and point `OMNIROUTE_BASE_URL` at a tunnel
+(see `docs/operations/omniroute.md`). The service also sleeps when
+idle, so the first AI call can take 30–60s to wake it.
 
 ## Upgrade path (when OMNEXA is used daily)
 

@@ -152,12 +152,21 @@ def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
                 api_key=settings.rag_embedding_api_key,
                 provider_name=gateway_provider,
             )
+        elif gateway_provider == "omniroute":
+            # OmniRoute serves OpenAI-compatible /embeddings (ADR-0024).
+            from omnexa.domains.ai_gateway.adapters import OmniRouteAdapter
+
+            adapter = OmniRouteAdapter(
+                base_url=settings.rag_embedding_base_url,
+                api_key=settings.rag_embedding_api_key
+                or getattr(settings, "omniroute_api_key", ""),
+            )
         else:
             raise EmbeddingNotConfigured(
                 message=(
                     f"Unknown RAG_EMBEDDING_GATEWAY_PROVIDER "
                     f"{settings.rag_embedding_gateway_provider!r}; expected "
-                    "'ollama' or 'openai_compatible'."
+                    "'ollama', 'openai_compatible' or 'omniroute'."
                 )
             )
         return GatewayEmbeddingProvider(adapter, model=settings.rag_embedding_model.strip())

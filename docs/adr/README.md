@@ -55,6 +55,7 @@ diverged from them; instead, a new ADR records the corrected or superseding deci
 | [ADR-0021](ADR-0021-multi-agent-delegation-through-single-runtime.md) | Multi-agent delegation through the single agent runtime | Accepted — P14 |
 | [ADR-0022](ADR-0022-isolated-browser-runtime.md) | Browser automation in an isolated runner process, disabled by default | Accepted — P15 |
 | [ADR-0023](ADR-0023-finetuning-interfaces-hardware-gate.md) | Fine-tuning interfaces first, training hardware-gated | Accepted — P27 |
+| [ADR-0024](ADR-0024-omniroute-ai-gateway.md) | OmniRoute is OMNEXA's designated AI gateway route (default provider) | Accepted — owner design decision |
 
 ---
 

@@ -287,6 +287,8 @@ class RoutingService:
 
             configured_provider = settings.ai_provider.strip().lower()
             configured_model = settings.ai_model.strip()
+            if configured_provider == "omniroute" and not configured_model:
+                configured_model = getattr(settings, "omniroute_model", "auto").strip()
             if configured_provider and configured_provider != "test" and configured_model:
                 selected_model = f"{configured_provider}/{configured_model}"
                 rationale = (
