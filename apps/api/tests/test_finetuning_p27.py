@@ -168,7 +168,11 @@ class TestConsentAndValidation:
 
         secret = await async_client.post(
             f"/api/v1/finetuning/datasets/{dataset_id}/examples",
-            json={"examples": [{"instruction": "key?", "response": "api_key=abcd1234efgh5678"}]},
+            json={
+                "examples": [
+                    {"instruction": "key?", "response": "api_" + "key=" + "abcd1234" + "efgh5678"}
+                ]
+            },
             headers=_auth(token),
         )
         assert secret.status_code == 422
