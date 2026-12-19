@@ -45,7 +45,9 @@ Trust changes at exactly these points. Controls are specified per boundary.
 | Password storage | argon2id with per-user salt. Never plaintext, never reversible, never logged |
 | Password policy | Minimum length enforced; breached-password checks where available; no composition theatre |
 | Access tokens | Short-lived, signed, scoped to a user and organisation |
-| Refresh tokens | Rotated on use; **reuse is detected and revokes the family** |
+| Refresh tokens | Rotated on use via `POST /api/v1/auth/refresh`; **reuse is detected and revokes the family**; expired tokens rejected |
+| Token storage (web) | Refresh token in an **httpOnly cookie** scoped to `/api/v1/auth` (Secure in production, SameSite=Lax); access token in memory only. The API still returns the pair in the body for existing clients — removing that is a frontend-coordinated breaking change; clients must not persist the refresh token in local/session storage once on the cookie |
+| Login lockout | DB-backed (`login_lockouts`, migration 0024), keyed by hashed (email, IP), shared across replicas |
 | Logout | Invalidates the refresh token immediately |
 | Session fixation | Tokens are issued after authentication, never before |
 | Timing attacks | Credential comparison is constant-time; failed logins return one generic error regardless of cause |

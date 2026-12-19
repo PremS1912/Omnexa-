@@ -38,6 +38,11 @@ class ToolValidationFailed(ToolError):
     message = "Tool input validation failed."
 
 
+class ToolPermissionDenied(ToolError):
+    code = "tool.permission_denied"
+    message = "Actor does not have permission to execute this tool."
+
+
 class ToolApprovalRequired(ToolError):
     code = "tool.approval_required"
     message = "Approval required for this tool."
@@ -66,6 +71,11 @@ class ToolRequiresSandbox(ToolError):
 class ToolRequiresBrowserSession(ToolError):
     code = "tool.requires_browser_session"
     message = "browser.* tools require a browser session via /api/v1/browser."
+
+
+class ToolNotImplemented(ToolError):
+    code = "tool.not_implemented"
+    message = "This tool has no real implementation and cannot execute."
 
 
 class ToolExecutionCancelled(ToolError):

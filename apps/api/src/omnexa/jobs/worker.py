@@ -231,6 +231,20 @@ class JobWorker:
             }
         if job.type in ("trend.cluster_and_score", "trend.sync_signals"):
             trend_service = session if isinstance(session, TrendService) else TrendService(session)
+            sync_result: dict[str, Any] = {}
+            if job.type == "trend.sync_signals":
+                # Real source sync (GSC impressions); unavailable is an
+                # honest outcome recorded in the job result, not faked.
+                sync = await trend_service.sync_signals_from_gsc(
+                    job.organization_id,
+                    region=str(payload.get("region") or "GLOBAL"),
+                    language=str(payload.get("language") or "en"),
+                )
+                sync_result = {
+                    "sync_status": sync.status,
+                    "sync_created_count": sync.created_count,
+                    "sync_reason": sync.reason,
+                }
             req = TrendClusterAndScoreRequest(
                 time_bucket=payload.get("time_bucket"),
                 region=payload.get("region"),
@@ -238,6 +252,7 @@ class JobWorker:
             )
             res = await trend_service.cluster_and_score(job.organization_id, req)
             return {
+                **sync_result,
                 "clusters_processed": res.clusters_processed,
                 "scores_calculated": res.scores_calculated,
                 "signals_clustered": res.signals_clustered,

@@ -207,6 +207,9 @@ class OpportunityGenerateResponse(BaseModel):
     updated_count: int
     discarded_no_evidence_count: int
     scoring_version: str
+    # Sources that failed during harvest (contributed nothing). Empty
+    # means every source ran; a non-empty list is NOT "no findings".
+    harvest_errors: list[str] = Field(default_factory=list)
 
 
 class DailyBriefItem(BaseModel):

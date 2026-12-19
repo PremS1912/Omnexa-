@@ -90,7 +90,7 @@ class AgentRepository:
         result = await self.session.execute(
             select(AgentStep)
             .where(AgentStep.agent_run_id == agent_run_id)
-            .order_by(AgentStep.step_index)
+            .order_by(AgentStep.step_index, AgentStep.id)
         )
         return list(result.scalars().all())
 

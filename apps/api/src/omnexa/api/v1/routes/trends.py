@@ -21,6 +21,8 @@ from omnexa.domains.trends.schemas import (
     TrendSignalCreateRequest,
     TrendSignalListResponse,
     TrendSignalResponse,
+    TrendSignalSyncRequest,
+    TrendSignalSyncResponse,
     TrendWatchlistCreateRequest,
     TrendWatchlistListResponse,
     TrendWatchlistResponse,
@@ -70,6 +72,26 @@ async def batch_ingest_signals(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to batch ingest trend signals: {exc}",
         ) from exc
+
+
+@router.post("/signals/sync-gsc", response_model=TrendSignalSyncResponse)
+async def sync_signals_from_gsc(
+    payload: TrendSignalSyncRequest,
+    organization_id: Annotated[UUID, Depends(get_organization_id)],
+    service: Annotated[TrendService, Depends(get_trend_service)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> TrendSignalSyncResponse:
+    """Sync trend signals from the org's real GSC query impressions.
+
+    Returns ``status="unavailable"`` with a reason when no GSC
+    connection/data exists; never fabricates signals.
+    """
+    return await service.sync_signals_from_gsc(
+        organization_id,
+        region=payload.region,
+        language=payload.language,
+        limit=payload.limit,
+    )
 
 
 @router.get("/signals", response_model=TrendSignalListResponse)

@@ -161,12 +161,13 @@ class AgentOrchestrator:
         if self.session_factory is None:
             raise DelegationNotAllowed(reason="parallel_unavailable")
         factory = self.session_factory
-        actor = self.agents.actor_user
 
         async def run_one(request: DelegateRequest) -> AgentDelegation:
             async with factory() as session:
                 repo = AgentRepository(session)
-                service = AgentsService(session, actor, repo)
+                # Same gateway/tools/context configuration as the parent
+                # service, rebound to this worker's session.
+                service = self.agents.clone_for_session(session)
                 orchestrator = AgentOrchestrator(session, service, repo, factory)
                 delegation = await orchestrator.delegate(organization_id, parent_run_id, request)
                 await session.commit()

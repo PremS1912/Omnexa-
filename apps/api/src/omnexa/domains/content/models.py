@@ -153,8 +153,8 @@ class ContentCitationModel(Base):
     source_excerpt: Mapped[str] = mapped_column(Text, nullable=False)
     claim_text: Mapped[str] = mapped_column(Text, nullable=False)
     anchor_location: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    is_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    confidence_score: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    is_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    confidence_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=False), nullable=False, default=_utcnow
     )

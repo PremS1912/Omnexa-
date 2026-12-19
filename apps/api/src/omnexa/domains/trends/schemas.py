@@ -321,3 +321,25 @@ class TrendClusterListResponse(BaseModel):
     total: int
     page: int
     limit: int
+
+
+class TrendSignalSyncRequest(BaseModel):
+    """Sync trend signals from a real connected source (GSC)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    region: str = Field(default="GLOBAL", min_length=2, max_length=64)
+    language: str = Field(default="en", min_length=2, max_length=16)
+    limit: int = Field(default=500, ge=1, le=5000)
+
+
+class TrendSignalSyncResponse(BaseModel):
+    """Honest sync outcome: unavailable (no source data/connection) is a
+    first-class state, never fabricated signals."""
+
+    status: str  # "completed" | "unavailable"
+    source: str
+    created_count: int
+    skipped_existing_count: int
+    observations_seen: int
+    reason: str | None = None

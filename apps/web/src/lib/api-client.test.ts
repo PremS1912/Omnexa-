@@ -40,6 +40,7 @@ describe('apiClient', () => {
       expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)).toBe('test-access-token');
       expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN)).toBe('test-refresh-token');
       expect(global.fetch).toHaveBeenCalledWith('/api/v1/auth/login', {
+        credentials: 'same-origin',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: 'user@example.com', password: 'password123' }),
@@ -105,13 +106,29 @@ describe('apiClient', () => {
 
       expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)).toBeNull();
       expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN)).toBeNull();
+      // Logout revokes the refresh token, not the access token.
       expect(global.fetch).toHaveBeenCalledWith('/api/v1/auth/logout', {
+        credentials: 'same-origin',
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: 'Bearer existing-token',
+          Authorization: 'Bearer existing-refresh',
         },
       });
+    });
+
+    it('clears stored tokens and resolves when logout request fails', async () => {
+      sessionStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, 'existing-token');
+      sessionStorage.setItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN, 'existing-refresh');
+      vi.mocked(global.fetch).mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: 'nope' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+      await expect(apiClient.logout()).resolves.toBeUndefined();
+      expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)).toBeNull();
+      expect(sessionStorage.getItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN)).toBeNull();
     });
 
     it('attaches Authorization header when access token is present', async () => {
@@ -131,6 +148,7 @@ describe('apiClient', () => {
       await apiClient.getMe();
 
       expect(global.fetch).toHaveBeenCalledWith('/api/v1/auth/me', {
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer valid-bearer-token',

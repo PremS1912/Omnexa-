@@ -357,7 +357,8 @@ class TestGatewayModelResolution:
         assert response.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_gateway_uses_correct_provider_adapter(self, async_client: AsyncClient):
+    async def test_gateway_cloud_without_config_fails_closed(self, async_client: AsyncClient):
+        """No fake cloud adapter: unconfigured cloud must not return 200."""
         reg = await async_client.post(
             "/api/v1/auth/register",
             json={"email": "gwadapter@example.com", "password": "password123"},
@@ -387,7 +388,7 @@ class TestGatewayModelResolution:
             },
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 200
+        assert response.status_code == 404
 
     @pytest.mark.asyncio
     async def test_gateway_streaming_still_works(self, async_client: AsyncClient):

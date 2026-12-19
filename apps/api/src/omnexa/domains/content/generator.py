@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from omnexa.core.config import settings
+from omnexa.domains.ai_gateway.exceptions import ProviderNotConfigured
 from omnexa.domains.ai_gateway.protocol import ChatCompletionRequest
 from omnexa.domains.ai_gateway.service import GatewayService
 from omnexa.domains.content.schemas import (
@@ -218,8 +220,18 @@ Format with markdown headings (# for title, ## for main sections, ### for subsec
 
         body_markdown = ""
         if self.gateway_service is not None:
+            provider = self.gateway_service.default_provider
+            if provider is None:
+                # No real provider configured (e.g. production without
+                # AI_PROVIDER): fail closed instead of drafting from a
+                # template and presenting it as AI-generated content.
+                raise ProviderNotConfigured(
+                    provider="content",
+                    detail=self.gateway_service.unavailable_reason
+                    or "No AI provider is configured for content generation.",
+                )
             chat_req = ChatCompletionRequest(
-                model=model_role,
+                model=self.gateway_service.default_model or model_role,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
@@ -227,20 +239,34 @@ Format with markdown headings (# for title, ## for main sections, ### for subsec
                 temperature=temperature,
                 max_tokens=max_tokens,
             )
-            # Try chat with configured provider / test adapter
             try:
-                # Find available adapter or default
-                provider = "test"
-                if hasattr(self.gateway_service, "_adapters") and self.gateway_service._adapters:
-                    provider = next(iter(self.gateway_service._adapters.keys()))
                 resp = await self.gateway_service.chat(provider, chat_req)
                 body_markdown = resp.content
+            except ProviderNotConfigured:
+                raise
             except Exception:
-                # Fallback to deterministic synthesized markdown
+                if settings.is_production:
+                    raise
+                # Development/test only: deterministic template fallback.
                 body_markdown = ""
+        elif settings.is_production:
+            raise ProviderNotConfigured(
+                provider="content",
+                detail=(
+                    "No AI provider is configured for content generation. "
+                    "Set AI_PROVIDER/AI_BASE_URL/AI_MODEL for a real provider."
+                ),
+            )
 
         if not body_markdown:
-            # Deterministic markdown generator for testing and offline execution
+            if settings.is_production:
+                # Empty provider reply in production is an honest failure,
+                # never silently replaced with template content.
+                raise ProviderNotConfigured(
+                    provider="content",
+                    detail="AI provider returned an empty draft; refusing to substitute template content in production.",
+                )
+            # Deterministic markdown generator: development/test only (see above)
             p_kw_str = ", ".join(primary_keywords)
             body_parts = [
                 f"# {brief_title}\n",
@@ -251,9 +277,7 @@ Format with markdown headings (# for title, ## for main sections, ### for subsec
                 sec_title = sec.get("section_title", "Section")
                 body_parts.append(f"\n## {sec_title}\n")
                 for pt in sec.get("key_points", []):
-                    body_parts.append(
-                        f"{pt}. This analysis is verified by cross-domain intelligence findings.\n"
-                    )
+                    body_parts.append(f"{pt}.\n")
 
             body_parts.append("\n## Summary and Next Steps\n")
             body_parts.append(
@@ -277,8 +301,10 @@ Format with markdown headings (# for title, ## for main sections, ### for subsec
                     source_excerpt=src_excerpt,
                     claim_text=claim_text,
                     anchor_location=ev.get("anchor_location", "Key Findings"),
-                    is_verified=True,
-                    confidence_score=float(ev.get("confidence_score", 1.0)),
+                    # Verified only when the evidence itself says so;
+                    # unknown confidence is 0, not a fabricated 1.0.
+                    is_verified=bool(ev.get("is_verified", False)),
+                    confidence_score=float(ev.get("confidence_score", 0.0)),
                 )
             )
 

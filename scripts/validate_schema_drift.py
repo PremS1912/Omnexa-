@@ -82,6 +82,11 @@ try:
 
         model_cols = {c.name for c in model_tables[name].columns}
         refl_cols = {c.name for c in refl_tables[name].columns}
+        # Optional pgvector column (migration 0025): present only where
+        # the extension exists, deliberately unmapped on the ORM model
+        # so JSONB-only databases keep working. Not drift.
+        if name == "document_chunks":
+            refl_cols.discard("embedding_vector")
         for col in sorted(model_cols - refl_cols):
             problems.append(f"MISSING COLUMN: {name}.{col} in models but not in DB")
         for col in sorted(refl_cols - model_cols):

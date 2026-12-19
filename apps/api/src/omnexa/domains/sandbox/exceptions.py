@@ -15,6 +15,8 @@ class SandboxError(DomainError):
             self.message = str(context["message"])
         if "code" in context:
             self.code = str(context["code"])
+        if "status_code" in context:
+            self.status_code = int(context["status_code"])
         super().__init__(**context)
 
     def as_problem(self) -> dict[str, Any]:
@@ -34,7 +36,8 @@ class SandboxDisabled(SandboxError):
     message = (
         "Sandbox code execution is disabled. In production it requires "
         "SANDBOX_ENABLED=true and SANDBOX_UNSAFE_SUBPROCESS_ACK=true "
-        "(the subprocess runtime is not a secure sandbox)."
+        "(the subprocess runtime has layered kernel isolation but is "
+        "not a container; see docs/security/sandbox-isolation.md)."
     )
     status_code = 503
 

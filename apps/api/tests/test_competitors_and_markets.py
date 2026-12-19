@@ -601,3 +601,32 @@ async def test_nonexistent_entity_errors(session: AsyncSession) -> None:
     # Share of voice for non-existent market raises ValueError
     with pytest.raises(ValueError, match="Market not found"):
         await service.calculate_market_share_of_voice(org_id, fake_id)
+
+
+@pytest.mark.asyncio
+async def test_benchmark_unmeasured_metrics_are_none_not_fabricated(
+    session: AsyncSession,
+) -> None:
+    """Scope A #3: no invented benchmark metrics or placeholder domain."""
+    org_id = await _create_org(session)
+    service = CompetitorService(session)
+    comp = await service.create_competitor(
+        org_id,
+        CompetitorCreateRequest(domain="unmeasured.example.com", name="Unmeasured"),
+    )
+    benchmark = await service.get_competitor_benchmark(org_id)
+    assert benchmark.organization_domain is None
+    org_item = next(b for b in benchmark.benchmark_items if b.is_organization)
+    assert org_item.domain is None
+    assert org_item.seo_technical_score is None
+    assert org_item.average_response_time_ms is None
+    assert org_item.total_indexed_pages is None
+    assert org_item.total_organic_keywords is None
+    assert org_item.estimated_monthly_traffic is None
+    assert org_item.average_position is None
+    assert org_item.authority_score is None
+    comp_item = next(b for b in benchmark.benchmark_items if b.competitor_id == comp.id)
+    assert comp_item.seo_technical_score is None
+    assert comp_item.average_position is None
+    assert comp_item.authority_score is None
+    assert comp_item.estimated_monthly_traffic is None

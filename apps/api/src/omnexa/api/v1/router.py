@@ -12,17 +12,22 @@ from omnexa.api.v1.routes import (
     content,
     converged,
     conversations,
+    files,
     finetuning,
     health,
     integrations,
     jobs,
     markets,
+    memory,
+    metrics,
     models,
     opportunities,
     organizations,
     providers,
+    rag,
     routing,
     sandbox,
+    search,
     seo,
     tools,
     trends,
@@ -46,6 +51,8 @@ api_router.include_router(tools.router, prefix="/tools", tags=["Tools"])
 api_router.include_router(sandbox.router, prefix="/sandbox", tags=["Sandbox"])
 api_router.include_router(browser.router, prefix="/browser", tags=["Browser"])
 api_router.include_router(finetuning.router, prefix="/finetuning", tags=["Fine-tuning"])
+api_router.include_router(files.router, prefix="/files", tags=["Files"])
+api_router.include_router(rag.router, prefix="/rag", tags=["RAG"])
 api_router.include_router(agents.router, prefix="/agents", tags=["Agents"])
 api_router.include_router(integrations.router, tags=["Integrations"])
 api_router.include_router(integrations.webhook_router, tags=["Webhooks"])
@@ -56,6 +63,9 @@ api_router.include_router(trends.router)
 api_router.include_router(opportunities.router)
 api_router.include_router(content.router)
 api_router.include_router(routing.router)
+api_router.include_router(memory.router, prefix="/memory", tags=["Memory"])
+api_router.include_router(search.router, prefix="/search", tags=["Search"])
+api_router.include_router(metrics.router, prefix="/metrics", tags=["Performance"])
 api_router.include_router(admin.router)
 api_router.include_router(converged.router)
 

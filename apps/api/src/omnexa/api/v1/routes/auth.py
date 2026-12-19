@@ -1,26 +1,75 @@
-"""Auth routes."""
+"""Auth routes.
+
+Token storage (P3/P29): register/login/refresh return the token pair
+in the body (existing clients) AND set the refresh token as an
+httpOnly cookie scoped to ``/api/v1/auth``. A web client should keep
+only the short-lived access token in memory and let the cookie carry
+the refresh token, so an XSS bug cannot exfiltrate a long-lived
+credential from JS-readable storage. ``POST /auth/refresh`` accepts
+the cookie (preferred) or a body ``refresh_token`` (existing clients)
+and rotates it; reuse of a rotated token revokes the whole family.
+Removing the refresh token from response bodies is a breaking change
+to coordinate with the frontend, so it is not done here.
+"""
 
 from typing import Any
 
 from fastapi import APIRouter, Depends, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
+from starlette.responses import Response
 
+from omnexa.core.config import settings
 from omnexa.db.session import get_session
 from omnexa.domains.auth.deps import get_auth_service
 from omnexa.domains.auth.exceptions import InvalidCredentials
 from omnexa.domains.auth.schemas import LoginRequest, RegistrationRequest
 from omnexa.domains.auth.service import AuthService, OrganizationService, decode_access_token
+from omnexa.observability.audit import audit_event
 
 router = APIRouter(tags=["Auth"])
 http_bearer = HTTPBearer(auto_error=False)
+
+_COOKIE_PATH = "/api/v1/auth"
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str | None = None
+
+
+def _set_refresh_cookie(response: Response, token_pair: dict[str, Any]) -> None:
+    secure = settings.auth_cookie_secure
+    if secure is None:
+        secure = settings.is_production
+    samesite = settings.auth_cookie_samesite.strip().lower()
+    if samesite not in ("lax", "strict", "none"):
+        samesite = "lax"
+    response.set_cookie(
+        key=settings.auth_refresh_cookie_name,
+        value=str(token_pair["refresh_token"]),
+        max_age=settings.auth_refresh_token_expiry_days * 24 * 60 * 60,
+        path=_COOKIE_PATH,
+        httponly=True,
+        secure=secure,
+        samesite=samesite,  # type: ignore[arg-type]
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=settings.auth_refresh_cookie_name,
+        path=_COOKIE_PATH,
+        httponly=True,
+    )
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
     body: RegistrationRequest,
     request: Request,
+    response: Response,
     session: AsyncSession = Depends(get_session),
     auth_service: AuthService = Depends(get_auth_service),
 ) -> dict[str, Any]:
@@ -39,6 +88,8 @@ async def register(
     )
 
     token_pair = await auth_service.create_token_pair(user, org)
+    audit_event("auth.register", outcome="success", actor_id=user.id, organization_id=org.id)
+    _set_refresh_cookie(response, token_pair)
     return {
         "user": {
             "id": str(user.id),
@@ -58,26 +109,61 @@ async def register(
 @router.post("/login")
 async def login(
     body: LoginRequest,
+    request: Request,
+    response: Response,
     session: AsyncSession = Depends(get_session),
     auth_service: AuthService = Depends(get_auth_service),
 ) -> dict[str, Any]:
-    token_pair = await auth_service.authenticate(body.email, body.password)
+    client_ip = request.client.host if request.client else None
+    token_pair = await auth_service.authenticate(body.email, body.password, client_ip)
     if token_pair is None:
         raise InvalidCredentials()
+    _set_refresh_cookie(response, token_pair)
+    return token_pair
+
+
+@router.post("/refresh")
+async def refresh(
+    request: Request,
+    response: Response,
+    body: RefreshRequest | None = None,
+    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> dict[str, Any]:
+    """Rotate the refresh token (cookie preferred, body accepted)."""
+    token = (body.refresh_token if body else None) or request.cookies.get(
+        settings.auth_refresh_cookie_name
+    )
+    if not token:
+        raise InvalidCredentials()
+    token_pair = await auth_service.refresh_token(token)
+    if token_pair is None:
+        raise InvalidCredentials()
+    _set_refresh_cookie(response, token_pair)
     return token_pair
 
 
 @router.post("/logout")
 async def logout(
+    request: Request,
+    response: Response,
     credentials: HTTPAuthorizationCredentials | None = Security(http_bearer),
     session: AsyncSession = Depends(get_session),
     auth_service: AuthService = Depends(get_auth_service),
 ) -> dict[str, Any]:
-    if credentials is None or credentials.scheme.lower() != "bearer":
+    # Existing clients send the refresh token as Bearer; cookie clients
+    # send nothing and the cookie token is revoked instead.
+    token: str | None = None
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        token = credentials.credentials
+    token = token or request.cookies.get(settings.auth_refresh_cookie_name)
+    if not token:
         raise InvalidCredentials()
-    revoked = await auth_service.revoke_token(credentials.credentials)
+    revoked = await auth_service.revoke_token(token)
     if not revoked:
         raise InvalidCredentials()
+    audit_event("auth.logout", outcome="success")
+    _clear_refresh_cookie(response)
     return {"message": "Logged out"}
 
 

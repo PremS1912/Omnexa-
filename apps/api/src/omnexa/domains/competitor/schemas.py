@@ -164,8 +164,11 @@ class KeywordGapItem(BaseModel):
     """A keyword evaluated across the organization and its competitors."""
 
     keyword: str
-    search_volume: int
-    difficulty: float
+    # None = unknown (no competitor ranking / GSC data): never a
+    # fabricated baseline. volume_source says where a known value came from.
+    search_volume: int | None = None
+    difficulty: float | None = None
+    volume_source: str | None = None
     org_position: float | None = None
     competitor_positions: dict[str, float] = Field(
         default_factory=dict
@@ -174,8 +177,10 @@ class KeywordGapItem(BaseModel):
     gap_type: str = Field(
         ..., description="missing_keywords, weak_keywords, strong_keywords, shared_keywords"
     )
-    opportunity_score: float = Field(
-        ..., description="Deterministic score based on volume, difficulty, and rank gap"
+    opportunity_score: float | None = Field(
+        default=None,
+        description="Deterministic score from volume/difficulty/rank gap; "
+        "None when volume or difficulty is unknown",
     )
 
 
@@ -203,7 +208,7 @@ class ContentGapItem(BaseModel):
     topic: str
     competitor_domains: list[str]
     competitor_sample_urls: list[str]
-    estimated_search_potential: int = 0
+    estimated_search_potential: int | None = None  # None = unknown, not invented
     gap_severity: str = Field(default="medium", description="low, medium, high, critical")
     recommended_action: str
 
@@ -216,9 +221,13 @@ class ContentGapAnalysisResponse(BaseModel):
 
 
 class ShareOfVoiceItem(BaseModel):
-    """Share of voice percentage for a domain in a target market."""
+    """Share of voice percentage for a domain in a target market.
 
-    domain: str
+    ``domain`` is None for the organization itself when no site/domain
+    is known -- never a fabricated placeholder domain.
+    """
+
+    domain: str | None = None
     is_organization: bool
     competitor_id: UUID | None = None
     total_keywords_ranked: int
@@ -237,17 +246,21 @@ class MarketShareOfVoiceResponse(BaseModel):
 
 
 class CompetitorBenchmarkItem(BaseModel):
-    """Comparative benchmarking metrics for a domain."""
+    """Comparative benchmarking metrics for a domain.
 
-    domain: str
+    Every metric is nullable: None means "not measured / unavailable",
+    never a fabricated default.
+    """
+
+    domain: str | None = None
     name: str
     is_organization: bool
     competitor_id: UUID | None = None
     seo_technical_score: float | None = None
     average_response_time_ms: float | None = None
     total_indexed_pages: int | None = None
-    total_organic_keywords: int
-    estimated_monthly_traffic: float
+    total_organic_keywords: int | None = None
+    estimated_monthly_traffic: float | None = None
     average_position: float | None = None
     authority_score: float | None = None
 
@@ -255,7 +268,7 @@ class CompetitorBenchmarkItem(BaseModel):
 class CompetitorBenchmarkResponse(BaseModel):
     """Multi-competitor benchmarking comparison response."""
 
-    organization_domain: str
+    organization_domain: str | None = None
     benchmark_items: list[CompetitorBenchmarkItem]
 
 

@@ -80,6 +80,19 @@ services:
       # in the Render dashboard to your own email to enable /admin.
       - key: PLATFORM_ADMIN_EMAILS
         value: ""
+      # AI provider: empty = not configured, AI endpoints fail closed
+      # with 503 in production (no test/fake adapter answers). Set
+      # AI_PROVIDER to ollama/openai_compatible/vllm/cloud plus
+      # AI_BASE_URL, AI_API_KEY (not needed for ollama) and AI_MODEL
+      # in the Render dashboard to enable real AI responses.
+      - key: AI_PROVIDER
+        value: ""
+      - key: AI_BASE_URL
+        value: ""
+      - key: AI_API_KEY
+        value: ""
+      - key: AI_MODEL
+        value: ""
 
   # ---------------------------------------------------------------- Web ---
   - type: web

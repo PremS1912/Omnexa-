@@ -43,6 +43,37 @@ from omnexa.domains.integrations.repository import IntegrationRepository
 from omnexa.domains.jobs.schemas import JobCreate, JobResponse
 from omnexa.domains.jobs.service import JobsService
 
+# OAuth client credential settings per provider (P17/P19); see
+# provider_availability() below.
+_PROVIDER_CREDENTIAL_FIELDS: dict[str, tuple[str, str]] = {
+    "github": ("github_client_id", "github_client_secret"),
+    "slack": ("slack_client_id", "slack_client_secret"),
+    "salesforce": ("salesforce_client_id", "salesforce_client_secret"),
+    "certinia": ("certinia_client_id", "certinia_client_secret"),
+    "google_search_console": (
+        "google_search_console_client_id",
+        "google_search_console_client_secret",
+    ),
+    "google_analytics": ("google_analytics_client_id", "google_analytics_client_secret"),
+}
+
+
+def provider_availability(integration_key: str) -> tuple[bool, str | None]:
+    """(configured, unavailable_reason) from operator OAuth config.
+
+    Only env var *names* are reported, never values.
+    """
+    fields = _PROVIDER_CREDENTIAL_FIELDS.get(integration_key)
+    if fields is None:
+        return False, f"Unknown integration provider {integration_key!r}"
+    missing = [f.upper() for f in fields if not str(getattr(settings, f, "") or "").strip()]
+    if missing:
+        return False, (
+            f"{integration_key} OAuth client is not configured "
+            f"(set {' and '.join(missing)}); live data is unavailable"
+        )
+    return True, None
+
 
 class IntegrationService:
     def __init__(
@@ -119,11 +150,16 @@ class IntegrationService:
         adapter = self.registry.get_adapter(integration_key)
         callback_uri = self._validate_redirect_uri(integration_key, redirect_uri)
         state = uuid4().hex
-        connection = await self.create_connection(organization_id, integration_key, name)
         pkce_verifier = None
         code_challenge = None
         if pkce:
             pkce_verifier, code_challenge = generate_pkce_pair()
+        # Fail closed BEFORE persisting: an unconfigured provider
+        # raises here, leaving no orphan pending connection/state.
+        authorization_url = adapter.authorization_url(
+            state, callback_uri, pkce=pkce, code_challenge=code_challenge
+        )
+        connection = await self.create_connection(organization_id, integration_key, name)
         state_record = IntegrationOAuthState(
             organization_id=organization_id,
             connection_id=connection.id,
@@ -135,9 +171,7 @@ class IntegrationService:
             expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=10),
         )
         await self.repository.create_oauth_state(state_record)
-        return connection, adapter.authorization_url(
-            state, callback_uri, pkce=pkce, code_challenge=code_challenge
-        )
+        return connection, authorization_url
 
     async def _exchange_oauth_code(
         self,

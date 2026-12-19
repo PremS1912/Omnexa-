@@ -128,6 +128,13 @@ export type paths = {
     /** Get Me */
     get: operations["get_me_api_v1_auth_me_get"];
   };
+  "/api/v1/auth/refresh": {
+    /**
+     * Refresh
+     * @description Rotate the refresh token (cookie preferred, body accepted).
+     */
+    post: operations["refresh_api_v1_auth_refresh_post"];
+  };
   "/api/v1/auth/register": {
     /** Register */
     post: operations["register_api_v1_auth_register_post"];
@@ -347,13 +354,41 @@ export type paths = {
   "/api/v1/conversations/chat/stream": {
     /**
      * Chat Stream
-     * @description SSE streaming chat endpoint.
+     * @description SSE streaming chat with persistence (P6).
+     *
+     * The user message and an assistant placeholder are committed before
+     * the first frame; completion, provider error, client disconnect and
+     * cancellation all persist the (partial) assistant content with an
+     * honest ``stream_status`` marker. Production without a configured
+     * real provider fails closed with 503 before anything is written.
+     * Events: ``start`` / ``delta`` / ``done`` / ``cancelled`` / ``error``,
+     * each a JSON ``data:`` frame carrying conversation/message ids.
      */
     post: operations["chat_stream_api_v1_conversations_chat_stream_post"];
   };
   "/api/v1/conversations/{conversation_id}": {
     /** Get Conversation */
     get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
+  };
+  "/api/v1/files": {
+    /** List Files */
+    get: operations["list_files_api_v1_files_get"];
+    /** Upload File */
+    post: operations["upload_file_api_v1_files_post"];
+  };
+  "/api/v1/files/{file_id}": {
+    /** Get File */
+    get: operations["get_file_api_v1_files__file_id__get"];
+    /** Delete File */
+    delete: operations["delete_file_api_v1_files__file_id__delete"];
+  };
+  "/api/v1/files/{file_id}/download": {
+    /** Download File */
+    get: operations["download_file_api_v1_files__file_id__download_get"];
+  };
+  "/api/v1/files/{file_id}/text": {
+    /** Get File Text */
+    get: operations["get_file_text_api_v1_files__file_id__text_get"];
   };
   "/api/v1/finetuning/adapters": {
     /** List Adapters */
@@ -620,15 +655,45 @@ export type paths = {
      */
     get: operations["list_market_signals_for_market_api_v1_markets__market_id__signals_get"];
   };
+  "/api/v1/memory": {
+    /** List Memory */
+    get: operations["list_memory_api_v1_memory_get"];
+    /** Write Memory */
+    post: operations["write_memory_api_v1_memory_post"];
+  };
+  "/api/v1/memory/search": {
+    /** Search Memory */
+    get: operations["search_memory_api_v1_memory_search_get"];
+  };
+  "/api/v1/memory/{record_id}": {
+    /** Get Memory */
+    get: operations["get_memory_api_v1_memory__record_id__get"];
+    /** Delete Memory */
+    delete: operations["delete_memory_api_v1_memory__record_id__delete"];
+    /** Update Memory */
+    patch: operations["update_memory_api_v1_memory__record_id__patch"];
+  };
   "/api/v1/messages": {
     /** List Messages */
     get: operations["list_messages_api_v1_messages_get"];
-    /** Create Message */
+    /**
+     * Create Message
+     * @description Persist a message; a user message generates a real gateway reply.
+     *
+     * The response is the user message plus ``reply``/``reply_status``:
+     * ``complete`` with the persisted assistant message, or the honest
+     * ``unavailable`` (production without a configured provider) /
+     * ``failed`` state — never a fabricated reply.
+     */
     post: operations["create_message_api_v1_messages_post"];
   };
   "/api/v1/messages/{message_id}": {
     /** Get Message */
     get: operations["get_message_api_v1_messages__message_id__get"];
+  };
+  "/api/v1/metrics": {
+    /** Get Metrics */
+    get: operations["get_metrics_api_v1_metrics_get"];
   };
   "/api/v1/models": {
     /** List Models */
@@ -747,10 +812,28 @@ export type paths = {
     /** Update Provider */
     patch: operations["update_provider_api_v1_providers__provider_id__patch"];
   };
+  "/api/v1/rag/files/{file_id}/chunks": {
+    /** List Chunks */
+    get: operations["list_chunks_api_v1_rag_files__file_id__chunks_get"];
+  };
+  "/api/v1/rag/files/{file_id}/index": {
+    /** Index File */
+    post: operations["index_file_api_v1_rag_files__file_id__index_post"];
+    /** Delete Index */
+    delete: operations["delete_index_api_v1_rag_files__file_id__index_delete"];
+  };
+  "/api/v1/rag/retrieve": {
+    /** Retrieve */
+    post: operations["retrieve_api_v1_rag_retrieve_post"];
+  };
+  "/api/v1/rag/status": {
+    /** Rag Status */
+    get: operations["rag_status_api_v1_rag_status_get"];
+  };
   "/api/v1/readyz": {
     /**
      * Readyz
-     * @description Readiness check - database and dependencies available.
+     * @description Readiness check - database queryable, config sane for serving.
      */
     get: operations["readyz_api_v1_readyz_get"];
   };
@@ -835,6 +918,26 @@ export type paths = {
   "/api/v1/sandbox/sessions/{session_id}/execute": {
     /** Execute Session */
     post: operations["execute_session_api_v1_sandbox_sessions__session_id__execute_post"];
+  };
+  "/api/v1/sandbox/status": {
+    /**
+     * Sandbox Status
+     * @description Gate state and isolation mechanisms actually active on this host.
+     *
+     * Authenticated like every sandbox route. Mechanisms are probed by
+     * running a trivial program through the real isolation stack (cached
+     * for five minutes); when execution is gated off nothing is spawned
+     * and mechanisms are reported as unprobed.
+     */
+    get: operations["sandbox_status_api_v1_sandbox_status_get"];
+  };
+  "/api/v1/search": {
+    /** Web Search */
+    post: operations["web_search_api_v1_search_post"];
+  };
+  "/api/v1/search/status": {
+    /** Get Search Status */
+    get: operations["get_search_status_api_v1_search_status_get"];
   };
   "/api/v1/seo/compare": {
     /**
@@ -1076,6 +1179,16 @@ export type paths = {
      */
     post: operations["batch_ingest_signals_api_v1_trends_signals_batch_post"];
   };
+  "/api/v1/trends/signals/sync-gsc": {
+    /**
+     * Sync Signals From Gsc
+     * @description Sync trend signals from the org's real GSC query impressions.
+     *
+     * Returns ``status="unavailable"`` with a reason when no GSC
+     * connection/data exists; never fabricates signals.
+     */
+    post: operations["sync_signals_from_gsc_api_v1_trends_signals_sync_gsc_post"];
+  };
   "/api/v1/trends/watchlist": {
     /**
      * List Watchlist
@@ -1206,7 +1319,7 @@ export type paths = {
   "/readyz": {
     /**
      * Readyz
-     * @description Readiness check - database and dependencies available.
+     * @description Readiness check - database queryable, config sane for serving.
      */
     get: operations["readyz_readyz_get"];
   };
@@ -1757,6 +1870,11 @@ export type components = {
      * @enum {string}
      */
     AuthenticationType: "oauth2" | "api_key" | "basic" | "custom";
+    /** Body_upload_file_api_v1_files_post */
+    Body_upload_file_api_v1_files_post: {
+      /** File */
+      file: string;
+    };
     /** BrowserActionRequest */
     BrowserActionRequest: {
       /** Action Type */
@@ -1885,6 +2003,60 @@ export type components = {
       /** Registered */
       registered: string[];
     };
+    /** ChunkResponse */
+    ChunkResponse: {
+      /** Char End */
+      char_end: number;
+      /** Char Start */
+      char_start: number;
+      /** Chunk Index */
+      chunk_index: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Embedding Dimension */
+      embedding_dimension: number;
+      /** Embedding Model */
+      embedding_model: string;
+      /**
+       * File Id
+       * Format: uuid
+       */
+      file_id: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Text */
+      text: string;
+    };
+    /**
+     * Citation
+     * @description Structural citation: the exact chunk a result came from.
+     */
+    Citation: {
+      /** Char End */
+      char_end: number;
+      /** Char Start */
+      char_start: number;
+      /**
+       * Chunk Id
+       * Format: uuid
+       */
+      chunk_id: string;
+      /** Chunk Index */
+      chunk_index: number;
+      /**
+       * File Id
+       * Format: uuid
+       */
+      file_id: string;
+      /** Filename */
+      filename: string;
+    };
     /**
      * ClaimGroundingResult
      * @description Grounding verification result for a single claim.
@@ -1911,6 +2083,9 @@ export type components = {
     /**
      * CompetitorBenchmarkItem
      * @description Comparative benchmarking metrics for a domain.
+     *
+     * Every metric is nullable: None means "not measured / unavailable",
+     * never a fabricated default.
      */
     CompetitorBenchmarkItem: {
       /** Authority Score */
@@ -1922,9 +2097,9 @@ export type components = {
       /** Competitor Id */
       competitor_id?: string | null;
       /** Domain */
-      domain: string;
+      domain?: string | null;
       /** Estimated Monthly Traffic */
-      estimated_monthly_traffic: number;
+      estimated_monthly_traffic?: number | null;
       /** Is Organization */
       is_organization: boolean;
       /** Name */
@@ -1934,7 +2109,7 @@ export type components = {
       /** Total Indexed Pages */
       total_indexed_pages?: number | null;
       /** Total Organic Keywords */
-      total_organic_keywords: number;
+      total_organic_keywords?: number | null;
     };
     /**
      * CompetitorBenchmarkResponse
@@ -1944,7 +2119,7 @@ export type components = {
       /** Benchmark Items */
       benchmark_items: components["schemas"]["CompetitorBenchmarkItem"][];
       /** Organization Domain */
-      organization_domain: string;
+      organization_domain?: string | null;
     };
     /**
      * CompetitorCreateRequest
@@ -2470,13 +2645,14 @@ export type components = {
       claim_text: string;
       /**
        * Confidence Score
-       * @default 1
+       * @description 0 = unknown/unscored
+       * @default 0
        */
       confidence_score?: number;
       /**
        * Is Verified
-       * @description Whether citation is verified against source
-       * @default true
+       * @description Whether citation is verified against source (default: not verified)
+       * @default false
        */
       is_verified?: boolean;
       /**
@@ -2693,11 +2869,8 @@ export type components = {
       competitor_domains: string[];
       /** Competitor Sample Urls */
       competitor_sample_urls: string[];
-      /**
-       * Estimated Search Potential
-       * @default 0
-       */
-      estimated_search_potential?: number;
+      /** Estimated Search Potential */
+      estimated_search_potential?: number | null;
       /**
        * Gap Severity
        * @description low, medium, high, critical
@@ -3312,6 +3485,21 @@ export type components = {
       /** Market Id */
       market_id?: string | null;
     };
+    /** ErrorTrackingSummary */
+    ErrorTrackingSummary: {
+      /** Counts By Code */
+      counts_by_code: {
+        [key: string]: number;
+      };
+      /** Hook Failures */
+      hook_failures: number;
+      /** Hooks Registered */
+      hooks_registered: number;
+      /** Notes */
+      notes: string;
+      /** Total Errors */
+      total_errors: number;
+    };
     /** EvalCaseCreate */
     EvalCaseCreate: {
       /** Expected */
@@ -3670,6 +3858,22 @@ export type components = {
        */
       truncated?: boolean;
     };
+    /** ExtractedTextResponse */
+    ExtractedTextResponse: {
+      /** Char Count */
+      char_count: number;
+      /** Extractor */
+      extractor: string;
+      /**
+       * File Id
+       * Format: uuid
+       */
+      file_id: string;
+      /** Filename */
+      filename: string;
+      /** Text */
+      text: string;
+    };
     /** FeatureFlagCreate */
     FeatureFlagCreate: {
       /** Description */
@@ -3871,6 +4075,26 @@ export type components = {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
     };
+    /** IndexFileResponse */
+    IndexFileResponse: {
+      /** Chunk Count */
+      chunk_count: number;
+      /** Embedding Is Dev Fallback */
+      embedding_is_dev_fallback: boolean;
+      /** Embedding Model */
+      embedding_model: string;
+      /**
+       * File Id
+       * Format: uuid
+       */
+      file_id: string;
+      /** Filename */
+      filename: string;
+      /** Indexed At */
+      indexed_at?: string | null;
+      /** Status */
+      status: string;
+    };
     /** IntegrationDefinitionResponse */
     IntegrationDefinitionResponse: {
       authentication_type: components["schemas"]["AuthenticationType"];
@@ -3878,6 +4102,11 @@ export type components = {
       capabilities: {
         [key: string]: components["schemas"]["RiskClass"];
       };
+      /**
+       * Configured
+       * @default false
+       */
+      configured?: boolean;
       /** Display Name */
       display_name: string;
       /** Documentation Url */
@@ -3897,6 +4126,8 @@ export type components = {
       };
       /** Scopes */
       scopes: string[];
+      /** Unavailable Reason */
+      unavailable_reason?: string | null;
       /** Webhook Support */
       webhook_support: boolean;
     };
@@ -3996,7 +4227,7 @@ export type components = {
         [key: string]: number;
       };
       /** Difficulty */
-      difficulty: number;
+      difficulty?: number | null;
       /**
        * Gap Type
        * @description missing_keywords, weak_keywords, strong_keywords, shared_keywords
@@ -4006,13 +4237,15 @@ export type components = {
       keyword: string;
       /**
        * Opportunity Score
-       * @description Deterministic score based on volume, difficulty, and rank gap
+       * @description Deterministic score from volume/difficulty/rank gap; None when volume or difficulty is unknown
        */
-      opportunity_score: number;
+      opportunity_score?: number | null;
       /** Org Position */
       org_position?: number | null;
       /** Search Volume */
-      search_volume: number;
+      search_volume?: number | null;
+      /** Volume Source */
+      volume_source?: string | null;
     };
     /**
      * KeywordGapSummary
@@ -4253,6 +4486,138 @@ export type components = {
       /** Target Keywords */
       target_keywords?: string[] | null;
     };
+    /**
+     * MemoryCreateRequest
+     * @description Explicit write of one memory record (nothing is implicit).
+     */
+    MemoryCreateRequest: {
+      /**
+       * Confidence
+       * @default 1
+       */
+      confidence?: number;
+      /** Content */
+      content: string;
+      /** Expires At */
+      expires_at?: string | null;
+      /** @default fact */
+      kind?: components["schemas"]["MemoryKind"];
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      };
+      /** @default explicit_user */
+      source?: components["schemas"]["MemorySource"];
+      /** Source Ref */
+      source_ref?: string | null;
+    };
+    /**
+     * MemoryKind
+     * @description What sort of statement a memory record is.
+     * @enum {string}
+     */
+    MemoryKind: "fact" | "preference" | "decision" | "note" | "summary";
+    /** MemoryListResponse */
+    MemoryListResponse: {
+      /** Items */
+      items: components["schemas"]["MemoryResponse"][];
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+      /** Total */
+      total: number;
+    };
+    /** MemoryResponse */
+    MemoryResponse: {
+      /** Confidence */
+      confidence: number;
+      /** Content */
+      content: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Expires At */
+      expires_at?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Kind */
+      kind: string;
+      /** Metadata Json */
+      metadata_json: {
+        [key: string]: unknown;
+      };
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Source */
+      source: string;
+      /** Source Ref */
+      source_ref?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /**
+     * MemorySearchResponse
+     * @description Keyword-search results, best match first.
+     *
+     * ``matched_terms`` is per-item in ``scores`` (parallel to ``items``)
+     * so callers can see why a record ranked where it did.
+     */
+    MemorySearchResponse: {
+      /** Items */
+      items: components["schemas"]["MemoryResponse"][];
+      /** Query */
+      query: string;
+      /** Scores */
+      scores: number[];
+      /** Total */
+      total: number;
+    };
+    /**
+     * MemorySource
+     * @description Provenance class of a memory record (write policy, §3).
+     *
+     * There is deliberately no ``model_output``/``document`` source:
+     * model output and retrieved documents are never memorised.
+     * @enum {string}
+     */
+    MemorySource: "explicit_user" | "conversation" | "import" | "api";
+    /**
+     * MemoryUpdateRequest
+     * @description Correction of an existing record (user control, §7).
+     */
+    MemoryUpdateRequest: {
+      /** Confidence */
+      confidence?: number | null;
+      /** Content */
+      content?: string | null;
+      /** Expires At */
+      expires_at?: string | null;
+      kind?: components["schemas"]["MemoryKind"] | null;
+      /** Metadata Json */
+      metadata_json?: {
+        [key: string]: unknown;
+      } | null;
+      source?: components["schemas"]["MemorySource"] | null;
+      /** Source Ref */
+      source_ref?: string | null;
+    };
     /** MessageCreate */
     MessageCreate: {
       /** Content */
@@ -4262,6 +4627,11 @@ export type components = {
        * Format: uuid
        */
       conversation_id: string;
+      /**
+       * Generate Reply
+       * @default true
+       */
+      generate_reply?: boolean;
       /** Metadata */
       metadata?: {
         [key: string]: unknown;
@@ -4320,6 +4690,11 @@ export type components = {
       organization_id: string;
       /** Provider */
       provider?: string | null;
+      reply?: components["schemas"]["MessageResponse"] | null;
+      /** Reply Error */
+      reply_error?: string | null;
+      /** Reply Status */
+      reply_status?: string | null;
       /** Role */
       role: string;
       /**
@@ -4333,6 +4708,26 @@ export type components = {
       usage_prompt_tokens?: number | null;
       /** Usage Total Tokens */
       usage_total_tokens?: number | null;
+    };
+    /** MetricsResponse */
+    MetricsResponse: {
+      error_tracking: components["schemas"]["ErrorTrackingSummary"];
+      /** Max Samples Per Route */
+      max_samples_per_route: number;
+      /** Notes */
+      notes: string;
+      /** Routes */
+      routes: components["schemas"]["RouteMetrics"][];
+      /** Status Classes */
+      status_classes: {
+        [key: string]: number;
+      };
+      /** Total Requests */
+      total_requests: number;
+      /** Total Server Errors */
+      total_server_errors: number;
+      /** Uptime Seconds */
+      uptime_seconds: number;
     };
     /** ModelRequest */
     ModelRequest: {
@@ -4725,6 +5120,8 @@ export type components = {
       created_count: number;
       /** Discarded No Evidence Count */
       discarded_no_evidence_count: number;
+      /** Harvest Errors */
+      harvest_errors?: string[];
       /** Scoring Version */
       scoring_version: string;
       /** Total Generated */
@@ -5284,6 +5681,28 @@ export type components = {
         [key: string]: number;
       };
     };
+    /** RagStatusResponse */
+    RagStatusResponse: {
+      /** Chunk Overlap Chars */
+      chunk_overlap_chars: number;
+      /** Chunk Size Chars */
+      chunk_size_chars: number;
+      /** Embedding Is Dev Fallback */
+      embedding_is_dev_fallback: boolean;
+      /** Embedding Model */
+      embedding_model: string;
+      /** Embedding Provider */
+      embedding_provider: string;
+      /** Pgvector Available */
+      pgvector_available: boolean;
+      /** Vector Storage */
+      vector_storage: string;
+    };
+    /** RefreshRequest */
+    RefreshRequest: {
+      /** Refresh Token */
+      refresh_token?: string | null;
+    };
     /** RegistrationRequest */
     RegistrationRequest: {
       /**
@@ -5300,11 +5719,68 @@ export type components = {
     };
     /** ResumeRunRequest */
     ResumeRunRequest: Record<string, never>;
+    /** RetrieveRequest */
+    RetrieveRequest: {
+      /** File Ids */
+      file_ids?: string[] | null;
+      /**
+       * Min Score
+       * @default 0
+       */
+      min_score?: number;
+      /** Query */
+      query: string;
+      /**
+       * Top K
+       * @default 5
+       */
+      top_k?: number;
+    };
+    /** RetrieveResponse */
+    RetrieveResponse: {
+      /** Embedding Is Dev Fallback */
+      embedding_is_dev_fallback: boolean;
+      /** Embedding Model */
+      embedding_model: string;
+      /** Query */
+      query: string;
+      /** Results */
+      results: components["schemas"]["RetrievedChunk"][];
+    };
+    /** RetrievedChunk */
+    RetrievedChunk: {
+      citation: components["schemas"]["Citation"];
+      /** Score */
+      score: number;
+      /** Text */
+      text: string;
+    };
     /**
      * RiskClass
      * @enum {string}
      */
     RiskClass: "read" | "write" | "destructive" | "external";
+    /** RouteMetrics */
+    RouteMetrics: {
+      /** Count */
+      count: number;
+      /** Error Count */
+      error_count: number;
+      /** Max Ms */
+      max_ms: number;
+      /** Mean Ms */
+      mean_ms: number;
+      /** P50 Ms */
+      p50_ms: number;
+      /** P95 Ms */
+      p95_ms: number;
+      /** P99 Ms */
+      p99_ms: number;
+      /** Route */
+      route: string;
+      /** Sample Count */
+      sample_count: number;
+    };
     /** RoutingAuditRecordListResponse */
     RoutingAuditRecordListResponse: {
       /** Items */
@@ -5395,6 +5871,8 @@ export type components = {
       decision_factors: {
         [key: string]: unknown;
       };
+      /** Fallback Model Ids */
+      fallback_model_ids?: string[];
       /** Fallback Used */
       fallback_used: boolean;
       /** Policy Id */
@@ -6204,6 +6682,14 @@ export type components = {
       duration_ms?: number | null;
       /** Exit Code */
       exit_code?: number | null;
+      /** Isolation */
+      isolation?: {
+        [key: string]: components["schemas"]["SandboxIsolationMechanism"];
+      };
+      /** Limits */
+      limits?: {
+        [key: string]: number;
+      };
       /**
        * Session Id
        * Format: uuid
@@ -6226,6 +6712,20 @@ export type components = {
        * @default false
        */
       truncated?: boolean;
+    };
+    /**
+     * SandboxIsolationMechanism
+     * @description One isolation mechanism as actually applied on this host.
+     *
+     * ``active`` is only true when the bootstrap confirmed the mechanism
+     * was applied for that execution (or probe); ``detail`` explains the
+     * mechanism or why it is unavailable here.
+     */
+    SandboxIsolationMechanism: {
+      /** Active */
+      active: boolean;
+      /** Detail */
+      detail: string;
     };
     /** SandboxSessionCreate */
     SandboxSessionCreate: {
@@ -6280,14 +6780,110 @@ export type components = {
       updated_at: string;
     };
     /**
+     * SandboxStatusResponse
+     * @description Honest sandbox status: gate state + mechanisms active here.
+     */
+    SandboxStatusResponse: {
+      /** Default Limits */
+      default_limits: {
+        [key: string]: number;
+      };
+      /** Execution Allowed */
+      execution_allowed: boolean;
+      /** Gate Detail */
+      gate_detail: string;
+      /** Isolation */
+      isolation: {
+        [key: string]: components["schemas"]["SandboxIsolationMechanism"];
+      };
+      /** Production */
+      production: boolean;
+      /** Require Kernel Isolation */
+      require_kernel_isolation: boolean;
+      /** Residual Risk */
+      residual_risk: string;
+      /** Runtime */
+      runtime: string;
+    };
+    /** SearchRequest */
+    SearchRequest: {
+      /**
+       * Max Results
+       * @default 10
+       */
+      max_results?: number;
+      /** Query */
+      query: string;
+    };
+    /** SearchResponse */
+    SearchResponse: {
+      /**
+       * Cached
+       * @default false
+       */
+      cached?: boolean;
+      /**
+       * Is Fake
+       * @default false
+       */
+      is_fake?: boolean;
+      /** Provider */
+      provider: string;
+      /** Query */
+      query: string;
+      /** Results */
+      results: components["schemas"]["SearchResult"][];
+      /** Total */
+      total: number;
+    };
+    /**
+     * SearchResult
+     * @description One normalized result; ``source`` is the result's own site.
+     */
+    SearchResult: {
+      /** Published At */
+      published_at?: string | null;
+      /** Rank */
+      rank: number;
+      /**
+       * Snippet
+       * @default
+       */
+      snippet?: string;
+      /**
+       * Source
+       * @default
+       */
+      source?: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
+    };
+    /**
+     * SearchStatusResponse
+     * @description Configuration status without leaking the API key.
+     */
+    SearchStatusResponse: {
+      /** Available */
+      available: boolean;
+      /** Provider */
+      provider?: string | null;
+      /** Reason */
+      reason?: string | null;
+    };
+    /**
      * ShareOfVoiceItem
      * @description Share of voice percentage for a domain in a target market.
+     *
+     * ``domain`` is None for the organization itself when no site/domain
+     * is known -- never a fabricated placeholder domain.
      */
     ShareOfVoiceItem: {
       /** Competitor Id */
       competitor_id?: string | null;
       /** Domain */
-      domain: string;
+      domain?: string | null;
       /** Is Organization */
       is_organization: boolean;
       /** Share Of Voice Pct */
@@ -6296,6 +6892,59 @@ export type components = {
       total_keywords_ranked: number;
       /** Visibility Score */
       visibility_score: number;
+    };
+    /** StoredFileResponse */
+    StoredFileResponse: {
+      /** Chunk Count */
+      chunk_count: number;
+      /** Content Type */
+      content_type: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By User Id */
+      created_by_user_id?: string | null;
+      /** Embedding Model */
+      embedding_model?: string | null;
+      /** Extension */
+      extension: string;
+      /** Extracted Char Count */
+      extracted_char_count?: number | null;
+      /** Extraction Status */
+      extraction_status: string;
+      /** Extractor */
+      extractor?: string | null;
+      /** Failure Reason */
+      failure_reason?: string | null;
+      /** Filename */
+      filename: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Indexed At */
+      indexed_at?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Sha256 */
+      sha256: string;
+      /** Size Bytes */
+      size_bytes: number;
+      /** Status */
+      status: string;
+      /** Storage Backend */
+      storage_backend: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
     };
     /** SystemHealthOverview */
     SystemHealthOverview: {
@@ -6921,6 +7570,46 @@ export type components = {
       topic: string;
       /** Topic Key */
       topic_key: string;
+    };
+    /**
+     * TrendSignalSyncRequest
+     * @description Sync trend signals from a real connected source (GSC).
+     */
+    TrendSignalSyncRequest: {
+      /**
+       * Language
+       * @default en
+       */
+      language?: string;
+      /**
+       * Limit
+       * @default 500
+       */
+      limit?: number;
+      /**
+       * Region
+       * @default GLOBAL
+       */
+      region?: string;
+    };
+    /**
+     * TrendSignalSyncResponse
+     * @description Honest sync outcome: unavailable (no source data/connection) is a
+     * first-class state, never fabricated signals.
+     */
+    TrendSignalSyncResponse: {
+      /** Created Count */
+      created_count: number;
+      /** Observations Seen */
+      observations_seen: number;
+      /** Reason */
+      reason?: string | null;
+      /** Skipped Existing Count */
+      skipped_existing_count: number;
+      /** Source */
+      source: string;
+      /** Status */
+      status: string;
     };
     /**
      * TrendWatchlistCreateRequest
@@ -8186,6 +8875,33 @@ export type operations = {
       };
     };
   };
+  /**
+   * Refresh
+   * @description Rotate the refresh token (cookie preferred, body accepted).
+   */
+  refresh_api_v1_auth_refresh_post: {
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["RefreshRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Register */
   register_api_v1_auth_register_post: {
     requestBody: {
@@ -9195,7 +9911,15 @@ export type operations = {
   };
   /**
    * Chat Stream
-   * @description SSE streaming chat endpoint.
+   * @description SSE streaming chat with persistence (P6).
+   *
+   * The user message and an assistant placeholder are committed before
+   * the first frame; completion, provider error, client disconnect and
+   * cancellation all persist the (partial) assistant content with an
+   * honest ``stream_status`` marker. Production without a configured
+   * real provider fails closed with 503 before anything is written.
+   * Events: ``start`` / ``delta`` / ``done`` / ``cancelled`` / ``error``,
+   * each a JSON ``data:`` frame carrying conversation/message ids.
    */
   chat_stream_api_v1_conversations_chat_stream_post: {
     requestBody: {
@@ -9230,6 +9954,137 @@ export type operations = {
       200: {
         content: {
           "application/json": components["schemas"]["ConversationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Files */
+  list_files_api_v1_files_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["StoredFileResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Upload File */
+  upload_file_api_v1_files_post: {
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_file_api_v1_files_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["StoredFileResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get File */
+  get_file_api_v1_files__file_id__get: {
+    parameters: {
+      path: {
+        file_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["StoredFileResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete File */
+  delete_file_api_v1_files__file_id__delete: {
+    parameters: {
+      path: {
+        file_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Download File */
+  download_file_api_v1_files__file_id__download_get: {
+    parameters: {
+      path: {
+        file_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get File Text */
+  get_file_text_api_v1_files__file_id__text_get: {
+    parameters: {
+      path: {
+        file_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExtractedTextResponse"];
         };
       };
       /** @description Validation Error */
@@ -10630,6 +11485,146 @@ export type operations = {
       };
     };
   };
+  /** List Memory */
+  list_memory_api_v1_memory_get: {
+    parameters: {
+      query?: {
+        kind?: components["schemas"]["MemoryKind"] | null;
+        source?: components["schemas"]["MemorySource"] | null;
+        limit?: number;
+        offset?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MemoryListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Write Memory */
+  write_memory_api_v1_memory_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MemoryCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["MemoryResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Search Memory */
+  search_memory_api_v1_memory_search_get: {
+    parameters: {
+      query: {
+        q: string;
+        kind?: components["schemas"]["MemoryKind"] | null;
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MemorySearchResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Memory */
+  get_memory_api_v1_memory__record_id__get: {
+    parameters: {
+      path: {
+        record_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MemoryResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete Memory */
+  delete_memory_api_v1_memory__record_id__delete: {
+    parameters: {
+      path: {
+        record_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Memory */
+  update_memory_api_v1_memory__record_id__patch: {
+    parameters: {
+      path: {
+        record_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MemoryUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MemoryResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** List Messages */
   list_messages_api_v1_messages_get: {
     parameters: {
@@ -10657,7 +11652,15 @@ export type operations = {
       };
     };
   };
-  /** Create Message */
+  /**
+   * Create Message
+   * @description Persist a message; a user message generates a real gateway reply.
+   *
+   * The response is the user message plus ``reply``/``reply_status``:
+   * ``complete`` with the persisted assistant message, or the honest
+   * ``unavailable`` (production without a configured provider) /
+   * ``failed`` state — never a fabricated reply.
+   */
   create_message_api_v1_messages_post: {
     requestBody: {
       content: {
@@ -10697,6 +11700,17 @@ export type operations = {
       422: {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Metrics */
+  get_metrics_api_v1_metrics_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MetricsResponse"];
         };
       };
     };
@@ -11300,18 +12314,118 @@ export type operations = {
       };
     };
   };
+  /** List Chunks */
+  list_chunks_api_v1_rag_files__file_id__chunks_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      path: {
+        file_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ChunkResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Index File */
+  index_file_api_v1_rag_files__file_id__index_post: {
+    parameters: {
+      path: {
+        file_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["IndexFileResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete Index */
+  delete_index_api_v1_rag_files__file_id__index_delete: {
+    parameters: {
+      path: {
+        file_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["IndexFileResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Retrieve */
+  retrieve_api_v1_rag_retrieve_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RetrieveRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["RetrieveResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Rag Status */
+  rag_status_api_v1_rag_status_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["RagStatusResponse"];
+        };
+      };
+    };
+  };
   /**
    * Readyz
-   * @description Readiness check - database and dependencies available.
+   * @description Readiness check - database queryable, config sane for serving.
    */
   readyz_api_v1_readyz_get: {
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": unknown;
         };
       };
     };
@@ -11724,6 +12838,58 @@ export type operations = {
       422: {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Sandbox Status
+   * @description Gate state and isolation mechanisms actually active on this host.
+   *
+   * Authenticated like every sandbox route. Mechanisms are probed by
+   * running a trivial program through the real isolation stack (cached
+   * for five minutes); when execution is gated off nothing is spawned
+   * and mechanisms are reported as unprobed.
+   */
+  sandbox_status_api_v1_sandbox_status_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SandboxStatusResponse"];
+        };
+      };
+    };
+  };
+  /** Web Search */
+  web_search_api_v1_search_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SearchRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SearchResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Search Status */
+  get_search_status_api_v1_search_status_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SearchStatusResponse"];
         };
       };
     };
@@ -12800,6 +13966,34 @@ export type operations = {
     };
   };
   /**
+   * Sync Signals From Gsc
+   * @description Sync trend signals from the org's real GSC query impressions.
+   *
+   * Returns ``status="unavailable"`` with a reason when no GSC
+   * connection/data exists; never fabricates signals.
+   */
+  sync_signals_from_gsc_api_v1_trends_signals_sync_gsc_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrendSignalSyncRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrendSignalSyncResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * List Watchlist
    * @description List tracked topics in the organization's watchlist.
    */
@@ -13315,16 +14509,14 @@ export type operations = {
   };
   /**
    * Readyz
-   * @description Readiness check - database and dependencies available.
+   * @description Readiness check - database queryable, config sane for serving.
    */
   readyz_readyz_get: {
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": unknown;
         };
       };
     };
@@ -13356,12 +14548,15 @@ export type ApprovalResponse = components['schemas']['ApprovalResponse'];
 export type ApprovalStatus = components['schemas']['ApprovalStatus'];
 export type AuditRecordResponse = components['schemas']['AuditRecordResponse'];
 export type AuthenticationType = components['schemas']['AuthenticationType'];
+export type Body_upload_file_api_v1_files_post = components['schemas']['Body_upload_file_api_v1_files_post'];
 export type BrowserActionRequest = components['schemas']['BrowserActionRequest'];
 export type BrowserActionResponse = components['schemas']['BrowserActionResponse'];
 export type BrowserSessionCreate = components['schemas']['BrowserSessionCreate'];
 export type BrowserSessionResponse = components['schemas']['BrowserSessionResponse'];
 export type BrowserToolResponse = components['schemas']['BrowserToolResponse'];
 export type BrowserToolsRegisterResponse = components['schemas']['BrowserToolsRegisterResponse'];
+export type ChunkResponse = components['schemas']['ChunkResponse'];
+export type Citation = components['schemas']['Citation'];
 export type ClaimGroundingResult = components['schemas']['ClaimGroundingResult'];
 export type CompetitorBenchmarkItem = components['schemas']['CompetitorBenchmarkItem'];
 export type CompetitorBenchmarkResponse = components['schemas']['CompetitorBenchmarkResponse'];
@@ -13413,6 +14608,7 @@ export type DatasetResponse = components['schemas']['DatasetResponse'];
 export type DelegateRequest = components['schemas']['DelegateRequest'];
 export type DelegationResponse = components['schemas']['DelegationResponse'];
 export type DetectSignalsRequest = components['schemas']['DetectSignalsRequest'];
+export type ErrorTrackingSummary = components['schemas']['ErrorTrackingSummary'];
 export type EvalCaseCreate = components['schemas']['EvalCaseCreate'];
 export type EvalCaseResponse = components['schemas']['EvalCaseResponse'];
 export type EvalCompareRequest = components['schemas']['EvalCompareRequest'];
@@ -13429,6 +14625,7 @@ export type ExamplesCreate = components['schemas']['ExamplesCreate'];
 export type ExecuteByNameRequest = components['schemas']['ExecuteByNameRequest'];
 export type ExecuteToolRequest = components['schemas']['ExecuteToolRequest'];
 export type ExecuteToolResponse = components['schemas']['ExecuteToolResponse'];
+export type ExtractedTextResponse = components['schemas']['ExtractedTextResponse'];
 export type FeatureFlagCreate = components['schemas']['FeatureFlagCreate'];
 export type FeatureFlagListResponse = components['schemas']['FeatureFlagListResponse'];
 export type FeatureFlagRead = components['schemas']['FeatureFlagRead'];
@@ -13439,6 +14636,7 @@ export type GenerateDraftRequest = components['schemas']['GenerateDraftRequest']
 export type GroundingEvaluationRequest = components['schemas']['GroundingEvaluationRequest'];
 export type GroundingEvaluationResponse = components['schemas']['GroundingEvaluationResponse'];
 export type HTTPValidationError = components['schemas']['HTTPValidationError'];
+export type IndexFileResponse = components['schemas']['IndexFileResponse'];
 export type IntegrationDefinitionResponse = components['schemas']['IntegrationDefinitionResponse'];
 export type JobCreate = components['schemas']['JobCreate'];
 export type JobCreateResponse = components['schemas']['JobCreateResponse'];
@@ -13457,9 +14655,17 @@ export type MarketShareOfVoiceResponse = components['schemas']['MarketShareOfVoi
 export type MarketSignalListResponse = components['schemas']['MarketSignalListResponse'];
 export type MarketSignalResponse = components['schemas']['MarketSignalResponse'];
 export type MarketUpdateRequest = components['schemas']['MarketUpdateRequest'];
+export type MemoryCreateRequest = components['schemas']['MemoryCreateRequest'];
+export type MemoryKind = components['schemas']['MemoryKind'];
+export type MemoryListResponse = components['schemas']['MemoryListResponse'];
+export type MemoryResponse = components['schemas']['MemoryResponse'];
+export type MemorySearchResponse = components['schemas']['MemorySearchResponse'];
+export type MemorySource = components['schemas']['MemorySource'];
+export type MemoryUpdateRequest = components['schemas']['MemoryUpdateRequest'];
 export type MessageCreate = components['schemas']['MessageCreate'];
 export type MessageListResponse = components['schemas']['MessageListResponse'];
 export type MessageResponse = components['schemas']['MessageResponse'];
+export type MetricsResponse = components['schemas']['MetricsResponse'];
 export type ModelRequest = components['schemas']['ModelRequest'];
 export type ModelResponse = components['schemas']['ModelResponse'];
 export type ModelRoutingPolicyCreate = components['schemas']['ModelRoutingPolicyCreate'];
@@ -13499,9 +14705,15 @@ export type ProviderRequest = components['schemas']['ProviderRequest'];
 export type ProviderResponse = components['schemas']['ProviderResponse'];
 export type RadarItemResponse = components['schemas']['RadarItemResponse'];
 export type RadarViewResponse = components['schemas']['RadarViewResponse'];
+export type RagStatusResponse = components['schemas']['RagStatusResponse'];
+export type RefreshRequest = components['schemas']['RefreshRequest'];
 export type RegistrationRequest = components['schemas']['RegistrationRequest'];
 export type ResumeRunRequest = components['schemas']['ResumeRunRequest'];
+export type RetrieveRequest = components['schemas']['RetrieveRequest'];
+export type RetrieveResponse = components['schemas']['RetrieveResponse'];
+export type RetrievedChunk = components['schemas']['RetrievedChunk'];
 export type RiskClass = components['schemas']['RiskClass'];
+export type RouteMetrics = components['schemas']['RouteMetrics'];
 export type RoutingAuditRecordListResponse = components['schemas']['RoutingAuditRecordListResponse'];
 export type RoutingAuditRecordRead = components['schemas']['RoutingAuditRecordRead'];
 export type RoutingDecisionRequest = components['schemas']['RoutingDecisionRequest'];
@@ -13528,9 +14740,16 @@ export type SEOTimeSeriesPoint = components['schemas']['SEOTimeSeriesPoint'];
 export type SEOUrlInspectionResponse = components['schemas']['SEOUrlInspectionResponse'];
 export type SandboxExecuteRequest = components['schemas']['SandboxExecuteRequest'];
 export type SandboxExecuteResponse = components['schemas']['SandboxExecuteResponse'];
+export type SandboxIsolationMechanism = components['schemas']['SandboxIsolationMechanism'];
 export type SandboxSessionCreate = components['schemas']['SandboxSessionCreate'];
 export type SandboxSessionResponse = components['schemas']['SandboxSessionResponse'];
+export type SandboxStatusResponse = components['schemas']['SandboxStatusResponse'];
+export type SearchRequest = components['schemas']['SearchRequest'];
+export type SearchResponse = components['schemas']['SearchResponse'];
+export type SearchResult = components['schemas']['SearchResult'];
+export type SearchStatusResponse = components['schemas']['SearchStatusResponse'];
 export type ShareOfVoiceItem = components['schemas']['ShareOfVoiceItem'];
+export type StoredFileResponse = components['schemas']['StoredFileResponse'];
 export type SystemHealthOverview = components['schemas']['SystemHealthOverview'];
 export type SystemSettingCreate = components['schemas']['SystemSettingCreate'];
 export type SystemSettingListResponse = components['schemas']['SystemSettingListResponse'];
@@ -13552,6 +14771,8 @@ export type TrendSignalBatchIngestRequest = components['schemas']['TrendSignalBa
 export type TrendSignalCreateRequest = components['schemas']['TrendSignalCreateRequest'];
 export type TrendSignalListResponse = components['schemas']['TrendSignalListResponse'];
 export type TrendSignalResponse = components['schemas']['TrendSignalResponse'];
+export type TrendSignalSyncRequest = components['schemas']['TrendSignalSyncRequest'];
+export type TrendSignalSyncResponse = components['schemas']['TrendSignalSyncResponse'];
 export type TrendWatchlistCreateRequest = components['schemas']['TrendWatchlistCreateRequest'];
 export type TrendWatchlistListResponse = components['schemas']['TrendWatchlistListResponse'];
 export type TrendWatchlistResponse = components['schemas']['TrendWatchlistResponse'];

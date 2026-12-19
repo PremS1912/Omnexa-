@@ -162,6 +162,7 @@ class OpportunityService:
             updated_count=updated_count,
             discarded_no_evidence_count=discarded_no_evidence,
             scoring_version=request.scoring_version,
+            harvest_errors=list(self.harvester.errors),
         )
 
     async def get_or_compile_daily_brief(

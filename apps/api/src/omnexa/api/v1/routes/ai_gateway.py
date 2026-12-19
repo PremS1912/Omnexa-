@@ -1,5 +1,6 @@
 """AI Gateway routes."""
 
+import json
 from collections.abc import AsyncGenerator
 from typing import Any
 
@@ -7,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.requests import Request
 from starlette.responses import StreamingResponse
 
+from omnexa.core.config import settings
 from omnexa.domains.ai_gateway.exceptions import (
     GatewayError,
     GatewayNotImplemented,
@@ -14,6 +16,7 @@ from omnexa.domains.ai_gateway.exceptions import (
     ProviderBadRequest,
     ProviderContentFiltered,
     ProviderContextOverflow,
+    ProviderNotConfigured,
     ProviderRateLimited,
     ProviderTimeout,
     ProviderUnavailable,
@@ -21,7 +24,7 @@ from omnexa.domains.ai_gateway.exceptions import (
 )
 from omnexa.domains.ai_gateway.protocol import ChatCompletionRequest
 from omnexa.domains.ai_gateway.schemas import GatewayResponse
-from omnexa.domains.ai_gateway.service import GatewayService
+from omnexa.domains.ai_gateway.service import GatewayService, build_gateway_service
 from omnexa.domains.auth.deps import get_current_user
 from omnexa.domains.auth.models import User
 from omnexa.domains.models.deps import get_model_service
@@ -31,28 +34,9 @@ router = APIRouter(tags=["AI Gateway"])
 
 
 def get_gateway_service() -> GatewayService:
-    """Create gateway service from config with default test, ollama and openai_compatible adapters."""
-    from omnexa.domains.ai_gateway.adapters import (
-        CloudProviderAdapter,
-        OllamaAdapter,
-        OpenAICompatibleAdapter,
-    )
-    from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
-
-    service = GatewayService()
-    test_adapter = TestProviderAdapter()
-    service.register(test_adapter)
-    cloud_adapter = CloudProviderAdapter()
-    service.register(cloud_adapter)
-    ollama_adapter = OllamaAdapter()
-    service.register(ollama_adapter)
-    openai_compatible_adapter = OpenAICompatibleAdapter()
-    service.register(openai_compatible_adapter)
-    vllm_adapter = OpenAICompatibleAdapter(
-        provider_name="vllm", base_url="http://localhost:8000/v1"
-    )
-    service.register(vllm_adapter)
-    return service
+    """Gateway wired from settings; production fails closed (503) when
+    no real provider is configured instead of using a fake adapter."""
+    return build_gateway_service()
 
 
 @router.post("/chat")
@@ -64,7 +48,11 @@ async def gateway_chat(
 ) -> GatewayResponse:
     """Send a chat completion request through the gateway."""
     body: dict[str, Any] = await request.json()
-    provider = body.get("provider", "test")
+    provider = (
+        body.get("provider")
+        or settings.ai_provider.strip().lower()
+        or ("" if settings.is_production else "test")
+    )
     model = body.get("model")
     chat_req = ChatCompletionRequest(
         model=model or "default",
@@ -91,6 +79,11 @@ async def gateway_chat(
         else:
             response = await service.chat(provider, chat_req)
         return GatewayResponse.model_validate(response)
+    except ProviderNotConfigured as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": exc.code, "message": exc.message, "provider": provider},
+        ) from exc
     except GatewayNotImplemented as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=exc.message) from exc
     except ProviderUnavailable as exc:
@@ -145,14 +138,68 @@ async def gateway_chat_stream(
         stream=True,
         timeout=body.get("timeout"),
     )
+    # Fail closed before opening the stream so an unconfigured
+    # production deployment gets an honest 503, not a 200 SSE error.
+    try:
+        service.get_adapter(provider)
+    except ProviderNotConfigured as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": exc.code, "message": exc.message, "provider": provider},
+        ) from exc
+    except GatewayNotImplemented as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=exc.message) from exc
 
     async def event_generator() -> AsyncGenerator[str, None]:
+        # Stateless provider passthrough: no conversation rows exist to
+        # persist here (chat persistence lives on /conversations/chat/stream).
+        # Cancellation/disconnect closes the upstream provider stream.
+        import asyncio
+        import contextlib
+
+        usage: dict[str, Any] | None = None
         try:
-            async for chunk in service.stream(provider, chat_req):
-                yield f'data: {{"event": "delta", "content": {chr(34)}{chunk.content}{chr(34)}}}\n\n'
-            yield 'data: {"event": "done", "done": true}\n\n'
+            async with contextlib.aclosing(service.stream(provider, chat_req)) as upstream:
+                async for chunk in upstream:
+                    if chunk.usage:
+                        usage = chunk.usage
+                    if chunk.content:
+                        yield (
+                            "data: "
+                            + json.dumps({"event": "delta", "content": chunk.content})
+                            + "\n\n"
+                        )
+                    if await request.is_disconnected():
+                        yield (
+                            "data: "
+                            + json.dumps({"event": "cancelled", "done": True, "partial": True})
+                            + "\n\n"
+                        )
+                        return
+            yield ("data: " + json.dumps({"event": "done", "done": True, "usage": usage}) + "\n\n")
+        except asyncio.CancelledError:
+            raise
+        except GatewayError as exc:
+            yield (
+                "data: "
+                + json.dumps(
+                    {"event": "error", "done": True, "code": exc.code, "error": exc.message}
+                )
+                + "\n\n"
+            )
         except Exception as exc:
-            yield f'data: {{"event": "error", "error": {chr(34)}{str(exc)}{chr(34)}}}\n\n'
+            yield (
+                "data: "
+                + json.dumps(
+                    {
+                        "event": "error",
+                        "done": True,
+                        "code": "gateway.stream_error",
+                        "error": str(exc),
+                    }
+                )
+                + "\n\n"
+            )
 
     return StreamingResponse(
         event_generator(),
@@ -160,5 +207,6 @@ async def gateway_chat_stream(
         headers={
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
         },
     )

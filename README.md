@@ -12,22 +12,47 @@ designed to become an intelligent growth operating system.
 
 ## Project status
 
-**Current milestone: M10 — Hardening, scale, deployment and convergence (Phase P33 Production Deployment Complete).**
-
-All platform capabilities across M0 through M10 are implemented, tested, and deployment-ready.
+**Honest status as of 19 December 2026 (100% integration pass).** All five
+workstreams (streaming/chat, sandbox, platform, e2e/deps, frontend) are merged
+into `muse/do-all`. The code is complete for its defined scope except the
+owner/hardware gates below; where a phase has real limits (keyword-only
+memory, no virus scan/OCR, thin external data sources, no admin console)
+the roadmap table says so — "code-complete" must not be read as
+"every imaginable feature". Per-phase detail:
+[`docs/architecture/roadmap-and-definition-of-done.md`](docs/architecture/roadmap-and-definition-of-done.md)
+and [`docs/operations/platform-residuals.md`](docs/operations/platform-residuals.md).
 
 | Area | State |
 |---|---|
-| Governance, standards and ADRs | **Complete (M0: P0)** |
-| Development foundation (env, ignores, CI) | **Complete (M1: P1, P32)** |
-| Core platform (API, web, database) | **Complete (M2: P2, P28, P31)** |
-| Identity, conversations, AI Gateway | **Complete (M3–M4: P3, P4, P5, P6)** |
-| Knowledge, tools, agents | **Complete (M5–M6: P7–P10, P12, P13)** |
-| Integrations, intelligence, automation | **Complete (M7–M9: P16–P26, P35)** |
-| Hardening, scale, deployment & convergence | **Complete (M10: P29, P30, P33, P34, P36)** |
+| Governance, foundation, CI skeleton (P0, P1, P32) | Implemented; CI deploy jobs are still `echo` placeholders and secret-scan needs the owner workflow edits in `docs/operations/ci-owner-edits.md` |
+| Core platform, auth, conversations (P2–P4) | Core — middleware mounted (auth/timeout/chunked body-limit), DB login lockout, httpOnly refresh cookie, real chat replies with P25 routing; refresh token still also in response bodies pending breaking-change approval |
+| AI gateway + streaming (P5, P6, P25, P26) | Core — real Ollama/OpenAI-compatible adapters, SSE streaming with persisted partials, routing on agent + chat paths; **production fails closed** without owner provider config (`AI_PROVIDER`/`AI_BASE_URL`/`AI_API_KEY`/`AI_MODEL`); test adapter dev/test only |
+| Files (P7) | Core — tenant-scoped upload, local/S3-compatible storage (fail-closed), text extraction; no virus scanning/OCR |
+| RAG (P8) | Core — chunking, cited tenant-scoped retrieval, synchronous indexing, JSONB cosine + optional pgvector (migration 0025) SQL ranking; dev local-hash embeddings rejected in production |
+| Memory (P9) | Core — explicit org+user memory, **keyword recall only** (no semantic/vector memory, no auto-distillation) |
+| Tools + code execution (P10, P12) | Core — registry/approval/audit; sandbox is a subprocess with layered kernel isolation (namespaces/chroot where permitted, Landlock, seccomp, rlimits, uid drop), production-gated, **not a container** — see docs/security/sandbox-isolation.md |
+| Web search (P11) | Core — fail-closed; real results need an owner **Brave API key**; no live Brave call verified yet |
+| Agents (P13, P14) | Real loop + delegation — gateway tool protocol, budgets, approval pauses, memory+RAG context, routing; needs a configured real provider in production |
+| Browser/computer use (P15) | Interface only, **hardware/owner-gated** — Chromium not installed/exercised |
+| Integrations, SEO, intelligence (P16–P24, P35, P36) | Core/partial — honest provider availability (fail-closed OAuth), real workflow actions, evidence-gated converged recommendations; external data depth (keyword/backlink/trends) and admin console remain partial; live OAuth needs owner credentials |
+| Fine-tuning (P27) | Interface only, **hardware-gated** — no training has run (GPU) |
+| Observability + performance (P28, P30) | Core — tracing/audit/error hooks, deep readiness, per-route p50/p95, TTL cache; metrics per-process in-memory, no hosted service configured |
+| Deployment + UX (P33, P34) | Partial/Core — Docker/Compose/Render Blueprint, installable PWA, full web UI (dashboard/agents/files/memory/chat/settings, Next 15.5/React 19); no verified production deploy yet (owner Render account) |
+| Security/testing (P29, P31) | Core — tenant checks, DB lockout, cookie refresh, fail-closed fakes; 522 backend tests at 75.69% coverage (gate 75%), 73 web tests, API + Playwright e2e; e2e/coverage in CI needs owner workflow edits |
 
-The authoritative roadmap, phase gates and definitions of done live in
-[`docs/architecture/roadmap-and-definition-of-done.md`](docs/architecture/roadmap-and-definition-of-done.md).
+Owner-only items: licence choice, GitHub workflow edits (secret-scan,
+deploy jobs, e2e/coverage in CI), Render account/deploy, Chromium
+enablement (P15), GPU for training (P27), AI provider + Brave keys,
+live OAuth apps, and whether the repository stays public.
+
+Verification on 19 Dec 2026 (local, `muse/do-all`): migrations
+0001→0025 from zero on embedded PostgreSQL (pgvector present), schema
+drift OK, backend 522 tests passed, coverage 75.69% (gate 75%),
+ruff + format + mypy --strict clean, frontend lint/prettier/typecheck/
+73 tests/build passed on Next 15.5/React 19/Vitest 3/ESLint 9, OpenAPI +
+TS contract in sync (drift check pass), Playwright auth journey
+(incl. logout) passed, live smoke (register/upload/RAG/memory/agent/
+chat/logout + web pages) passed.
 
 ---
 
@@ -98,17 +123,13 @@ The target layout is documented in
 
 ```
 Omnexa-/
-├─ docs/            Governance, architecture, development, security and ADRs  (M0 — this milestone)
-├─ apps/            api · web · worker · sandbox                                (M2 onward)
-├─ packages/        contracts · config                                          (M2 onward)
-├─ infra/           compose · docker · postgres                                 (M2 onward)
-├─ scripts/         development and operations scripts                          (M1 onward)
-└─ ai/              Local AI artifacts — never tracked by Git                   (exists)
+├─ docs/            Governance, architecture, development, security and ADRs
+├─ apps/            api (FastAPI) · web (Next.js PWA) · worker
+├─ packages/        contracts (generated OpenAPI/TS) · config
+├─ infra/           compose · docker
+├─ scripts/         development and operations scripts
+└─ ai/              Local AI artifacts — never tracked by Git
 ```
-
-Currently the repository contains only documentation plus the existing local `ai/` artifact
-scaffold (`backups`, `checkpoints`, `datasets`, `logs`, `models`, `projects`, `reports`, `tools`,
-`venvs`). Nothing under `ai/` is committed to Git.
 
 ---
 
@@ -180,13 +201,18 @@ and no parallel contributor to assume. This shapes the process:
 
 ## License
 
-Not yet chosen. This is a pending owner decision and is deliberately deferred — see
-[`docs/adr/README.md`](docs/adr/README.md) for the decision log.
+Not yet chosen — this is a pending owner decision. Note the current
+inconsistency: this README says "not yet chosen" while
+`apps/api/pyproject.toml` declares `license = {text = "Proprietary"}` and
+there is no `LICENSE` file. The owner needs to pick one (e.g. MIT, Apache-2.0,
+or proprietary) and make all three agree; until then, treat the code as
+all-rights-reserved.
 
 ---
 
 ## Getting started
 
-Once M1 (development foundation) is complete, the reproducible setup procedure will be documented
-in [`docs/development/getting-started.md`](docs/development/getting-started.md). Until then, this
-repository is documentation-only and requires no setup.
+See [`docs/development/getting-started.md`](docs/development/getting-started.md)
+for local setup (PostgreSQL, API, web), configuration, and the test commands.
+For a one-click Render deploy (free tier, installable PWA), see
+[`docs/operations/deploy-render.md`](docs/operations/deploy-render.md).

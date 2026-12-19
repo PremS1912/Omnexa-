@@ -1,8 +1,13 @@
 # AI Gateway
 
-**Status:** M0 — governance. The AI Gateway is introduced in Phase 5. Only one provider adapter plus a
-deterministic test adapter are implemented then; every other adapter is an interface with no
-implementation.
+**Status:** implemented (Phase 5, hardened 19 December 2026). Real adapters:
+Ollama and OpenAI-compatible (also serving `vllm` and `cloud` — `cloud` is a
+real OpenAI-compatible HTTP endpoint; the former canned fake cloud adapter
+was deleted). One configuration (`AI_PROVIDER`/`AI_BASE_URL`/`AI_API_KEY`/
+`AI_MODEL`) and one builder (`build_gateway_service`) serve gateway,
+content, routing and the agent loop. Production fails closed (503) without
+a fully configured real provider; the deterministic test adapter is
+development/test only.
 
 ---
 

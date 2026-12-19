@@ -1,7 +1,75 @@
 # RAG Architecture
 
-**Status:** M0 — governance. File ingestion is introduced in Phase 7; RAG in Phase 8. Nothing here
-exists yet.
+**Status:** Phase 8 core implemented 19 December 2026. Implemented: chunking
+with overlap/anchors, tenant-scoped cited retrieval
+(`RagService.retrieve(organization_id, query=..., top_k=...)`), gateway
+embeddings (Ollama/OpenAI-compatible) with a labelled local-hash dev/test
+fallback that production rejects unless explicitly acknowledged.
+Honest limits: indexing is **synchronous** (not the async job design below).
+Vector storage has two paths (see "Vector storage and scale" below):
+JSONB + in-app cosine by default, and an optional pgvector path behind
+detection. The design below remains the target for the async layers.
+
+---
+
+## Vector storage and scale (pgvector, ADR-0009)
+
+Embeddings are always stored in the `document_chunks.embedding` JSONB
+column — that is the source of truth on every PostgreSQL. Retrieval
+ranks them one of two ways, selected by `RAG_VECTOR_STORE`:
+
+| Value | Behaviour |
+|---|---|
+| `jsonb` (default) | Load the tenant's candidate chunks, score with application-side cosine. Works anywhere; cost grows with tenant corpus size because every vector crosses into the app. |
+| `pgvector` / `auto` | If the `vector` extension and migration 0025's `embedding_vector` column are detected, rank in SQL with the cosine-distance operator (`<=>`) and return only `top_k` rows. Otherwise fall back to the JSONB path. |
+
+`GET /api/v1/rag/status` reports `pgvector_available` (extension
+installed) and `vector_storage` (the path retrieval will actually
+use: `postgres_jsonb_cosine_in_app` or
+`postgres_pgvector_cosine_in_db`). Tenant/model/status scoping is in
+the SQL `WHERE` clause before ranking on both paths, and both return
+identical citations and scores (verified by
+`apps/api/tests/e2e/test_pgvector_e2e.py`).
+
+Migration `0025` is conditional and additive: where
+`pg_available_extensions` offers `vector`, it creates the extension,
+adds the dimension-unbounded `embedding_vector` column, and backfills
+from JSONB; where it does not, the migration is a no-op. Rows indexed
+before pgvector was enabled are backfilled lazily on first pgvector
+search for their organisation, and switching back to `jsonb` loses
+nothing. The column is deliberately unmapped on the ORM model (it may
+not exist); `scripts/validate_schema_drift.py` allowlists it.
+
+Verified availability (2026-12-19): the embedded PostgreSQL used for
+local tests (pgserver, PostgreSQL 16.2) ships **pgvector 0.6.2**, and
+CI already runs `pgvector/pgvector:pg16`. Production (Render) depends
+on the chosen Postgres plan/image — check `/rag/status` after deploy
+before setting `RAG_VECTOR_STORE=pgvector`.
+
+**Scale note.** The pgvector column is dimension-unbounded because
+embedding dimensions differ by model (384 local-hash dev, 768/1536/…
+real models), so SQL search is exact (sequential scan in the
+database) rather than HNSW-indexed. That already removes the JSONB
+path's dominant cost — loading every tenant vector into the
+application — and is the right step for corpora up to roughly
+hundreds of thousands of chunks per tenant. Beyond that, or when
+retrieval p95 measurably degrades, do the fixed-dimension migration:
+
+1. Pick the production embedding model and freeze its dimension `D`
+   (a model change is already a re-embedding migration, §6).
+2. Add `embedding_vector_d vector(D)` (new migration), backfill from
+   JSONB where `embedding_dimension = D`, and dual-write it in
+   `RagRepository.replace_chunks` alongside the JSONB column.
+3. Create the index concurrently:
+   `CREATE INDEX CONCURRENTLY ix_chunks_embedding_hnsw ON document_chunks USING hnsw (embedding_vector_d vector_cosine_ops);`
+   (consider a partial index per `embedding_model` if several models
+   coexist.)
+4. Point `RagRepository.vector_search` at the new column (the
+   `vector_dims` CASE guard can then be dropped), keep the JSONB
+   fallback, and re-run the pgvector e2e parity test.
+5. Only after a soak period, drop the unbounded column in a later
+   migration. Never drop the JSONB column in the same change — it is
+   the rollback path.
 
 ---
 

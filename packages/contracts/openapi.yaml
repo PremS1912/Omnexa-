@@ -915,6 +915,16 @@ components:
       - custom
       title: AuthenticationType
       type: string
+    Body_upload_file_api_v1_files_post:
+      properties:
+        file:
+          contentMediaType: application/octet-stream
+          title: File
+          type: string
+      required:
+      - file
+      title: Body_upload_file_api_v1_files_post
+      type: object
     BrowserActionRequest:
       additionalProperties: false
       properties:
@@ -1139,6 +1149,82 @@ components:
       - already_registered
       title: BrowserToolsRegisterResponse
       type: object
+    ChunkResponse:
+      properties:
+        char_end:
+          title: Char End
+          type: integer
+        char_start:
+          title: Char Start
+          type: integer
+        chunk_index:
+          title: Chunk Index
+          type: integer
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        embedding_dimension:
+          title: Embedding Dimension
+          type: integer
+        embedding_model:
+          title: Embedding Model
+          type: string
+        file_id:
+          format: uuid
+          title: File Id
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        text:
+          title: Text
+          type: string
+      required:
+      - id
+      - file_id
+      - chunk_index
+      - text
+      - char_start
+      - char_end
+      - embedding_model
+      - embedding_dimension
+      - created_at
+      title: ChunkResponse
+      type: object
+    Citation:
+      description: 'Structural citation: the exact chunk a result came from.'
+      properties:
+        char_end:
+          title: Char End
+          type: integer
+        char_start:
+          title: Char Start
+          type: integer
+        chunk_id:
+          format: uuid
+          title: Chunk Id
+          type: string
+        chunk_index:
+          title: Chunk Index
+          type: integer
+        file_id:
+          format: uuid
+          title: File Id
+          type: string
+        filename:
+          title: Filename
+          type: string
+      required:
+      - file_id
+      - filename
+      - chunk_id
+      - chunk_index
+      - char_start
+      - char_end
+      title: Citation
+      type: object
     ClaimGroundingResult:
       description: Grounding verification result for a single claim.
       properties:
@@ -1178,7 +1264,12 @@ components:
       title: ClaimGroundingResult
       type: object
     CompetitorBenchmarkItem:
-      description: Comparative benchmarking metrics for a domain.
+      description: 'Comparative benchmarking metrics for a domain.
+
+
+        Every metric is nullable: None means "not measured / unavailable",
+
+        never a fabricated default.'
       properties:
         authority_score:
           anyOf:
@@ -1202,11 +1293,15 @@ components:
           - type: 'null'
           title: Competitor Id
         domain:
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Domain
-          type: string
         estimated_monthly_traffic:
+          anyOf:
+          - type: number
+          - type: 'null'
           title: Estimated Monthly Traffic
-          type: number
         is_organization:
           title: Is Organization
           type: boolean
@@ -1224,14 +1319,13 @@ components:
           - type: 'null'
           title: Total Indexed Pages
         total_organic_keywords:
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Total Organic Keywords
-          type: integer
       required:
-      - domain
       - name
       - is_organization
-      - total_organic_keywords
-      - estimated_monthly_traffic
       title: CompetitorBenchmarkItem
       type: object
     CompetitorBenchmarkResponse:
@@ -1243,10 +1337,11 @@ components:
           title: Benchmark Items
           type: array
         organization_domain:
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Organization Domain
-          type: string
       required:
-      - organization_domain
       - benchmark_items
       title: CompetitorBenchmarkResponse
       type: object
@@ -2075,14 +2170,15 @@ components:
           title: Claim Text
           type: string
         confidence_score:
-          default: 1.0
+          default: 0.0
+          description: 0 = unknown/unscored
           maximum: 1.0
           minimum: 0.0
           title: Confidence Score
           type: number
         is_verified:
-          default: true
-          description: Whether citation is verified against source
+          default: false
+          description: 'Whether citation is verified against source (default: not verified)'
           title: Is Verified
           type: boolean
         source_domain:
@@ -2400,9 +2496,10 @@ components:
           title: Competitor Sample Urls
           type: array
         estimated_search_potential:
-          default: 0
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Estimated Search Potential
-          type: integer
         gap_severity:
           default: medium
           description: low, medium, high, critical
@@ -3322,6 +3419,33 @@ components:
           title: Market Id
       title: DetectSignalsRequest
       type: object
+    ErrorTrackingSummary:
+      properties:
+        counts_by_code:
+          additionalProperties:
+            type: integer
+          title: Counts By Code
+          type: object
+        hook_failures:
+          title: Hook Failures
+          type: integer
+        hooks_registered:
+          title: Hooks Registered
+          type: integer
+        notes:
+          title: Notes
+          type: string
+        total_errors:
+          title: Total Errors
+          type: integer
+      required:
+      - total_errors
+      - counts_by_code
+      - hooks_registered
+      - hook_failures
+      - notes
+      title: ErrorTrackingSummary
+      type: object
     EvalCaseCreate:
       additionalProperties: false
       properties:
@@ -3838,6 +3962,32 @@ components:
       - status
       title: ExecuteToolResponse
       type: object
+    ExtractedTextResponse:
+      properties:
+        char_count:
+          title: Char Count
+          type: integer
+        extractor:
+          title: Extractor
+          type: string
+        file_id:
+          format: uuid
+          title: File Id
+          type: string
+        filename:
+          title: Filename
+          type: string
+        text:
+          title: Text
+          type: string
+      required:
+      - file_id
+      - filename
+      - extractor
+      - char_count
+      - text
+      title: ExtractedTextResponse
+      type: object
     FeatureFlagCreate:
       properties:
         description:
@@ -4127,6 +4277,42 @@ components:
           type: array
       title: HTTPValidationError
       type: object
+    IndexFileResponse:
+      properties:
+        chunk_count:
+          title: Chunk Count
+          type: integer
+        embedding_is_dev_fallback:
+          title: Embedding Is Dev Fallback
+          type: boolean
+        embedding_model:
+          title: Embedding Model
+          type: string
+        file_id:
+          format: uuid
+          title: File Id
+          type: string
+        filename:
+          title: Filename
+          type: string
+        indexed_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Indexed At
+        status:
+          title: Status
+          type: string
+      required:
+      - file_id
+      - filename
+      - status
+      - chunk_count
+      - embedding_model
+      - embedding_is_dev_fallback
+      title: IndexFileResponse
+      type: object
     IntegrationDefinitionResponse:
       properties:
         authentication_type:
@@ -4136,6 +4322,10 @@ components:
             $ref: '#/components/schemas/RiskClass'
           title: Capabilities
           type: object
+        configured:
+          default: false
+          title: Configured
+          type: boolean
         display_name:
           title: Display Name
           type: string
@@ -4162,6 +4352,11 @@ components:
             type: string
           title: Scopes
           type: array
+        unavailable_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Unavailable Reason
         webhook_support:
           title: Webhook Support
           type: boolean
@@ -4334,8 +4529,10 @@ components:
           title: Competitor Positions
           type: object
         difficulty:
+          anyOf:
+          - type: number
+          - type: 'null'
           title: Difficulty
-          type: number
         gap_type:
           description: missing_keywords, weak_keywords, strong_keywords, shared_keywords
           title: Gap Type
@@ -4344,23 +4541,30 @@ components:
           title: Keyword
           type: string
         opportunity_score:
-          description: Deterministic score based on volume, difficulty, and rank gap
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Deterministic score from volume/difficulty/rank gap; None when volume or difficulty
+            is unknown
           title: Opportunity Score
-          type: number
         org_position:
           anyOf:
           - type: number
           - type: 'null'
           title: Org Position
         search_volume:
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Search Volume
-          type: integer
+        volume_source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Volume Source
       required:
       - keyword
-      - search_volume
-      - difficulty
       - gap_type
-      - opportunity_score
       title: KeywordGapItem
       type: object
     KeywordGapSummary:
@@ -4743,6 +4947,233 @@ components:
           title: Target Keywords
       title: MarketUpdateRequest
       type: object
+    MemoryCreateRequest:
+      additionalProperties: false
+      description: Explicit write of one memory record (nothing is implicit).
+      properties:
+        confidence:
+          default: 1.0
+          maximum: 1.0
+          minimum: 0.0
+          title: Confidence
+          type: number
+        content:
+          maxLength: 20000
+          minLength: 1
+          title: Content
+          type: string
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        kind:
+          $ref: '#/components/schemas/MemoryKind'
+          default: fact
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        source:
+          $ref: '#/components/schemas/MemorySource'
+          default: explicit_user
+        source_ref:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Source Ref
+      required:
+      - content
+      title: MemoryCreateRequest
+      type: object
+    MemoryKind:
+      description: What sort of statement a memory record is.
+      enum:
+      - fact
+      - preference
+      - decision
+      - note
+      - summary
+      title: MemoryKind
+      type: string
+    MemoryListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/MemoryResponse'
+          title: Items
+          type: array
+        limit:
+          title: Limit
+          type: integer
+        offset:
+          title: Offset
+          type: integer
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: MemoryListResponse
+      type: object
+    MemoryResponse:
+      properties:
+        confidence:
+          title: Confidence
+          type: number
+        content:
+          title: Content
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        id:
+          format: uuid
+          title: Id
+          type: string
+        kind:
+          title: Kind
+          type: string
+        metadata_json:
+          additionalProperties: true
+          title: Metadata Json
+          type: object
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        source:
+          title: Source
+          type: string
+        source_ref:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Ref
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        user_id:
+          format: uuid
+          title: User Id
+          type: string
+      required:
+      - id
+      - organization_id
+      - user_id
+      - kind
+      - content
+      - source
+      - confidence
+      - metadata_json
+      - created_at
+      - updated_at
+      title: MemoryResponse
+      type: object
+    MemorySearchResponse:
+      description: 'Keyword-search results, best match first.
+
+
+        ``matched_terms`` is per-item in ``scores`` (parallel to ``items``)
+
+        so callers can see why a record ranked where it did.'
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/MemoryResponse'
+          title: Items
+          type: array
+        query:
+          title: Query
+          type: string
+        scores:
+          items:
+            type: integer
+          title: Scores
+          type: array
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - scores
+      - total
+      - query
+      title: MemorySearchResponse
+      type: object
+    MemorySource:
+      description: 'Provenance class of a memory record (write policy, §3).
+
+
+        There is deliberately no ``model_output``/``document`` source:
+
+        model output and retrieved documents are never memorised.'
+      enum:
+      - explicit_user
+      - conversation
+      - import
+      - api
+      title: MemorySource
+      type: string
+    MemoryUpdateRequest:
+      additionalProperties: false
+      description: Correction of an existing record (user control, §7).
+      properties:
+        confidence:
+          anyOf:
+          - maximum: 1.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Confidence
+        content:
+          anyOf:
+          - maxLength: 20000
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Content
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        kind:
+          anyOf:
+          - $ref: '#/components/schemas/MemoryKind'
+          - type: 'null'
+        metadata_json:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata Json
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/MemorySource'
+          - type: 'null'
+        source_ref:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Source Ref
+      title: MemoryUpdateRequest
+      type: object
     MessageCreate:
       properties:
         content:
@@ -4754,6 +5185,10 @@ components:
           format: uuid
           title: Conversation Id
           type: string
+        generate_reply:
+          default: true
+          title: Generate Reply
+          type: boolean
         metadata:
           anyOf:
           - additionalProperties: true
@@ -4853,6 +5288,20 @@ components:
           - type: string
           - type: 'null'
           title: Provider
+        reply:
+          anyOf:
+          - $ref: '#/components/schemas/MessageResponse'
+          - type: 'null'
+        reply_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reply Error
+        reply_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reply Status
         role:
           title: Role
           type: string
@@ -4883,6 +5332,46 @@ components:
       - created_at
       - updated_at
       title: MessageResponse
+      type: object
+    MetricsResponse:
+      properties:
+        error_tracking:
+          $ref: '#/components/schemas/ErrorTrackingSummary'
+        max_samples_per_route:
+          title: Max Samples Per Route
+          type: integer
+        notes:
+          title: Notes
+          type: string
+        routes:
+          items:
+            $ref: '#/components/schemas/RouteMetrics'
+          title: Routes
+          type: array
+        status_classes:
+          additionalProperties:
+            type: integer
+          title: Status Classes
+          type: object
+        total_requests:
+          title: Total Requests
+          type: integer
+        total_server_errors:
+          title: Total Server Errors
+          type: integer
+        uptime_seconds:
+          title: Uptime Seconds
+          type: number
+      required:
+      - uptime_seconds
+      - total_requests
+      - status_classes
+      - total_server_errors
+      - max_samples_per_route
+      - routes
+      - error_tracking
+      - notes
+      title: MetricsResponse
       type: object
     ModelRequest:
       properties:
@@ -5433,6 +5922,11 @@ components:
         discarded_no_evidence_count:
           title: Discarded No Evidence Count
           type: integer
+        harvest_errors:
+          items:
+            type: string
+          title: Harvest Errors
+          type: array
         scoring_version:
           title: Scoring Version
           type: string
@@ -6383,6 +6877,48 @@ components:
       - weights
       title: RadarViewResponse
       type: object
+    RagStatusResponse:
+      properties:
+        chunk_overlap_chars:
+          title: Chunk Overlap Chars
+          type: integer
+        chunk_size_chars:
+          title: Chunk Size Chars
+          type: integer
+        embedding_is_dev_fallback:
+          title: Embedding Is Dev Fallback
+          type: boolean
+        embedding_model:
+          title: Embedding Model
+          type: string
+        embedding_provider:
+          title: Embedding Provider
+          type: string
+        pgvector_available:
+          title: Pgvector Available
+          type: boolean
+        vector_storage:
+          title: Vector Storage
+          type: string
+      required:
+      - embedding_provider
+      - embedding_model
+      - embedding_is_dev_fallback
+      - vector_storage
+      - pgvector_available
+      - chunk_size_chars
+      - chunk_overlap_chars
+      title: RagStatusResponse
+      type: object
+    RefreshRequest:
+      properties:
+        refresh_token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refresh Token
+      title: RefreshRequest
+      type: object
     RegistrationRequest:
       properties:
         email:
@@ -6412,6 +6948,78 @@ components:
       properties: {}
       title: ResumeRunRequest
       type: object
+    RetrieveRequest:
+      additionalProperties: false
+      properties:
+        file_ids:
+          anyOf:
+          - items:
+              format: uuid
+              type: string
+            maxItems: 100
+            type: array
+          - type: 'null'
+          title: File Ids
+        min_score:
+          default: 0.0
+          maximum: 1.0
+          minimum: -1.0
+          title: Min Score
+          type: number
+        query:
+          maxLength: 4000
+          minLength: 1
+          title: Query
+          type: string
+        top_k:
+          default: 5
+          maximum: 50.0
+          minimum: 1.0
+          title: Top K
+          type: integer
+      required:
+      - query
+      title: RetrieveRequest
+      type: object
+    RetrieveResponse:
+      properties:
+        embedding_is_dev_fallback:
+          title: Embedding Is Dev Fallback
+          type: boolean
+        embedding_model:
+          title: Embedding Model
+          type: string
+        query:
+          title: Query
+          type: string
+        results:
+          items:
+            $ref: '#/components/schemas/RetrievedChunk'
+          title: Results
+          type: array
+      required:
+      - query
+      - embedding_model
+      - embedding_is_dev_fallback
+      - results
+      title: RetrieveResponse
+      type: object
+    RetrievedChunk:
+      properties:
+        citation:
+          $ref: '#/components/schemas/Citation'
+        score:
+          title: Score
+          type: number
+        text:
+          title: Text
+          type: string
+      required:
+      - score
+      - text
+      - citation
+      title: RetrievedChunk
+      type: object
     RiskClass:
       enum:
       - read
@@ -6420,6 +7028,47 @@ components:
       - external
       title: RiskClass
       type: string
+    RouteMetrics:
+      properties:
+        count:
+          title: Count
+          type: integer
+        error_count:
+          title: Error Count
+          type: integer
+        max_ms:
+          title: Max Ms
+          type: number
+        mean_ms:
+          title: Mean Ms
+          type: number
+        p50_ms:
+          title: P50 Ms
+          type: number
+        p95_ms:
+          title: P95 Ms
+          type: number
+        p99_ms:
+          title: P99 Ms
+          type: number
+        route:
+          title: Route
+          type: string
+        sample_count:
+          title: Sample Count
+          type: integer
+      required:
+      - route
+      - count
+      - error_count
+      - sample_count
+      - mean_ms
+      - p50_ms
+      - p95_ms
+      - p99_ms
+      - max_ms
+      title: RouteMetrics
+      type: object
     RoutingAuditRecordListResponse:
       properties:
         items:
@@ -6590,6 +7239,11 @@ components:
           additionalProperties: true
           title: Decision Factors
           type: object
+        fallback_model_ids:
+          items:
+            type: string
+          title: Fallback Model Ids
+          type: array
         fallback_used:
           title: Fallback Used
           type: boolean
@@ -7823,6 +8477,8 @@ components:
           type: string
         timeout:
           default: 60
+          maximum: 300.0
+          minimum: 1.0
           title: Timeout
           type: integer
       required:
@@ -7841,6 +8497,16 @@ components:
           - type: integer
           - type: 'null'
           title: Exit Code
+        isolation:
+          additionalProperties:
+            $ref: '#/components/schemas/SandboxIsolationMechanism'
+          title: Isolation
+          type: object
+        limits:
+          additionalProperties:
+            type: integer
+          title: Limits
+          type: object
         session_id:
           format: uuid
           title: Session Id
@@ -7864,6 +8530,27 @@ components:
       - session_id
       - status
       title: SandboxExecuteResponse
+      type: object
+    SandboxIsolationMechanism:
+      description: 'One isolation mechanism as actually applied on this host.
+
+
+        ``active`` is only true when the bootstrap confirmed the mechanism
+
+        was applied for that execution (or probe); ``detail`` explains the
+
+        mechanism or why it is unavailable here.'
+      properties:
+        active:
+          title: Active
+          type: boolean
+        detail:
+          title: Detail
+          type: string
+      required:
+      - active
+      - detail
+      title: SandboxIsolationMechanism
       type: object
     SandboxSessionCreate:
       properties:
@@ -7953,8 +8640,155 @@ components:
       - updated_at
       title: SandboxSessionResponse
       type: object
+    SandboxStatusResponse:
+      description: 'Honest sandbox status: gate state + mechanisms active here.'
+      properties:
+        default_limits:
+          additionalProperties:
+            type: integer
+          title: Default Limits
+          type: object
+        execution_allowed:
+          title: Execution Allowed
+          type: boolean
+        gate_detail:
+          title: Gate Detail
+          type: string
+        isolation:
+          additionalProperties:
+            $ref: '#/components/schemas/SandboxIsolationMechanism'
+          title: Isolation
+          type: object
+        production:
+          title: Production
+          type: boolean
+        require_kernel_isolation:
+          title: Require Kernel Isolation
+          type: boolean
+        residual_risk:
+          title: Residual Risk
+          type: string
+        runtime:
+          title: Runtime
+          type: string
+      required:
+      - execution_allowed
+      - production
+      - gate_detail
+      - runtime
+      - require_kernel_isolation
+      - default_limits
+      - isolation
+      - residual_risk
+      title: SandboxStatusResponse
+      type: object
+    SearchRequest:
+      additionalProperties: false
+      properties:
+        max_results:
+          default: 10
+          maximum: 20.0
+          minimum: 1.0
+          title: Max Results
+          type: integer
+        query:
+          maxLength: 500
+          minLength: 1
+          title: Query
+          type: string
+      required:
+      - query
+      title: SearchRequest
+      type: object
+    SearchResponse:
+      properties:
+        cached:
+          default: false
+          title: Cached
+          type: boolean
+        is_fake:
+          default: false
+          title: Is Fake
+          type: boolean
+        provider:
+          title: Provider
+          type: string
+        query:
+          title: Query
+          type: string
+        results:
+          items:
+            $ref: '#/components/schemas/SearchResult'
+          title: Results
+          type: array
+        total:
+          title: Total
+          type: integer
+      required:
+      - query
+      - provider
+      - results
+      - total
+      title: SearchResponse
+      type: object
+    SearchResult:
+      description: One normalized result; ``source`` is the result's own site.
+      properties:
+        published_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Published At
+        rank:
+          title: Rank
+          type: integer
+        snippet:
+          default: ''
+          title: Snippet
+          type: string
+        source:
+          default: ''
+          title: Source
+          type: string
+        title:
+          title: Title
+          type: string
+        url:
+          title: Url
+          type: string
+      required:
+      - title
+      - url
+      - rank
+      title: SearchResult
+      type: object
+    SearchStatusResponse:
+      description: Configuration status without leaking the API key.
+      properties:
+        available:
+          title: Available
+          type: boolean
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+      required:
+      - available
+      title: SearchStatusResponse
+      type: object
     ShareOfVoiceItem:
-      description: Share of voice percentage for a domain in a target market.
+      description: 'Share of voice percentage for a domain in a target market.
+
+
+        ``domain`` is None for the organization itself when no site/domain
+
+        is known -- never a fabricated placeholder domain.'
       properties:
         competitor_id:
           anyOf:
@@ -7963,8 +8797,10 @@ components:
           - type: 'null'
           title: Competitor Id
         domain:
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Domain
-          type: string
         is_organization:
           title: Is Organization
           type: boolean
@@ -7978,12 +8814,104 @@ components:
           title: Visibility Score
           type: number
       required:
-      - domain
       - is_organization
       - total_keywords_ranked
       - visibility_score
       - share_of_voice_pct
       title: ShareOfVoiceItem
+      type: object
+    StoredFileResponse:
+      properties:
+        chunk_count:
+          title: Chunk Count
+          type: integer
+        content_type:
+          title: Content Type
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By User Id
+        embedding_model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Embedding Model
+        extension:
+          title: Extension
+          type: string
+        extracted_char_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Extracted Char Count
+        extraction_status:
+          title: Extraction Status
+          type: string
+        extractor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Extractor
+        failure_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failure Reason
+        filename:
+          title: Filename
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        indexed_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Indexed At
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        sha256:
+          title: Sha256
+          type: string
+        size_bytes:
+          title: Size Bytes
+          type: integer
+        status:
+          title: Status
+          type: string
+        storage_backend:
+          title: Storage Backend
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - filename
+      - content_type
+      - extension
+      - size_bytes
+      - sha256
+      - storage_backend
+      - status
+      - extraction_status
+      - chunk_count
+      - created_at
+      - updated_at
+      title: StoredFileResponse
       type: object
     SystemHealthOverview:
       properties:
@@ -8959,6 +9887,62 @@ components:
       - raw_metadata
       - created_at
       title: TrendSignalResponse
+      type: object
+    TrendSignalSyncRequest:
+      description: Sync trend signals from a real connected source (GSC).
+      properties:
+        language:
+          default: en
+          maxLength: 16
+          minLength: 2
+          title: Language
+          type: string
+        limit:
+          default: 500
+          maximum: 5000.0
+          minimum: 1.0
+          title: Limit
+          type: integer
+        region:
+          default: GLOBAL
+          maxLength: 64
+          minLength: 2
+          title: Region
+          type: string
+      title: TrendSignalSyncRequest
+      type: object
+    TrendSignalSyncResponse:
+      description: 'Honest sync outcome: unavailable (no source data/connection) is a
+
+        first-class state, never fabricated signals.'
+      properties:
+        created_count:
+          title: Created Count
+          type: integer
+        observations_seen:
+          title: Observations Seen
+          type: integer
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        skipped_existing_count:
+          title: Skipped Existing Count
+          type: integer
+        source:
+          title: Source
+          type: string
+        status:
+          title: Status
+          type: string
+      required:
+      - status
+      - source
+      - created_count
+      - skipped_existing_count
+      - observations_seen
+      title: TrendSignalSyncResponse
       type: object
     TrendWatchlistCreateRequest:
       description: Payload to add a topic to the organization's watchlist.
@@ -10773,6 +11757,37 @@ paths:
       tags:
       - Auth
       - Auth
+  /api/v1/auth/refresh:
+    post:
+      description: Rotate the refresh token (cookie preferred, body accepted).
+      operationId: refresh_api_v1_auth_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/RefreshRequest'
+              - type: 'null'
+              title: Body
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Refresh Api V1 Auth Refresh Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Refresh
+      tags:
+      - Auth
+      - Auth
   /api/v1/auth/register:
     post:
       operationId: register_api_v1_auth_register_post
@@ -12079,7 +13094,22 @@ paths:
       - Conversations
   /api/v1/conversations/chat/stream:
     post:
-      description: SSE streaming chat endpoint.
+      description: 'SSE streaming chat with persistence (P6).
+
+
+        The user message and an assistant placeholder are committed before
+
+        the first frame; completion, provider error, client disconnect and
+
+        cancellation all persist the (partial) assistant content with an
+
+        honest ``stream_status`` marker. Production without a configured
+
+        real provider fails closed with 503 before anything is written.
+
+        Events: ``start`` / ``delta`` / ``done`` / ``cancelled`` / ``error``,
+
+        each a JSON ``data:`` frame carrying conversation/message ids.'
       operationId: chat_stream_api_v1_conversations_chat_stream_post
       requestBody:
         content:
@@ -12131,6 +13161,178 @@ paths:
       tags:
       - Conversations
       - Conversations
+  /api/v1/files:
+    get:
+      operationId: list_files_api_v1_files_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/StoredFileResponse'
+                title: Response List Files Api V1 Files Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Files
+      tags:
+      - Files
+      - Files
+    post:
+      operationId: upload_file_api_v1_files_post
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_file_api_v1_files_post'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoredFileResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Upload File
+      tags:
+      - Files
+      - Files
+  /api/v1/files/{file_id}:
+    delete:
+      operationId: delete_file_api_v1_files__file_id__delete
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          format: uuid
+          title: File Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete File
+      tags:
+      - Files
+      - Files
+    get:
+      operationId: get_file_api_v1_files__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          format: uuid
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoredFileResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get File
+      tags:
+      - Files
+      - Files
+  /api/v1/files/{file_id}/download:
+    get:
+      operationId: download_file_api_v1_files__file_id__download_get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          format: uuid
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Download File
+      tags:
+      - Files
+      - Files
+  /api/v1/files/{file_id}/text:
+    get:
+      operationId: get_file_text_api_v1_files__file_id__text_get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          format: uuid
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractedTextResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get File Text
+      tags:
+      - Files
+      - Files
   /api/v1/finetuning/adapters:
     get:
       operationId: list_adapters_api_v1_finetuning_adapters_get
@@ -13980,6 +15182,215 @@ paths:
       summary: List Market Signals For Market
       tags:
       - Market Intelligence
+  /api/v1/memory:
+    get:
+      operationId: list_memory_api_v1_memory_get
+      parameters:
+      - in: query
+        name: kind
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/MemoryKind'
+          - type: 'null'
+          title: Kind
+      - in: query
+        name: source
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/MemorySource'
+          - type: 'null'
+          title: Source
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Memory
+      tags:
+      - Memory
+      - Memory
+    post:
+      operationId: write_memory_api_v1_memory_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Write Memory
+      tags:
+      - Memory
+      - Memory
+  /api/v1/memory/search:
+    get:
+      operationId: search_memory_api_v1_memory_search_get
+      parameters:
+      - in: query
+        name: q
+        required: true
+        schema:
+          maxLength: 500
+          minLength: 1
+          title: Q
+          type: string
+      - in: query
+        name: kind
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/MemoryKind'
+          - type: 'null'
+          title: Kind
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorySearchResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Search Memory
+      tags:
+      - Memory
+      - Memory
+  /api/v1/memory/{record_id}:
+    delete:
+      operationId: delete_memory_api_v1_memory__record_id__delete
+      parameters:
+      - in: path
+        name: record_id
+        required: true
+        schema:
+          format: uuid
+          title: Record Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Memory
+      tags:
+      - Memory
+      - Memory
+    get:
+      operationId: get_memory_api_v1_memory__record_id__get
+      parameters:
+      - in: path
+        name: record_id
+        required: true
+        schema:
+          format: uuid
+          title: Record Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Memory
+      tags:
+      - Memory
+      - Memory
+    patch:
+      operationId: update_memory_api_v1_memory__record_id__patch
+      parameters:
+      - in: path
+        name: record_id
+        required: true
+        schema:
+          format: uuid
+          title: Record Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryUpdateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Update Memory
+      tags:
+      - Memory
+      - Memory
   /api/v1/messages:
     get:
       operationId: list_messages_api_v1_messages_get
@@ -14034,6 +15445,16 @@ paths:
       - Messages
       - Messages
     post:
+      description: 'Persist a message; a user message generates a real gateway reply.
+
+
+        The response is the user message plus ``reply``/``reply_status``:
+
+        ``complete`` with the persisted assistant message, or the honest
+
+        ``unavailable`` (production without a configured provider) /
+
+        ``failed`` state — never a fabricated reply.'
       operationId: create_message_api_v1_messages_post
       requestBody:
         content:
@@ -14086,6 +15507,20 @@ paths:
       tags:
       - Messages
       - Messages
+  /api/v1/metrics:
+    get:
+      operationId: get_metrics_api_v1_metrics_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsResponse'
+          description: Successful Response
+      summary: Get Metrics
+      tags:
+      - Performance
+      - Performance
   /api/v1/models:
     get:
       operationId: list_models_api_v1_models_get
@@ -14846,18 +16281,150 @@ paths:
       tags:
       - Providers
       - Providers
-  /api/v1/readyz:
+  /api/v1/rag/files/{file_id}/chunks:
     get:
-      description: Readiness check - database and dependencies available.
-      operationId: readyz_api_v1_readyz_get
+      operationId: list_chunks_api_v1_rag_files__file_id__chunks_get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          format: uuid
+          title: File Id
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 500
+          maximum: 1000
+          minimum: 1
+          title: Limit
+          type: integer
       responses:
         '200':
           content:
             application/json:
               schema:
-                additionalProperties: true
-                title: Response Readyz Api V1 Readyz Get
-                type: object
+                items:
+                  $ref: '#/components/schemas/ChunkResponse'
+                title: Response List Chunks Api V1 Rag Files  File Id  Chunks Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Chunks
+      tags:
+      - RAG
+      - RAG
+  /api/v1/rag/files/{file_id}/index:
+    delete:
+      operationId: delete_index_api_v1_rag_files__file_id__index_delete
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          format: uuid
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexFileResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Index
+      tags:
+      - RAG
+      - RAG
+    post:
+      operationId: index_file_api_v1_rag_files__file_id__index_post
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          format: uuid
+          title: File Id
+          type: string
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexFileResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Index File
+      tags:
+      - RAG
+      - RAG
+  /api/v1/rag/retrieve:
+    post:
+      operationId: retrieve_api_v1_rag_retrieve_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetrieveRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrieveResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Retrieve
+      tags:
+      - RAG
+      - RAG
+  /api/v1/rag/status:
+    get:
+      operationId: rag_status_api_v1_rag_status_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RagStatusResponse'
+          description: Successful Response
+      summary: Rag Status
+      tags:
+      - RAG
+      - RAG
+  /api/v1/readyz:
+    get:
+      description: Readiness check - database queryable, config sane for serving.
+      operationId: readyz_api_v1_readyz_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
           description: Successful Response
       summary: Readyz
       tags:
@@ -15388,6 +16955,70 @@ paths:
       tags:
       - Sandbox
       - Sandbox
+  /api/v1/sandbox/status:
+    get:
+      description: 'Gate state and isolation mechanisms actually active on this host.
+
+
+        Authenticated like every sandbox route. Mechanisms are probed by
+
+        running a trivial program through the real isolation stack (cached
+
+        for five minutes); when execution is gated off nothing is spawned
+
+        and mechanisms are reported as unprobed.'
+      operationId: sandbox_status_api_v1_sandbox_status_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SandboxStatusResponse'
+          description: Successful Response
+      summary: Sandbox Status
+      tags:
+      - Sandbox
+      - Sandbox
+  /api/v1/search:
+    post:
+      operationId: web_search_api_v1_search_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Web Search
+      tags:
+      - Search
+      - Search
+  /api/v1/search/status:
+    get:
+      operationId: get_search_status_api_v1_search_status_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchStatusResponse'
+          description: Successful Response
+      summary: Get Search Status
+      tags:
+      - Search
+      - Search
   /api/v1/seo/compare:
     get:
       description: Compare two crawl executions to track SEO regressions, fixes, and score changes.
@@ -16958,6 +18589,37 @@ paths:
       summary: Batch Ingest Signals
       tags:
       - Trend Intelligence
+  /api/v1/trends/signals/sync-gsc:
+    post:
+      description: 'Sync trend signals from the org''s real GSC query impressions.
+
+
+        Returns ``status="unavailable"`` with a reason when no GSC
+
+        connection/data exists; never fabricates signals.'
+      operationId: sync_signals_from_gsc_api_v1_trends_signals_sync_gsc_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrendSignalSyncRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendSignalSyncResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Sync Signals From Gsc
+      tags:
+      - Trend Intelligence
   /api/v1/trends/watchlist:
     get:
       description: List tracked topics in the organization's watchlist.
@@ -17614,16 +19276,13 @@ paths:
       - Health
   /readyz:
     get:
-      description: Readiness check - database and dependencies available.
+      description: Readiness check - database queryable, config sane for serving.
       operationId: readyz_readyz_get
       responses:
         '200':
           content:
             application/json:
-              schema:
-                additionalProperties: true
-                title: Response Readyz Readyz Get
-                type: object
+              schema: {}
           description: Successful Response
       summary: Readyz
       tags:

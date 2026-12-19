@@ -1,5 +1,6 @@
 """Sandbox domain service."""
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -15,6 +16,7 @@ from omnexa.domains.sandbox.exceptions import (
     SandboxSessionNotFound,
     SandboxTimeout,
 )
+from omnexa.domains.sandbox.isolation import SandboxLimits
 from omnexa.domains.sandbox.models import SandboxSession
 from omnexa.domains.sandbox.protocol import LocalProcessSandboxRuntime, SandboxRuntime
 from omnexa.domains.sandbox.repository import SandboxRepository
@@ -25,14 +27,14 @@ from omnexa.domains.sandbox.schemas import (
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_LIMITS = {
-    "cpu_seconds": 30,
-    "memory_mb": 256,
-    "disk_mb": 64,
-    "wall_clock_seconds": 60,
-    "max_processes": 4,
-    "max_files": 100,
-}
+_RESIDUAL_RISK = (
+    "Layered kernel isolation (namespaces/chroot where permitted, "
+    "Landlock, seccomp, rlimits, uid drop) is not a container: a kernel "
+    "exploit or a host without those mechanisms weakens it, limits are "
+    "per-process (no cgroup aggregate), and the sandbox shares the host "
+    "kernel. A container/VM runtime is still recommended for untrusted "
+    "multi-tenant execution. See docs/security/sandbox-isolation.md."
+)
 
 
 class SandboxService:
@@ -45,8 +47,21 @@ class SandboxService:
     ):
         self.session = session
         self.repo = repo
-        self._runtime = runtime or LocalProcessSandboxRuntime()
         self._settings = settings or get_settings()
+        self._default_limits = SandboxLimits(
+            cpu_seconds=self._settings.sandbox_cpu_seconds,
+            memory_mb=self._settings.sandbox_memory_mb,
+            disk_mb=self._settings.sandbox_disk_mb,
+            wall_clock_seconds=self._settings.sandbox_wall_clock_seconds,
+            max_processes=self._settings.sandbox_max_processes,
+            max_files=self._settings.sandbox_max_files,
+            max_output_bytes=self._settings.sandbox_max_output_bytes,
+        )
+        self._runtime = runtime or LocalProcessSandboxRuntime(
+            default_limits=self._default_limits,
+            jail_base_dir=self._settings.sandbox_jail_dir,
+            require_kernel_isolation=self._settings.sandbox_require_kernel_isolation,
+        )
 
     def _require_execution_enabled(self) -> None:
         """Fail closed: no subprocess code execution in production unless the
@@ -69,17 +84,22 @@ class SandboxService:
         self, organization_id: UUID, data: SandboxSessionCreate
     ) -> SandboxSession:
         self._require_execution_enabled()
+        # Store the effective (clamped) limits so the DB row always
+        # shows what will actually be enforced.
+        effective_limits = SandboxLimits.from_mapping(
+            data.resource_limits, self._default_limits
+        ).to_dict()
         session = SandboxSession(
             id=uuid7(),
             organization_id=organization_id,
             code=data.code,
-            resource_limits=data.resource_limits or _DEFAULT_LIMITS,
+            resource_limits=effective_limits,
             status="creating",
         )
         await self._runtime.create_session(
             str(organization_id),
             session_id=str(session.id),
-            limits=data.resource_limits or _DEFAULT_LIMITS,
+            limits=effective_limits,
         )
         return await self.repo.create_session(session)
 
@@ -112,7 +132,10 @@ class SandboxService:
 
         try:
             result = await self._runtime.execute(
-                str(session_id), request.code, timeout=request.timeout
+                str(session_id),
+                request.code,
+                timeout=request.timeout,
+                limits=session.resource_limits,
             )
             session.stdout = result.get("stdout", "")
             session.stderr = result.get("stderr", "")
@@ -145,8 +168,59 @@ class SandboxService:
     async def destroy(self, session_id: UUID, organization_id: UUID) -> bool:
         session = await self._get_owned_session(session_id, organization_id)
         result = await self._runtime.destroy(str(session_id))
-        if result:
-            session.status = "destroyed"
-            session.finished_at = datetime.now(UTC)
-            await self.repo.update_session(session)
+        # Idempotent: the DB session is destroyed even when the
+        # in-memory runtime no longer knows it (e.g. after a restart).
+        session.status = "destroyed"
+        session.finished_at = datetime.now(UTC)
+        await self.repo.update_session(session)
         return result
+
+    async def status(self) -> dict[str, Any]:
+        """Gate state + isolation mechanisms actually active here.
+
+        When execution is gated off, no probe process is spawned and
+        mechanisms are reported as unprobed rather than guessed.
+        """
+        allowed = self._settings.sandbox_execution_allowed()
+        if self._settings.is_production:
+            gate_detail = (
+                "production: requires SANDBOX_ENABLED=true and SANDBOX_UNSAFE_SUBPROCESS_ACK=true"
+            )
+        elif self._settings.sandbox_enabled is False:
+            gate_detail = "disabled by SANDBOX_ENABLED=false"
+        else:
+            gate_detail = "non-production: execution allowed unless SANDBOX_ENABLED=false"
+        if allowed and isinstance(self._runtime, LocalProcessSandboxRuntime):
+            isolation = await asyncio.to_thread(self._runtime.isolation_status)
+        else:
+            isolation = {
+                name: {"active": False, "detail": "unprobed: execution is gated off"}
+                for name in (
+                    "process_separation",
+                    "rlimits",
+                    "wall_clock_timeout",
+                    "output_cap",
+                    "env_scrub",
+                    "cwd_jail",
+                    "privilege_drop",
+                    "capabilities_dropped",
+                    "no_new_privileges",
+                    "user_namespace",
+                    "network_namespace",
+                    "mount_namespace_chroot",
+                    "pid_namespace",
+                    "landlock",
+                    "seccomp",
+                    "socket_wrapper",
+                )
+            }
+        return {
+            "execution_allowed": allowed,
+            "production": self._settings.is_production,
+            "gate_detail": gate_detail,
+            "runtime": type(self._runtime).__name__,
+            "require_kernel_isolation": self._settings.sandbox_require_kernel_isolation,
+            "default_limits": self._default_limits.to_dict(),
+            "isolation": isolation,
+            "residual_risk": _RESIDUAL_RISK,
+        }

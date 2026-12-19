@@ -2,6 +2,15 @@
 
 Implements the durable trigger -> condition -> action -> approval -> history execution lifecycle.
 Supports tool calls, agent execution, integration actions, intelligence tasks, and human-in-the-loop approvals.
+
+No fake success: every action kind delegates to a real subsystem
+(P10 tool registry, P13 agent loop, P16 integration executor, content
+service) and a step is only ``completed`` when that subsystem actually
+completed. Missing targets, unknown action kinds/tasks, and
+non-completed agent runs fail the step with an honest error. The one
+explicit no-external-effect kind is ``record``: it only writes its
+resolved payload into the run context (like a Step Functions Pass
+state) and claims nothing else happened.
 """
 
 from __future__ import annotations
@@ -132,7 +141,9 @@ class WorkflowEngine:
                 f"Workflow definition {run.workflow_id} for run {run_id} not found"
             )
 
-        if run.status in ("completed", "failed", "cancelled"):
+        if run.status in ("completed", "failed", "cancelled", "waiting_approval"):
+            # waiting_approval: decide_approval resumes from the next
+            # step; re-executing here would duplicate the approval.
             return run
 
         if not run.started_at:
@@ -412,8 +423,23 @@ class WorkflowEngine:
         config: dict[str, Any],
         context: dict[str, Any],
     ) -> dict[str, Any]:
-        """Executes an action step (tool, agent, integration, intelligence)."""
-        kind = str(config.get("action_kind", config.get("type", "custom"))).lower()
+        """Executes an action step (tool, agent, integration, intelligence).
+
+        Delegates to the real subsystem for each kind and raises on
+        any non-completion, so a workflow step never reports success
+        for work that did not happen.
+        """
+        kind = str(config.get("action_kind", config.get("type", ""))).lower()
+
+        if kind == "record":
+            # Explicit Pass-style step: record the resolved payload in
+            # the run context. No external effect is claimed.
+            return {
+                "status": "recorded",
+                "action_kind": kind,
+                "recorded_at": _utcnow().isoformat(),
+                "payload": {k: v for k, v in config.items() if k not in ("action_kind", "type")},
+            }
 
         if kind == "tool":
             tool_name = config.get("tool_name") or config.get("target")
@@ -425,118 +451,152 @@ class WorkflowEngine:
                 self.tools_service = ToolsService(session=self.session, actor_user=None, repo=repo)
             req = ExecuteToolRequest(tool_name=tool_name, arguments=args)
             res = await self.tools_service.execute_tool(organization_id, req)
+            if res.status != "ok":
+                raise WorkflowExecutionError(
+                    f"Tool {tool_name} did not complete: status={res.status} {res.summary}"
+                )
             return {"status": res.status, "result": res.content, "summary": res.summary}
 
-        elif kind == "agent":
+        if kind == "agent":
             agent_id_raw = config.get("agent_id") or config.get("target")
             prompt = str(config.get("prompt") or config.get("instructions", ""))
+            if not agent_id_raw:
+                raise WorkflowInvalidStepError(
+                    "Agent action missing agent_id; refusing to fabricate an agent result"
+                )
+            if not prompt.strip():
+                raise WorkflowInvalidStepError("Agent action missing prompt/instructions")
             if not self.agents_service:
                 agent_repo = AgentRepository(self.session)
                 tool_repo = ToolRepository(self.session)
                 tools_svc = ToolsService(self.session, actor_user=None, repo=tool_repo)
                 self.agents_service = AgentsService(
-                    self.session, actor_user=None, repo=agent_repo, tools_service=tools_svc
+                    self.session,
+                    actor_user=None,
+                    repo=agent_repo,
+                    tools_service=tools_svc,
+                    routing_role="reasoning",
                 )
-            if agent_id_raw:
-                agent_id = UUID(str(agent_id_raw))
-                agent_run = await self.agents_service.create_run(
-                    organization_id, agent_id, goal=prompt
+            agent_id = UUID(str(agent_id_raw))
+            agent_run = await self.agents_service.create_run(organization_id, agent_id, goal=prompt)
+            # Actually execute the P13 loop; create_run alone only
+            # persists a "running" row and proves nothing.
+            agent_run = await self.agents_service.resume_run(agent_run.id)
+            if agent_run.status != "completed":
+                raise WorkflowExecutionError(
+                    f"Agent run {agent_run.id} ended with status "
+                    f"{agent_run.status!r}: {agent_run.error or 'no final answer'}"
                 )
-                return {
-                    "agent_run_id": str(agent_run.id),
-                    "status": agent_run.status,
-                    "result": agent_run.goal,
-                }
-            return {"status": "completed", "result": f"Agent executed with prompt: {prompt}"}
+            result = agent_run.result or {}
+            return {
+                "agent_run_id": str(agent_run.id),
+                "status": agent_run.status,
+                "result": result.get("answer", result.get("summary")),
+                "provider": result.get("provider"),
+                "model": result.get("model"),
+                "routing": result.get("routing"),
+                "tokens_used": agent_run.tokens_used,
+                "tool_calls_made": agent_run.tool_calls_made,
+            }
 
-        elif kind == "integration":
+        if kind == "integration":
             conn_id_raw = config.get("connection_id")
             action_key = config.get("action_key") or config.get("target")
             arguments = config.get("arguments", config.get("parameters", {}))
+            if not conn_id_raw or not action_key:
+                raise WorkflowInvalidStepError(
+                    "Integration action requires connection_id and action_key; "
+                    "refusing to simulate an integration call"
+                )
             if not self.integrations_service:
                 self.integrations_service = IntegrationService(self.session)
-            if conn_id_raw and action_key:
-                conn_id = UUID(str(conn_id_raw))
-                integ_res = await self.integrations_service.execute(
+            integ_res = await self.integrations_service.execute(
+                organization_id=organization_id,
+                connection_id=UUID(str(conn_id_raw)),
+                action_key=action_key,
+                arguments=arguments,
+            )
+            if isinstance(integ_res, dict) and integ_res.get("status") in (
+                "failed",
+                "error",
+            ):
+                raise WorkflowExecutionError(
+                    f"Integration action {action_key} failed: {integ_res!r}"
+                )
+            return {"integration_result": integ_res}
+
+        if kind in ("intelligence", "content"):
+            return await self._execute_content_action(organization_id, config)
+
+        raise WorkflowInvalidStepError(
+            f"Unknown workflow action_kind {kind!r}; expected one of "
+            "tool, agent, integration, intelligence/content, record"
+        )
+
+    async def _execute_content_action(
+        self,
+        organization_id: UUID,
+        config: dict[str, Any],
+    ) -> dict[str, Any]:
+        task = config.get("task") or config.get("target", "brief")
+        if not self.content_service:
+            self.content_service = ContentService(self.session)
+        if task in ("generate_brief", "compile_brief"):
+            opp_id_raw = config.get("opportunity_id")
+            opp_id = UUID(str(opp_id_raw)) if opp_id_raw else None
+            if opp_id:
+                brief = await self.content_service.compile_brief_from_opportunity(
                     organization_id=organization_id,
-                    connection_id=conn_id,
-                    action_key=action_key,
-                    arguments=arguments,
+                    opportunity_id=opp_id,
+                    target_audience=config.get("target_audience"),
+                    tone=config.get("tone", "professional"),
                 )
-                return {"integration_result": integ_res}
+                return {"brief_id": str(brief.id), "title": brief.title, "topic": brief.topic}
+            payload = ContentBriefCreate(
+                title=str(config.get("title", "Generated Brief")),
+                topic=str(config.get("topic", "General Topic")),
+                target_audience=str(config.get("target_audience") or "general"),
+                target_intent=str(config.get("target_intent", "informational")),
+                target_word_count=int(config.get("target_word_count", 1500)),
+            )
+            brief = await self.content_service.create_brief(organization_id, payload)
+            return {"brief_id": str(brief.id), "title": brief.title, "topic": brief.topic}
+
+        if task == "generate_draft":
+            brief_id_raw = config.get("brief_id")
+            if not brief_id_raw:
+                raise WorkflowInvalidStepError("generate_draft task missing brief_id")
+            gen_req = GenerateDraftRequest(
+                brief_id=UUID(str(brief_id_raw)),
+                custom_instructions=config.get("custom_instructions"),
+                model_role=config.get("model_role", "reasoning"),
+                temperature=float(config.get("temperature", 0.7)),
+                max_tokens=int(config.get("max_tokens", 4000)),
+            )
+            draft = await self.content_service.generate_grounded_draft(organization_id, gen_req)
             return {
-                "status": "simulated",
-                "action_key": action_key,
-                "arguments": arguments,
+                "draft_id": str(draft.id),
+                "version": draft.version,
+                "word_count": draft.word_count,
+                "grounding_score": draft.grounding_score,
             }
 
-        elif kind in ("intelligence", "content"):
-            task = config.get("task") or config.get("target", "brief")
-            if not self.content_service:
-                self.content_service = ContentService(self.session)
-            if task in ("generate_brief", "compile_brief"):
-                opp_id_raw = config.get("opportunity_id")
-                opp_id = UUID(str(opp_id_raw)) if opp_id_raw else None
-                if opp_id:
-                    brief = await self.content_service.compile_brief_from_opportunity(
-                        organization_id=organization_id,
-                        opportunity_id=opp_id,
-                        target_audience=config.get("target_audience"),
-                        tone=config.get("tone", "professional"),
-                    )
-                    return {"brief_id": str(brief.id), "title": brief.title, "topic": brief.topic}
-                else:
-                    payload = ContentBriefCreate(
-                        title=str(config.get("title", "Generated Brief")),
-                        topic=str(config.get("topic", "General Topic")),
-                        target_audience=str(config.get("target_audience") or "general"),
-                        target_intent=str(config.get("target_intent", "informational")),
-                        target_word_count=int(config.get("target_word_count", 1500)),
-                    )
-                    brief = await self.content_service.create_brief(organization_id, payload)
-                    return {"brief_id": str(brief.id), "title": brief.title, "topic": brief.topic}
-
-            elif task == "generate_draft":
-                brief_id_raw = config.get("brief_id")
-                if not brief_id_raw:
-                    raise WorkflowInvalidStepError("generate_draft task missing brief_id")
-                gen_req = GenerateDraftRequest(
-                    brief_id=UUID(str(brief_id_raw)),
-                    custom_instructions=config.get("custom_instructions"),
-                    model_role=config.get("model_role", "reasoning"),
-                    temperature=float(config.get("temperature", 0.7)),
-                    max_tokens=int(config.get("max_tokens", 4000)),
-                )
-                draft = await self.content_service.generate_grounded_draft(organization_id, gen_req)
-                return {
-                    "draft_id": str(draft.id),
-                    "version": draft.version,
-                    "word_count": draft.word_count,
-                    "grounding_score": draft.grounding_score,
-                }
-
-            elif task == "optimize":
-                draft_id_raw = config.get("draft_id")
-                opt_req = ContentOptimizationRequest(
-                    draft_id=UUID(str(draft_id_raw)) if draft_id_raw else None,
-                    body_markdown=config.get("body_markdown"),
-                    primary_keywords=config.get("primary_keywords", []),
-                    target_intent=config.get("target_intent", "informational"),
-                )
-                opt = await self.content_service.optimize_draft(organization_id, opt_req)
-                return {
-                    "overall_score": opt.overall_score,
-                    "readability_score": opt.readability_score,
-                    "keyword_score": opt.keyword_score,
-                }
-
-            return {"intelligence_task": task, "status": "completed", "config": config}
-
-        else:
-            # Generic action/notification/webhook simulation
+        if task == "optimize":
+            draft_id_raw = config.get("draft_id")
+            opt_req = ContentOptimizationRequest(
+                draft_id=UUID(str(draft_id_raw)) if draft_id_raw else None,
+                body_markdown=config.get("body_markdown"),
+                primary_keywords=config.get("primary_keywords", []),
+                target_intent=config.get("target_intent", "informational"),
+            )
+            opt = await self.content_service.optimize_draft(organization_id, opt_req)
             return {
-                "status": "completed",
-                "action_kind": kind,
-                "executed_at": _utcnow().isoformat(),
-                "payload": config,
+                "overall_score": opt.overall_score,
+                "readability_score": opt.readability_score,
+                "keyword_score": opt.keyword_score,
             }
+
+        raise WorkflowInvalidStepError(
+            f"Unknown intelligence/content task {task!r}; expected "
+            "generate_brief, generate_draft or optimize"
+        )

@@ -1,7 +1,9 @@
 # Roadmap and Definition of Done
 
-**Status:** M0 — governance. This document is the authority for **what is built when** and **what
-"done" means**. It is updated as milestones complete; it is not rewritten to match work already done.
+**Status:** updated 19 December 2026 after the 100% integration pass (streaming, sandbox, platform, e2e and frontend workstreams merged into `muse/do-all`). Code-complete for the defined scope except the owner/hardware gates listed below; limits in the table are stated honestly and must not be read as complete where they say Partial/Core-with-limits. This document is the authority for
+**what is built when** and **what "done" means**. The phase-status table in §1.1 is the honest
+current state (it replaces earlier "complete" claims the audit found overstated); the milestone
+plan below remains the target structure.
 
 ---
 
@@ -33,6 +35,57 @@ provenance, eval harness, adapter registry, hardware-gated training jobs —
 implemented 19 December 2026 on owner approval, pending owner sign-off;
 actual training remains blocked pending target GPU hardware and explicit
 owner approval (see ADR-0023).
+
+### 1.1 Phase status (19 December 2026, post-audit)
+
+"Core" = the phase's central slice is implemented and tested, with the stated
+limits. "Partial" = real code with material gaps. "Gated" = interface only,
+fail-closed, awaiting owner/hardware enablement. No phase is wholly missing
+any more; many are partial, and partial must not be read as complete.
+
+| Phase | Name | Status | Limits / gaps |
+|---|---|---|---|
+| P0 | Governance & docs | Implemented | Some ADR/doc headers still stale |
+| P1 | Dev foundation | Implemented | — |
+| P2 | Core platform | **Core** | Auth/timeout/body-limit middleware mounted (pure ASGI); body limit enforced on received bytes incl. chunked; timeout 504s hung handlers (health/SSE exempt) |
+| P3 | Auth & authorization | **Core** | Argon2, rotating refresh with reuse detection + expiry, httpOnly refresh cookie + `/auth/refresh`, DB-backed login lockout (migration 0024); web logout sends refresh token + cookie and always clears/redirects; refresh token still also in response body (breaking-change removal pending owner approval) |
+| P4 | Conversation & chat | **Core** | CRUD + real gateway reply generation persisted (complete/unavailable/failed honest states); P25 routing consulted unless explicit provider/model override; production needs a configured AI provider (owner key) |
+| P5 | AI Gateway | Partial | Real Ollama/OpenAI-compatible adapters; production fail-closed without provider config; test adapter dev/test only |
+| P6 | Streaming | **Core** | SSE with pre-persisted user/assistant rows, partial content kept and marked on error/disconnect/cancel, P25 routing consulted; needs a configured provider in production |
+| P7 | Files & documents | **Core** | Tenant-scoped upload, local/S3-compatible storage (fail-closed), extraction; no virus scan/OCR |
+| P8 | RAG & knowledge | **Core** | Chunking + cited retrieval; synchronous indexing; JSONB embeddings + in-app cosine, plus optional pgvector column (migration 0025) with SQL cosine ranking where the extension exists; dev local-hash embeddings rejected in production |
+| P9 | Memory | **Core** | Explicit org+user memory; **keyword recall only**, no semantic memory or auto-distillation |
+| P10 | Tools | Partial | Registry/approval/audit + real permission checks; few built-in tools |
+| P11 | Web search | **Core** | Fail-closed; real results need a Brave API key; no live Brave call verified yet |
+| P12 | Code execution | **Core, gated in production** | Layered kernel isolation without Docker (namespaces/chroot where permitted, Landlock, seccomp, rlimits, uid drop; per-execution mechanism report) — see docs/security/sandbox-isolation.md; not a container/VM boundary |
+| P13 | Agent engine | **Core (real loop)** | Gateway tool protocol, budgets, approval pauses, memory+RAG context; production needs a real provider + `AI_MODEL` |
+| P14 | Multi-agent | Implemented on P13 loop | Delegation scoping/budgets/audit; pending owner sign-off |
+| P15 | Browser/computer use | **Gated** | Disabled by default, fail-closed; Chromium not installed/exercised |
+| P16 | Integration platform | Implemented | Encrypted creds, webhook replay protection; live OAuth unproven |
+| P17 | Salesforce/Certinia | Partial | Real HTTP adapters, fail-closed without OAuth client (availability reported in definitions API), mocked tests, no live-org evidence (owner credentials) |
+| P18 | SEO intelligence | Implemented | Crawler/robots/link graph/rules |
+| P19 | Search Console & data | Partial | GSC/GA adapters fail-closed without OAuth client and report unavailable; tests mocked; keyword/backlink/ranking sources absent |
+| P20 | Competitor intel | Partial | Fabricated fallback metrics removed (nullable); data sources still thin |
+| P21 | Trend intelligence | Partial | Manual ingest only |
+| P22 | Opportunity engine | Partial | Upstream inputs partial |
+| P23 | Content intelligence | Partial | Drafts via configured provider; fail-closed without one |
+| P24 | Workflow automation | **Core** | Actions delegate to P10 tools / P13 agent loop (executed, not just created) / P16 integrations / content; unknown kinds/tasks and missing targets fail the step; explicit `record` Pass step; no simulated success |
+| P25 | Model routing | **Core** | Policy consulted on agent **and** chat/streaming paths (primary/fallback, fail-closed if no adapter; explicit provider/model overrides); defaults from `AI_PROVIDER`/`AI_MODEL`, production fail-closed; privacy-strict requires a genuinely local provider |
+| P26 | Local AI | Partial | Real Ollama adapter, production fail-closed without `AI_BASE_URL`/`AI_MODEL`; no model bundled/live-verified (owner hardware) |
+| P27 | Fine-tuning | **Gated** | Interfaces + eval harness; training blocked on GPU hardware |
+| P28 | Observability | **Core** | Structured logs, correlation/trace ids, in-process spans, redacting audit events, error accounting with external-tracker hook (none configured), status-class metrics, deep `/readyz`; not OpenTelemetry/hosted monitoring, metrics per-process |
+| P29 | Security | **Core** | Tenant membership checks, platform-admin allowlist, DB lockout, httpOnly refresh cookie, chunked body limit, fail-closed fakes, layered sandbox isolation, coverage gate + e2e; refresh token still in response bodies pending breaking-change approval |
+| P30 | Performance | **Core** | Timing middleware, per-route p50/p95, TTL cache, benchmark; metrics per-process in-memory only |
+| P31 | Testing | **Core** | 522 backend tests (75.69% coverage, gate 75%) + 73 web tests + API e2e journey + Playwright auth/shell e2e (19 Dec 2026, local); e2e/coverage in CI needs owner workflow edits |
+| P32 | CI/CD | Partial | Real checks; staging/prod deploy jobs are `echo` placeholders; secret-scan job broken — see `docs/operations/ci-owner-edits.md` |
+| P33 | Production deployment | Partial | Docker/Compose/Render Blueprint; no verified production deploy; worker is paid-only on Render |
+| P34 | Platform UX | **Core** | App shell + login, dashboard, agents, files & RAG, memory, chat (SSE), settings pages + installable PWA (Next 15.5/React 19); no dedicated SEO/integrations/admin screens |
+| P35 | Admin | Partial | Platform-admin allowlist enforced + settings/providers UI; no dedicated admin console UI |
+| P36 | Converged intelligence | **Core** | Recommendations only from evidence-backed opportunities, deduped, honest run metrics by source domain; execution only marked executed on real completion. Upstream signal depth still partial (P20/P21) |
+
+Owner-only decisions still open: licence (README vs `pyproject.toml`
+inconsistency), secret-scan + deploy workflow edits, Render deploy,
+Chromium (P15), GPU training (P27), repository visibility.
 
 ---
 

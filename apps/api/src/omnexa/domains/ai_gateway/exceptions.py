@@ -53,6 +53,21 @@ class GatewayRetryExhausted(GatewayError):
     message = "All retry attempts exhausted."
 
 
+class ProviderNotConfigured(GatewayError):
+    """No real AI provider is configured for this environment.
+
+    Raised instead of silently answering from a test/fake adapter,
+    notably in production when AI_PROVIDER/AI_BASE_URL/AI_API_KEY are
+    unset. Maps to HTTP 503: the deployment, not the request, is wrong.
+    """
+
+    code = "gateway.provider_not_configured"
+    message = (
+        "No AI provider is configured. Set AI_PROVIDER (and AI_BASE_URL / "
+        "AI_API_KEY as required) to a real provider."
+    )
+
+
 class ProviderUnavailable(GatewayError):
     code = "gateway.provider_unavailable"
     message = "Provider runtime is unavailable or unreachable."

@@ -22,10 +22,26 @@ from omnexa.domains.sandbox.schemas import (
     SandboxExecuteResponse,
     SandboxSessionCreate,
     SandboxSessionResponse,
+    SandboxStatusResponse,
 )
 from omnexa.domains.sandbox.service import SandboxService
 
 router = APIRouter(tags=["Sandbox"])
+
+
+@router.get("/status", response_model=SandboxStatusResponse)
+async def sandbox_status(
+    user: User = Depends(get_current_user),
+    service: SandboxService = Depends(get_sandbox_service),
+) -> SandboxStatusResponse:
+    """Gate state and isolation mechanisms actually active on this host.
+
+    Authenticated like every sandbox route. Mechanisms are probed by
+    running a trivial program through the real isolation stack (cached
+    for five minutes); when execution is gated off nothing is spawned
+    and mechanisms are reported as unprobed.
+    """
+    return SandboxStatusResponse.model_validate(await service.status())
 
 
 @router.post("/sessions", response_model=SandboxSessionResponse, status_code=201)

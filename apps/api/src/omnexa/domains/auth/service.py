@@ -1,6 +1,8 @@
 """Auth service."""
 
 import hashlib
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -20,11 +22,13 @@ from omnexa.domains.auth.exceptions import (
     UserAlreadyExists,
 )
 from omnexa.domains.auth.models import (
+    LoginLockout,
     Organization,
     OrganizationMembership,
     RefreshToken,
     User,
 )
+from omnexa.observability.audit import audit_event
 
 _hasher = PasswordHasher()
 _serializer = URLSafeTimedSerializer(
@@ -73,6 +77,87 @@ def create_access_token(user_id: UUID, org_id: UUID, family_id: UUID) -> str:
     return _serializer.dumps(payload)
 
 
+class LoginAttemptTracker:
+    """Failed-login lockout driven by AUTH_RATE_LIMIT_* settings.
+
+    Retained as the in-memory reference implementation/unit-test
+    surface; ``AuthService.authenticate`` uses the DB-backed
+    ``login_lockouts`` table (migration 0024) so the limit is shared
+    across API replicas and survives restarts.
+
+    A key is (normalized email, client IP): locking is scoped to the
+    attacking IP so an attacker cannot lock the victim out from
+    everywhere. After ``auth_rate_limit_login_max`` failures inside
+    ``auth_rate_limit_login_window_seconds`` the key is locked for
+    ``auth_rate_limit_lockout_seconds``; even the correct password is
+    refused (as generic invalid credentials) until it expires. A
+    successful login clears the key. ``max <= 0`` disables lockout.
+    """
+
+    _MAX_KEYS = 10000
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._failures: dict[tuple[str, str], list[float]] = {}
+        self._locked_until: dict[tuple[str, str], float] = {}
+
+    @staticmethod
+    def _key(email: str, client_ip: str | None) -> tuple[str, str]:
+        return (email.strip().lower(), client_ip or "")
+
+    def is_locked(self, email: str, client_ip: str | None = None) -> bool:
+        if settings.auth_rate_limit_login_max <= 0:
+            return False
+        key = self._key(email, client_ip)
+        now = time.monotonic()
+        with self._lock:
+            until = self._locked_until.get(key)
+            if until is None:
+                return False
+            if until <= now:
+                self._locked_until.pop(key, None)
+                self._failures.pop(key, None)
+                return False
+            return True
+
+    def record_failure(self, email: str, client_ip: str | None = None) -> bool:
+        """Record a failure; return True when this failure locks the key."""
+        max_failures = settings.auth_rate_limit_login_max
+        if max_failures <= 0:
+            return False
+        window = max(settings.auth_rate_limit_login_window_seconds, 1)
+        key = self._key(email, client_ip)
+        now = time.monotonic()
+        with self._lock:
+            if len(self._failures) >= self._MAX_KEYS and key not in self._failures:
+                # Bound memory: drop the oldest tracked key.
+                oldest = next(iter(self._failures))
+                self._failures.pop(oldest, None)
+                self._locked_until.pop(oldest, None)
+            attempts = [ts for ts in self._failures.get(key, []) if now - ts < window]
+            attempts.append(now)
+            self._failures[key] = attempts
+            if len(attempts) >= max_failures:
+                self._locked_until[key] = now + max(settings.auth_rate_limit_lockout_seconds, 1)
+                return True
+            return False
+
+    def record_success(self, email: str, client_ip: str | None = None) -> None:
+        key = self._key(email, client_ip)
+        with self._lock:
+            self._failures.pop(key, None)
+            self._locked_until.pop(key, None)
+
+    def reset(self) -> None:
+        """Clear all state (tests)."""
+        with self._lock:
+            self._failures.clear()
+            self._locked_until.clear()
+
+
+login_attempt_tracker = LoginAttemptTracker()
+
+
 class AuthService:
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -106,17 +191,113 @@ class AuthService:
         await self.session.flush()
         return user
 
-    async def authenticate(self, email: str, password: str) -> dict[str, Any] | None:
-        user = await self.get_user_by_email(email)
+    # -- DB-backed login lockout (migration 0024) ---------------------
+    @staticmethod
+    def _lockout_key_hash(email: str, client_ip: str | None) -> str:
+        return hashlib.sha256(f"{email.strip().lower()}|{client_ip or ''}".encode()).hexdigest()
+
+    async def _get_lockout(self, email: str, client_ip: str | None) -> LoginLockout | None:
+        result = await self.session.execute(
+            select(LoginLockout).where(
+                LoginLockout.key_hash == self._lockout_key_hash(email, client_ip)
+            )
+        )
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    def _aware(value: datetime) -> datetime:
+        return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+    async def _is_locked(self, email: str, client_ip: str | None) -> bool:
+        if settings.auth_rate_limit_login_max <= 0:
+            return False
+        row = await self._get_lockout(email, client_ip)
+        if row is None or row.locked_until is None:
+            return False
+        return self._aware(row.locked_until) > datetime.now(UTC)
+
+    async def _record_login_failure(self, email: str, client_ip: str | None) -> bool:
+        """Record a failure in the DB; True when this failure locks.
+
+        Commits explicitly: the login route raises on failure and the
+        session dependency would otherwise roll the lockout back.
+        """
+        max_failures = settings.auth_rate_limit_login_max
+        if max_failures <= 0:
+            return False
+        now = datetime.now(UTC)
+        window = timedelta(seconds=max(settings.auth_rate_limit_login_window_seconds, 1))
+        row = await self._get_lockout(email, client_ip)
+        if row is None:
+            row = LoginLockout(
+                key_hash=self._lockout_key_hash(email, client_ip),
+                failure_count=0,
+                window_started_at=now,
+                updated_at=now,
+            )
+            self.session.add(row)
+        if now - self._aware(row.window_started_at) >= window:
+            row.failure_count = 0
+            row.window_started_at = now
+            row.locked_until = None
+        row.failure_count += 1
+        row.updated_at = now
+        locked = bool(row.failure_count >= max_failures)
+        if locked:
+            row.locked_until = now + timedelta(
+                seconds=max(settings.auth_rate_limit_lockout_seconds, 1)
+            )
+        await self.session.commit()
+        return locked
+
+    async def _clear_login_failures(self, email: str, client_ip: str | None) -> None:
+        row = await self._get_lockout(email, client_ip)
+        if row is not None:
+            await self.session.delete(row)
+            await self.session.flush()
+
+    async def authenticate(
+        self, email: str, password: str, client_ip: str | None = None
+    ) -> dict[str, Any] | None:
+        normalized = email.strip().lower()
+        if await self._is_locked(normalized, client_ip):
+            audit_event(
+                "auth.login",
+                outcome="locked",
+                metadata={"client_ip": client_ip},
+            )
+            return None
+        user = await self.get_user_by_email(normalized)
         if user is None or not user.is_active:
+            locked = await self._record_login_failure(normalized, client_ip)
+            audit_event(
+                "auth.login",
+                outcome="failure",
+                metadata={"client_ip": client_ip, "locked": locked, "reason": "unknown_user"},
+            )
             return None
         if not verify_password(password, user.password_hash):
+            locked = await self._record_login_failure(normalized, client_ip)
+            audit_event(
+                "auth.login",
+                outcome="failure",
+                actor_id=user.id,
+                metadata={"client_ip": client_ip, "locked": locked, "reason": "bad_password"},
+            )
             return None
 
         org = await self._get_personal_organization(user.id)
         if org is None:
             return None
 
+        await self._clear_login_failures(normalized, client_ip)
+        audit_event(
+            "auth.login",
+            outcome="success",
+            actor_id=user.id,
+            organization_id=org.id,
+            metadata={"client_ip": client_ip},
+        )
         return await self.create_token_pair(user, org)
 
     async def _get_personal_organization(self, user_id: UUID) -> Organization | None:
@@ -130,8 +311,16 @@ class AuthService:
         )
         return result.scalar_one_or_none()
 
-    async def create_token_pair(self, user: User, organization: Organization) -> dict[str, Any]:
-        family_id = uuid4()
+    async def create_token_pair(
+        self,
+        user: User,
+        organization: Organization,
+        *,
+        family_id: UUID | None = None,
+    ) -> dict[str, Any]:
+        # Refresh rotation keeps the same family so reuse of an old
+        # token can revoke the family's current token too.
+        family_id = family_id or uuid4()
         access_token = create_access_token(user.id, organization.id, family_id)
         refresh_token = str(uuid4())
         token_hash = hash_token(refresh_token)
@@ -159,18 +348,45 @@ class AuthService:
         token_hash = hash_token(token)
         token_record = await self._get_refresh_token(token_hash)
 
-        if token_record is None or token_record.is_revoked:
+        if token_record is None:
+            return None
+        if token_record.is_revoked:
+            # Reuse of a rotated/revoked refresh token is a theft
+            # signal: revoke the whole family.
+            await self._revoke_family(token_record.family_id)
+            audit_event(
+                "auth.refresh",
+                outcome="reuse_detected",
+                actor_id=token_record.user_id,
+                organization_id=token_record.organization_id,
+            )
+            return None
+        if self._aware(token_record.expires_at) <= datetime.now(UTC):
+            token_record.is_revoked = True
+            token_record.revoked_at = datetime.now(UTC)
+            audit_event(
+                "auth.refresh",
+                outcome="expired",
+                actor_id=token_record.user_id,
+                organization_id=token_record.organization_id,
+            )
             return None
 
         family_id = token_record.family_id
         user = await self.get_user_by_id(token_record.user_id)
         org = await self._get_organization_by_id(token_record.organization_id)
 
-        if user is None or org is None:
+        if user is None or not user.is_active or org is None:
             return None
 
         await self._revoke_family(family_id)
-        return await self.create_token_pair(user, org)
+        audit_event(
+            "auth.refresh",
+            outcome="success",
+            actor_id=user.id,
+            organization_id=org.id,
+        )
+        return await self.create_token_pair(user, org, family_id=family_id)
 
     async def _get_organization_by_id(self, organization_id: UUID) -> Organization | None:
         result = await self.session.execute(

@@ -16,6 +16,7 @@ from omnexa.core.exceptions import DomainError
 from omnexa.core.logging import configure_logging, get_logger
 from omnexa.db import close_db
 from omnexa.domains.agents.exceptions import AgentError
+from omnexa.domains.ai_gateway.exceptions import ProviderNotConfigured
 from omnexa.domains.auth.exceptions import (
     InsufficientPermission,
     InvalidCredentials,
@@ -28,24 +29,35 @@ from omnexa.domains.converged.exceptions import (
     RecommendationNotFound,
     RunNotFound,
 )
+from omnexa.domains.files.exceptions import FilesError
 from omnexa.domains.finetuning.exceptions import FineTuningError
 from omnexa.domains.integrations.exceptions import IntegrationError
 from omnexa.domains.integrations.providers import register_proof_providers
+from omnexa.domains.memory.exceptions import MemoryError as MemoryDomainError
+from omnexa.domains.rag.exceptions import RagError
 from omnexa.domains.sandbox.exceptions import SandboxError
+from omnexa.domains.search.exceptions import SearchError
 from omnexa.domains.tools.exceptions import (
     ToolAlreadyExists,
     ToolNotEnabled,
     ToolNotRegistered,
+    ToolPermissionDenied,
     ToolValidationFailed,
 )
 from omnexa.middleware import (
     AccessLogMiddleware,
+    AuthMiddleware,
     BodyLimitMiddleware,
     CorrelationIdMiddleware,
     HealthExemptTrustedHostMiddleware,
     RateLimitMiddleware,
     SecurityHeadersMiddleware,
+    TimeoutMiddleware,
+    TimingMiddleware,
 )
+from omnexa.middleware.correlation import correlation_id_ctx
+from omnexa.observability.errors import ErrorTracker
+from omnexa.observability.metrics import MetricsRegistry
 
 register_proof_providers()
 
@@ -103,7 +115,13 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
 
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
-    app.add_middleware(BodyLimitMiddleware, max_body_size=10 * 1024 * 1024)
+    # Phase 2 core platform, innermost-to-outermost here: body limit on
+    # actual received bytes (chunked included), whole-request timeout
+    # (health/SSE exempt), then auth identification (sets request.state;
+    # per-route dependencies remain the authorization authority).
+    app.add_middleware(BodyLimitMiddleware, max_body_size=cfg.max_request_body_bytes)
+    app.add_middleware(TimeoutMiddleware, timeout_seconds=cfg.request_timeout_seconds)
+    app.add_middleware(AuthMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
@@ -113,6 +131,16 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
+    # Outermost (added last): measures the full request, records
+    # per-route-template counts/p50/p95 in memory, and sets
+    # X-Response-Time-Ms. Per-process only (Phase 30).
+    metrics_registry = MetricsRegistry()
+    app.state.metrics_registry = metrics_registry
+    app.state.settings = cfg
+    # P28: in-process error accounting; register an external tracker
+    # hook here at startup if one is ever configured (none by default).
+    app.state.error_tracker = ErrorTracker()
+    app.add_middleware(TimingMiddleware, registry=metrics_registry)
 
     app.include_router(health.router)
     app.include_router(api_router, prefix="/api/v1")
@@ -175,6 +203,21 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(ToolNotEnabled)
     async def tool_not_enabled_handler(request: Request, exc: ToolNotEnabled) -> JSONResponse:
+        return JSONResponse(
+            status_code=403,
+            content={
+                "type": "https://omnexa.invalid/problems/forbidden",
+                "title": "Forbidden",
+                "status": 403,
+                "code": exc.code,
+                "detail": exc.message,
+            },
+        )
+
+    @app.exception_handler(ToolPermissionDenied)
+    async def tool_permission_denied_handler(
+        request: Request, exc: ToolPermissionDenied
+    ) -> JSONResponse:
         return JSONResponse(
             status_code=403,
             content={
@@ -309,12 +352,59 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
             media_type="application/problem+json",
         )
 
+    @app.exception_handler(FilesError)
+    async def files_error_handler(request: Request, exc: FilesError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.as_problem(),
+            media_type="application/problem+json",
+        )
+
+    @app.exception_handler(RagError)
+    async def rag_error_handler(request: Request, exc: RagError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.as_problem(),
+            media_type="application/problem+json",
+        )
+
     @app.exception_handler(SandboxError)
     async def sandbox_error_handler(request: Request, exc: SandboxError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
             content=exc.as_problem(),
             media_type="application/problem+json",
+        )
+
+    @app.exception_handler(MemoryDomainError)
+    async def memory_error_handler(request: Request, exc: MemoryDomainError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.as_problem(),
+            media_type="application/problem+json",
+        )
+
+    @app.exception_handler(SearchError)
+    async def search_error_handler(request: Request, exc: SearchError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.as_problem(),
+            media_type="application/problem+json",
+        )
+
+    @app.exception_handler(ProviderNotConfigured)
+    async def provider_not_configured_handler(
+        request: Request, exc: ProviderNotConfigured
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "type": "https://omnexa.invalid/problems/service-unavailable",
+                "title": "AI provider not configured",
+                "status": 503,
+                "code": exc.code,
+                "detail": exc.message,
+            },
         )
 
     @app.exception_handler(DomainError)
@@ -336,6 +426,13 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
             logger.exception("Unhandled exception", path=request.url.path)
         except Exception:
             pass
+        tracker = getattr(request.app.state, "error_tracker", None)
+        if isinstance(tracker, ErrorTracker):
+            tracker.record(
+                exc,
+                path=request.url.path,
+                correlation_id=correlation_id_ctx.get() or "",
+            )
         return JSONResponse(
             status_code=500,
             content={

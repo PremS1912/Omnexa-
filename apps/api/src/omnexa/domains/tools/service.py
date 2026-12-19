@@ -1,19 +1,32 @@
 """Tools domain service."""
 
-from typing import Any
+from __future__ import annotations
+
+import ast
+import math
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import jsonschema
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from omnexa.domains.ai_gateway.service import GatewayService
+from omnexa.core.config import settings
+
+if TYPE_CHECKING:
+    # Type-only: a runtime import here closes an import cycle
+    # (ai_gateway.service -> models -> db -> agents -> tools).
+    from omnexa.domains.ai_gateway.service import GatewayService
+from omnexa.domains.auth.models import OrganizationMembership
 from omnexa.domains.tools.exceptions import (
     ToolAlreadyExists,
     ToolApprovalRequired,
     ToolError,
     ToolNotEnabled,
     ToolNotFound,
+    ToolNotImplemented,
     ToolNotRegistered,
+    ToolPermissionDenied,
     ToolRequiresBrowserSession,
     ToolRequiresSandbox,
     ToolValidationFailed,
@@ -32,6 +45,20 @@ _DEFAULT_TOOL_TIMEOUTS = {
     "calc.evaluate": 10,
     "db.query_read": 30,
 }
+
+# Organization role hierarchy (same ordering as
+# OrganizationService.check_permission).
+_ROLE_RANK = {"member": 1, "admin": 2, "owner": 3}
+
+# calc.evaluate resource limits: expressions are evaluated with an AST
+# walker (never eval) and every intermediate result is bounded, so
+# inputs like 9**9**9 are rejected before any huge integer is built.
+_CALC_MAX_EXPRESSION_CHARS = 1000
+_CALC_MAX_NODES = 100
+_CALC_MAX_LITERAL_DIGITS = 30
+_CALC_MAX_ABS_EXPONENT = 100
+_CALC_MAX_RESULT_BITS = 4096
+_CALC_MAX_ABS_RESULT = 10**1000
 
 
 class ToolsService:
@@ -163,7 +190,65 @@ class ToolsService:
         return data, False
 
     async def _check_permission(self, tool: Tool) -> None:
-        pass
+        """Authorize the actor for *tool* from existing role/scope models.
+
+        - The actor must hold a membership in the tool's organization
+          (tenant scope); a token for another org never executes here.
+        - ``required_permission`` may name a minimum role
+          (``member``/``admin``/``owner`` or ``role:admin``) or a scope
+          string. Known read/execute scopes need ``member``;
+          admin/approve/write/delete/destructive/external scopes and
+          unknown scopes need ``admin`` (fail closed for members);
+          ``platform.admin`` needs the platform-admin allowlist.
+        - Destructive/external tools additionally need ``admin`` here
+          and still go through ``_check_approval`` afterwards.
+        - Internal callers with no actor (workflow engine) may run
+          only tools with no required permission that are neither
+          destructive nor external.
+        """
+        required = (tool.required_permission or "").strip().lower()
+        needs_admin = tool.is_destructive or tool.is_external
+
+        if self.actor_user is None:
+            if required or needs_admin:
+                raise ToolPermissionDenied(name=tool.name)
+            return
+
+        membership = await self.session.execute(
+            select(OrganizationMembership).where(
+                OrganizationMembership.user_id == self.actor_user.id,
+                OrganizationMembership.organization_id == tool.organization_id,
+            )
+        )
+        record = membership.scalar_one_or_none()
+        if record is None:
+            raise ToolPermissionDenied(name=tool.name)
+        rank = _ROLE_RANK.get(str(record.role).lower(), 0)
+        if rank == 0:
+            raise ToolPermissionDenied(name=tool.name)
+
+        minimum = _ROLE_RANK["admin"] if needs_admin else _ROLE_RANK["member"]
+        if required:
+            if required == "platform.admin":
+                email = str(getattr(self.actor_user, "email", "") or "")
+                if not settings.is_platform_admin(email):
+                    raise ToolPermissionDenied(name=tool.name)
+                return
+            role_name = required.removeprefix("role:")
+            if role_name in _ROLE_RANK:
+                minimum = max(minimum, _ROLE_RANK[role_name])
+            elif required in (
+                "tools.execute",
+                "tools.read",
+                "calc.evaluate",
+                "db.query_read",
+            ) or required.endswith((".read", ".execute", ".view")):
+                minimum = max(minimum, _ROLE_RANK["member"])
+            else:
+                # admin/approve/write/delete/... and unknown scopes.
+                minimum = max(minimum, _ROLE_RANK["admin"])
+        if rank < minimum:
+            raise ToolPermissionDenied(name=tool.name)
 
     async def _check_approval(self, tool: Tool, arguments: dict[str, Any]) -> None:
         if tool.is_destructive or tool.is_external:
@@ -186,19 +271,97 @@ class ToolsService:
         expression = arguments.get("expression", "")
         if not isinstance(expression, str):
             raise ToolValidationFailed(message="expression must be a string")
-        if len(expression) > 1000:
+        if len(expression) > _CALC_MAX_EXPRESSION_CHARS:
             raise ToolValidationFailed(message="expression too long")
-        allowed = set("0123456789+-*/.() ")
-        if not all(c in allowed for c in expression):
+        allowed = set("0123456789+-*/%.() ")
+        if not expression.strip() or not all(c in allowed for c in expression):
             raise ToolValidationFailed(message="expression contains invalid characters")
         try:
-            result = eval(expression, {"__builtins__": {}}, {})
-        except Exception as exc:
+            tree = ast.parse(expression, mode="eval")
+        except SyntaxError as exc:
+            raise ToolValidationFailed(message=f"invalid expression: {exc.msg}") from exc
+        if sum(1 for _ in ast.walk(tree)) > _CALC_MAX_NODES:
+            raise ToolValidationFailed(message="expression too complex")
+        try:
+            result = self._eval_calc_node(tree.body)
+        except ToolValidationFailed:
+            raise
+        except (ArithmeticError, ValueError) as exc:
             raise ToolError(code="tool.eval_error", message=str(exc)) from exc
         return {"result": result}
 
+    def _eval_calc_node(self, node: ast.AST) -> int | float:
+        """Evaluate one arithmetic AST node with bounded intermediates."""
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+                raise ToolValidationFailed(message="only numeric literals are allowed")
+            if isinstance(node.value, int) and len(str(abs(node.value))) > (
+                _CALC_MAX_LITERAL_DIGITS
+            ):
+                raise ToolValidationFailed(message="numeric literal too large")
+            return self._check_calc_result(node.value)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = self._eval_calc_node(node.operand)
+            return self._check_calc_result(+value if isinstance(node.op, ast.UAdd) else -value)
+        if isinstance(node, ast.BinOp) and isinstance(
+            node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow)
+        ):
+            left = self._eval_calc_node(node.left)
+            right = self._eval_calc_node(node.right)
+            if isinstance(node.op, ast.Pow):
+                self._check_calc_power(left, right)
+                result: int | float = left**right
+            elif isinstance(node.op, ast.Mult):
+                self._check_calc_magnitude(left, right)
+                result = left * right
+            elif isinstance(node.op, ast.Add):
+                result = left + right
+            elif isinstance(node.op, ast.Sub):
+                result = left - right
+            elif isinstance(node.op, ast.Div):
+                result = left / right
+            elif isinstance(node.op, ast.FloorDiv):
+                result = left // right
+            else:
+                result = left % right
+            return self._check_calc_result(result)
+        raise ToolValidationFailed(message="expression contains unsupported syntax")
+
+    @staticmethod
+    def _check_calc_result(value: int | float) -> int | float:
+        if isinstance(value, float):
+            if not math.isfinite(value):
+                raise ToolValidationFailed(message="result is not finite")
+            return value
+        if value.bit_length() > _CALC_MAX_RESULT_BITS or abs(value) > _CALC_MAX_ABS_RESULT:
+            raise ToolValidationFailed(message="result too large")
+        return value
+
+    @staticmethod
+    def _check_calc_power(base: int | float, exponent: int | float) -> None:
+        if abs(exponent) > _CALC_MAX_ABS_EXPONENT:
+            raise ToolValidationFailed(message="exponent too large")
+        if base != 0 and exponent > 0:
+            # Estimate decimal digits before computing anything huge.
+            digits = exponent * math.log10(abs(base)) if abs(base) > 1 else 0.0
+            if digits > 1000:
+                raise ToolValidationFailed(message="result too large")
+
+    @staticmethod
+    def _check_calc_magnitude(left: int | float, right: int | float) -> None:
+        if isinstance(left, int) and isinstance(right, int):
+            if left.bit_length() + right.bit_length() > _CALC_MAX_RESULT_BITS:
+                raise ToolValidationFailed(message="result too large")
+
     async def _execute_db_read(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        return {"data": [], "query": arguments.get("query", "scoped read")}
+        # No scoped read implementation exists. Returning empty data as
+        # success would fabricate a result; fail honestly instead.
+        raise ToolNotImplemented(
+            message=(
+                "db.query_read is not implemented: no tenant-scoped read "
+                "path exists yet, so it cannot return data."
+            )
+        )
 
     async def _record_audit(
         self,
@@ -232,6 +395,7 @@ class ToolsService:
             raise ToolNotFound(name=str(tool_id))
         await self._check_enabled(tool)
         self._validate_input(tool, arguments)
+        await self._check_permission(tool)
         await self._check_approval(tool, arguments)
         result = await self._execute(tool, arguments)
         validated = self._validate_output(tool, result)

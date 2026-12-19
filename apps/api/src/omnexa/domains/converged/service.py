@@ -1,4 +1,17 @@
-"""Service layer for Converged Intelligence Layer (Phase 36)."""
+"""Service layer for Converged Intelligence Layer (Phase 36).
+
+Real signals only: a recommendation is created only for a candidate
+opportunity that carries at least one evidence record (the harvested
+finding from SEO/competitor/trend/content domains), and never
+duplicated while a previous recommendation for the same opportunity
+is pending/approved/executed. Run metrics report exactly what was
+considered, skipped and why, and which source domains the evidence
+came from -- no claimed analysis of domains with no findings.
+Execution on approval is honest: a workflow trigger with no matching
+workflow, or a workflow run that did not complete, leaves the
+recommendation ``approved`` (not ``executed``) with the outcome
+recorded in the action payload.
+"""
 
 from __future__ import annotations
 
@@ -6,11 +19,13 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.domains.content.schemas import ContentBriefCreate
 from omnexa.domains.content.service import ContentService
 from omnexa.domains.converged.exceptions import (
+    ConvergedIntelligenceError,
     RecommendationAlreadyDecided,
     RecommendationNotFound,
     RunNotFound,
@@ -67,9 +82,38 @@ class ConvergedIntelligenceService:
         )
         opportunities = opp_list[0]
 
-        total_findings = opp_res.total_generated
-        created_recommendations: list[ConvergedRecommendationModel] = []
+        # Real signals only + no duplicates (see module docstring).
+        existing_stmt = select(ConvergedRecommendationModel.opportunity_id).where(
+            ConvergedRecommendationModel.organization_id == organization_id,
+            ConvergedRecommendationModel.status.in_(("pending_approval", "approved", "executed")),
+            ConvergedRecommendationModel.opportunity_id.is_not(None),
+        )
+        already_recommended = set((await self.session.execute(existing_stmt)).scalars().all())
+        eligible = []
+        skipped_no_evidence = 0
+        skipped_duplicate = 0
+        evidence_by_source: dict[str, int] = {}
+        total_findings = 0
+        for opp in opportunities:
+            evidences = list(opp.evidences or [])
+            if not evidences:
+                skipped_no_evidence += 1
+                continue
+            if opp.id in already_recommended:
+                skipped_duplicate += 1
+                continue
+            eligible.append(opp)
+            total_findings += len(evidences)
+            for ev in evidences:
+                evidence_by_source[ev.source_domain] = (
+                    evidence_by_source.get(ev.source_domain, 0) + 1
+                )
 
+        # Honest provenance: only domains that actually produced evidence
+        # for eligible (non-duplicate, evidence-bearing) opportunities.
+        evidence_domains = sorted(evidence_by_source)
+        created_recommendations: list[ConvergedRecommendationModel] = []
+        sources = ", ".join(sorted(evidence_by_source)) or "none"
         run = ConvergedIntelligenceRunModel(
             organization_id=organization_id,
             initiated_by_user_id=initiated_by_user_id,
@@ -78,16 +122,35 @@ class ConvergedIntelligenceService:
             total_findings_analyzed=total_findings,
             recommendations_generated=0,
             actions_dispatched=0,
-            summary=f"Analyzed {total_findings} cross-domain findings across SEO, Competitors, and Trends.",
+            summary=(
+                f"Analyzed {total_findings} evidence findings from "
+                f"{len(eligible)} candidate opportunities "
+                f"(sources: {sources if evidence_domains else 'none — no source domains (no evidence found)'}); "
+                f"skipped {skipped_no_evidence} without evidence and "
+                f"{skipped_duplicate} already recommended."
+                + (
+                    f" Harvest errors: {'; '.join(opp_res.harvest_errors)}."
+                    if opp_res.harvest_errors
+                    else ""
+                )
+            ),
             metrics={
                 "opportunities_generated": opp_res.created_count,
                 "opportunities_updated": opp_res.updated_count,
+                "opportunities_harvested": opp_res.total_generated,
+                "candidates_considered": len(opportunities),
+                "candidates_eligible": len(eligible),
+                "skipped_no_evidence": skipped_no_evidence,
+                "skipped_duplicate": skipped_duplicate,
+                "evidence_by_source_domain": evidence_by_source,
                 "lookback_days": request.lookback_days,
+                "evidence_domains": evidence_domains,
+                "harvest_errors": opp_res.harvest_errors,
             },
         )
         await self.repository.create_run(run)
 
-        for opp in opportunities:
+        for opp in eligible:
             pillar = "Strategic Intelligence"
             action_type = "workflow_trigger"
             action_payload: dict[str, Any] = {}
@@ -222,9 +285,34 @@ class ConvergedIntelligenceService:
                     payload=payload,
                     sync=True,
                 )
-                if runs:
+                if not runs:
+                    rec.action_payload = {
+                        **rec.action_payload,
+                        "execution": {
+                            "status": "no_workflow_matched",
+                            "event_name": event_name,
+                        },
+                    }
+                elif runs[0].status == "completed":
                     rec.executed_action_id = str(runs[0].id)
                     rec.status = "executed"
+                    rec.action_payload = {
+                        **rec.action_payload,
+                        "execution": {
+                            "status": "workflow_completed",
+                            "workflow_run_id": str(runs[0].id),
+                        },
+                    }
+                else:
+                    # Dispatched but not completed (waiting approval /
+                    # failed): stay approved, record what happened.
+                    rec.action_payload = {
+                        **rec.action_payload,
+                        "execution": {
+                            "status": f"workflow_{runs[0].status}",
+                            "workflow_run_id": str(runs[0].id),
+                        },
+                    }
             elif rec.action_type == "content_brief_generation":
                 brief_req = ContentBriefCreate(
                     title=rec.title,
@@ -235,6 +323,17 @@ class ConvergedIntelligenceService:
                 brief = await self.content_service.create_brief(organization_id, brief_req)
                 rec.executed_action_id = str(brief.id)
                 rec.status = "executed"
+                rec.action_payload = {
+                    **rec.action_payload,
+                    "execution": {"status": "brief_created", "brief_id": str(brief.id)},
+                }
+            else:
+                raise ConvergedIntelligenceError(action_type=rec.action_type)
+
+        if rec.status == "executed":
+            parent_run = await self.repository.get_run(organization_id, rec.run_id)
+            if parent_run is not None:
+                parent_run.actions_dispatched = (parent_run.actions_dispatched or 0) + 1
 
         await self.session.commit()
         return self._to_rec_response(rec)

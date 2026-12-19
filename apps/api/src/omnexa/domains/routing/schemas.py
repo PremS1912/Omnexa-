@@ -115,6 +115,7 @@ class RoutingDecisionResponse(BaseModel):
     requested_role: str
     selected_model_id: str
     selected_provider: str
+    fallback_model_ids: list[str] = Field(default_factory=list)
     fallback_used: bool
     rationale: str
     decision_factors: dict[str, Any]

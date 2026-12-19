@@ -8,8 +8,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from omnexa.core.config import settings
 from omnexa.domains.routing.exceptions import (
     PrivacyViolationError,
+    RoutingNotConfigured,
     RoutingPolicyAlreadyExists,
     RoutingPolicyNotFound,
     RoutingRuleNotFound,
@@ -35,6 +37,22 @@ from omnexa.domains.routing.schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Development/test defaults only. In production a role with no matching
+# policy rule routes to AI_PROVIDER/AI_MODEL when configured and fails
+# closed (RoutingNotConfigured, 503) otherwise -- never to test-model.
+# Providers that run on the operator's own hardware. A privacy-strict
+# route may only select one of these (or a bare model id served by a
+# configured local provider) -- the requires_privacy_local flag on a
+# rule is an assertion, not proof, so the model id is checked too.
+LOCAL_PROVIDERS = frozenset({"local", "ollama", "vllm"})
+
+
+def _is_local_model(model_id: str) -> bool:
+    if "/" in model_id:
+        return model_id.split("/", 1)[0].strip().lower() in LOCAL_PROVIDERS
+    return settings.ai_provider.strip().lower() in LOCAL_PROVIDERS
+
 
 ROLE_DEFAULTS: dict[str, dict[str, Any]] = {
     "fast": {"primary": "test-model", "fallbacks": []},
@@ -222,12 +240,15 @@ class RoutingService:
         candidate_rules.sort(key=lambda x: x.priority)
 
         selected_model: str | None = None
-        selected_provider: str = "test"
+        selected_provider: str = ""
+        fallback_model_ids: list[str] = []
         fallback_used = False
         rationale = ""
 
         for rule in candidate_rules:
-            if privacy_required and not rule.requires_privacy_local:
+            if privacy_required and (
+                not rule.requires_privacy_local or not _is_local_model(rule.primary_model_id)
+            ):
                 continue
 
             if req.context_tokens and rule.max_context_tokens:
@@ -250,6 +271,7 @@ class RoutingService:
                     continue
 
             selected_model = rule.primary_model_id
+            fallback_model_ids = list(rule.fallback_model_ids or [])
             policy_name = policy.name if policy else "default"
             rationale = (
                 f'Selected primary model {selected_model} via policy "{policy_name}" '
@@ -263,14 +285,31 @@ class RoutingService:
                     message=f'No local privacy-preserving model found for role "{req.role}". Never silently downgrading to cloud.'
                 )
 
-            default_role_config = ROLE_DEFAULTS.get(
-                req.role, {"primary": "test-model", "fallbacks": []}
-            )
-            selected_model = default_role_config["primary"]
-            rationale = f'No custom policy rule matched role "{req.role}"; selected default system model {selected_model}.'
+            configured_provider = settings.ai_provider.strip().lower()
+            configured_model = settings.ai_model.strip()
+            if configured_provider and configured_provider != "test" and configured_model:
+                selected_model = f"{configured_provider}/{configured_model}"
+                rationale = (
+                    f'No custom policy rule matched role "{req.role}"; '
+                    f"selected configured default model {selected_model}."
+                )
+            elif settings.is_production:
+                raise RoutingNotConfigured()
+            else:
+                default_role_config = ROLE_DEFAULTS.get(
+                    req.role, {"primary": "test-model", "fallbacks": []}
+                )
+                selected_model = default_role_config["primary"]
+                rationale = f'No custom policy rule matched role "{req.role}"; selected default system model {selected_model}.'
 
         if "/" in selected_model:
             selected_provider = selected_model.split("/")[0]
+        elif settings.ai_provider.strip():
+            selected_provider = settings.ai_provider.strip().lower()
+        elif settings.is_production:
+            # Explicit policy rule with a bare model id and no configured
+            # provider: report honestly instead of claiming "test".
+            selected_provider = "unknown"
         else:
             selected_provider = "test"
 
@@ -303,6 +342,7 @@ class RoutingService:
             requested_role=req.role,
             selected_model_id=selected_model,
             selected_provider=selected_provider,
+            fallback_model_ids=fallback_model_ids,
             fallback_used=fallback_used,
             rationale=rationale,
             decision_factors=decision_factors,
