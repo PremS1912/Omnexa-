@@ -1,14 +1,16 @@
 """Auth domain dependencies."""
 
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.db.session import get_session
 from omnexa.domains.auth.exceptions import (
+    InsufficientPermission,
     InvalidCredentials,
     OrganizationNotFound,
 )
@@ -56,6 +58,46 @@ async def get_current_user(
     request.state.organization_id = payload["org"]
 
     return user
+
+
+async def resolve_member_organization_id(
+    request: Request,
+    user: User,
+    session: AsyncSession,
+) -> UUID:
+    """Resolve the requested organization and verify the user belongs to it.
+
+    The organization may be selected with the ``X-Organization-ID`` header
+    (multi-organization users) or defaults to the organization in the access
+    token. Either way the authenticated user must hold a membership in it;
+    a client-supplied header alone never grants access to another tenant.
+    Non-members get 403 (``InsufficientPermission``).
+    """
+    requested = request.headers.get("X-Organization-ID") or getattr(
+        request.state, "organization_id", None
+    )
+    if requested is None or requested == "":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Organization context is required",
+        )
+    try:
+        organization_id = requested if isinstance(requested, UUID) else UUID(str(requested))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid organization ID format",
+        ) from exc
+
+    membership = await session.execute(
+        select(OrganizationMembership.id).where(
+            OrganizationMembership.user_id == user.id,
+            OrganizationMembership.organization_id == organization_id,
+        )
+    )
+    if membership.scalar_one_or_none() is None:
+        raise InsufficientPermission()
+    return organization_id
 
 
 async def get_current_membership(

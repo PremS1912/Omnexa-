@@ -7,12 +7,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from omnexa.api.v1.router import api_router
 from omnexa.api.v1.routes import health
-from omnexa.core.config import settings
+from omnexa.core.config import Settings, settings
 from omnexa.core.exceptions import DomainError
 from omnexa.core.logging import configure_logging, get_logger
 from omnexa.db import close_db
@@ -32,6 +31,7 @@ from omnexa.domains.converged.exceptions import (
 from omnexa.domains.finetuning.exceptions import FineTuningError
 from omnexa.domains.integrations.exceptions import IntegrationError
 from omnexa.domains.integrations.providers import register_proof_providers
+from omnexa.domains.sandbox.exceptions import SandboxError
 from omnexa.domains.tools.exceptions import (
     ToolAlreadyExists,
     ToolNotEnabled,
@@ -42,6 +42,7 @@ from omnexa.middleware import (
     AccessLogMiddleware,
     BodyLimitMiddleware,
     CorrelationIdMiddleware,
+    HealthExemptTrustedHostMiddleware,
     RateLimitMiddleware,
     SecurityHeadersMiddleware,
 )
@@ -68,26 +69,44 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await close_db()
 
 
-def create_app() -> FastAPI:
-    """Create and configure the FastAPI application."""
+def create_app(app_settings: Settings | None = None) -> FastAPI:
+    """Create and configure the FastAPI application.
+
+    ``app_settings`` defaults to the process-wide settings; tests pass an
+    explicit instance to exercise production behaviour (trusted hosts,
+    docs off) without mutating global state.
+    """
+    cfg = settings if app_settings is None else app_settings
+    is_production = cfg.app_env.lower() == "production"
     app = FastAPI(
         title="OMNEXA API",
         version="0.1.0",
         description="AI-powered growth operating system API",
-        docs_url="/docs" if settings.app_env != "production" else None,
-        redoc_url="/redoc" if settings.app_env != "production" else None,
+        docs_url=None if is_production else "/docs",
+        redoc_url=None if is_production else "/redoc",
         lifespan=lifespan,
     )
 
-    if settings.app_env == "production":
-        app.add_middleware(TrustedHostMiddleware, allowed_hosts=["api.omnexa.invalid"])
+    # Host-header allowlist from TRUSTED_HOSTS (see core/config.py). Always
+    # enforced in production — with no hosts configured it fails closed for
+    # API routes while /healthz and /readyz stay reachable, so a platform
+    # health check (e.g. Render's) can still pass and the misconfiguration
+    # is diagnosable instead of a dead deploy. Outside production it is
+    # enforced only when hosts are explicitly configured.
+    if is_production or cfg.trusted_hosts:
+        if is_production and not cfg.trusted_hosts:
+            logger.warning(
+                "TRUSTED_HOSTS is not set in production; only /healthz and "
+                "/readyz will be reachable until it is configured"
+            )
+        app.add_middleware(HealthExemptTrustedHostMiddleware, allowed_hosts=list(cfg.trusted_hosts))
 
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
     app.add_middleware(BodyLimitMiddleware, max_body_size=10 * 1024 * 1024)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=cfg.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -284,6 +303,14 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(FineTuningError)
     async def finetuning_error_handler(request: Request, exc: FineTuningError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.as_problem(),
+            media_type="application/problem+json",
+        )
+
+    @app.exception_handler(SandboxError)
+    async def sandbox_error_handler(request: Request, exc: SandboxError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
             content=exc.as_problem(),

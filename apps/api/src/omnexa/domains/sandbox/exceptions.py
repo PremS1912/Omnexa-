@@ -8,9 +8,43 @@ from omnexa.core.exceptions import DomainError
 class SandboxError(DomainError):
     code = "sandbox.error"
     message = "A sandbox error occurred."
+    status_code = 500
 
     def __init__(self, **context: Any) -> None:
+        if "message" in context:
+            self.message = str(context["message"])
+        if "code" in context:
+            self.code = str(context["code"])
         super().__init__(**context)
+
+    def as_problem(self) -> dict[str, Any]:
+        return {
+            "type": f"https://omnexa.invalid/problems/{self.code.replace('.', '-')}",
+            "title": self.message,
+            "status": self.status_code,
+            "code": self.code,
+            "detail": self.message,
+        }
+
+
+class SandboxDisabled(SandboxError):
+    """Code execution is gated off (production without explicit opt-in)."""
+
+    code = "sandbox.disabled"
+    message = (
+        "Sandbox code execution is disabled. In production it requires "
+        "SANDBOX_ENABLED=true and SANDBOX_UNSAFE_SUBPROCESS_ACK=true "
+        "(the subprocess runtime is not a secure sandbox)."
+    )
+    status_code = 503
+
+
+class SandboxSessionNotFound(SandboxError):
+    """Session does not exist or belongs to another organization."""
+
+    code = "sandbox.session_not_found"
+    message = "Session not found"
+    status_code = 404
 
 
 class SandboxTimeout(SandboxError):

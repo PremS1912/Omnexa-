@@ -1,9 +1,17 @@
-"""Sandbox API routes."""
+"""Sandbox API routes.
+
+Every session operation is scoped to the organization in the caller's
+access token: sessions belonging to another organization return 404, the
+same as sessions that do not exist. Creating or executing a session is
+additionally gated by the sandbox settings (fail-closed in production;
+see ``Settings.sandbox_execution_allowed``). Cancel/destroy/get/list stay
+available so owners can always inspect and clean up their sessions.
+"""
 
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from starlette.requests import Request
 
 from omnexa.domains.auth.deps import get_current_user
@@ -39,12 +47,8 @@ async def get_session(
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> SandboxSessionResponse:
-    session = await service.get_session(session_id)
-    if session is None:
-        raise HTTPException(status_code=404, detail="Session not found")
     org_id = await get_organization_id(request)
-    if session.organization_id != org_id:
-        raise HTTPException(status_code=404, detail="Session not found")
+    session = await service.get_session(session_id, org_id)
     return SandboxSessionResponse.model_validate(session)
 
 
@@ -68,26 +72,30 @@ async def execute_session(
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> SandboxExecuteResponse:
-    await get_organization_id(request)
-    result = await service.execute(session_id, data)
+    org_id = await get_organization_id(request)
+    result = await service.execute(session_id, data, org_id)
     return SandboxExecuteResponse.model_validate(result)
 
 
 @router.post("/sessions/{session_id}/cancel")
 async def cancel_session(
     session_id: uuid.UUID,
+    request: Request,
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> dict[str, Any]:
-    result = await service.cancel(session_id)
+    org_id = await get_organization_id(request)
+    result = await service.cancel(session_id, org_id)
     return {"cancelled": result}
 
 
 @router.delete("/sessions/{session_id}")
 async def destroy_session(
     session_id: uuid.UUID,
+    request: Request,
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> dict[str, Any]:
-    result = await service.destroy(session_id)
+    org_id = await get_organization_id(request)
+    result = await service.destroy(session_id, org_id)
     return {"destroyed": result}
