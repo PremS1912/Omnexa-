@@ -5,6 +5,7 @@ Coordinates workflow definitions, event & schedule triggers, execution runs, and
 
 from __future__ import annotations
 
+import copy
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -12,9 +13,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from omnexa.domains.auth.roles import require_org_admin
 from omnexa.domains.jobs.schemas import JobCreate
 from omnexa.domains.jobs.service import JobsService
-from omnexa.domains.workflows.engine import WorkflowEngine
+from omnexa.domains.workflows.engine import SNAPSHOT_KEY, WorkflowEngine
 from omnexa.domains.workflows.exceptions import (
     WorkflowAlreadyExistsError,
     WorkflowApprovalAlreadyDecidedError,
@@ -172,6 +174,7 @@ class WorkflowService:
         organization_id: UUID,
         workflow_id: UUID,
         request: WorkflowRunTriggerRequest,
+        actor_user_id: UUID | None = None,
     ) -> WorkflowRunRead:
         definition = await self.repository.get_definition(organization_id, workflow_id)
         if definition is None:
@@ -180,10 +183,16 @@ class WorkflowService:
             raise WorkflowNotEnabledError(f"Workflow definition {workflow_id} is disabled")
 
         initial_context = dict(request.input_context or {})
+        initial_context[SNAPSHOT_KEY] = {
+            "workflow_id": str(definition.id),
+            "version": definition.version,
+            "steps": copy.deepcopy(definition.steps or []),
+        }
         run = WorkflowRunModel(
             organization_id=organization_id,
             workflow_id=workflow_id,
             status="pending",
+            created_by_user_id=actor_user_id,
             trigger_source=request.trigger_source,
             trigger_context=request.input_context,
             current_step_id=None,
@@ -215,6 +224,7 @@ class WorkflowService:
         event_name: str,
         payload: dict[str, Any],
         sync: bool = True,
+        actor_user_id: UUID | None = None,
     ) -> list[WorkflowRunRead]:
         """Finds all enabled workflows listening to this event and executes them."""
         definitions = await self.repository.list_enabled_definitions_by_trigger(
@@ -243,11 +253,19 @@ class WorkflowService:
                 organization_id=organization_id,
                 workflow_id=definition.id,
                 status="pending",
+                created_by_user_id=actor_user_id,
                 trigger_source="event",
                 trigger_context={"event_name": event_name, "payload": payload},
                 current_step_id=None,
                 current_step_index=0,
-                context=dict(payload),
+                context={
+                    **dict(payload),
+                    SNAPSHOT_KEY: {
+                        "workflow_id": str(definition.id),
+                        "version": definition.version,
+                        "steps": copy.deepcopy(definition.steps or []),
+                    },
+                },
             )
             created_run = await self.repository.create_run(run)
 
@@ -286,7 +304,14 @@ class WorkflowService:
                 trigger_context=definition.trigger_config,
                 current_step_id=None,
                 current_step_index=0,
-                context={"scheduled_at": _utcnow().isoformat()},
+                context={
+                    "scheduled_at": _utcnow().isoformat(),
+                    SNAPSHOT_KEY: {
+                        "workflow_id": str(definition.id),
+                        "version": definition.version,
+                        "steps": copy.deepcopy(definition.steps or []),
+                    },
+                },
             )
             created_run = await self.repository.create_run(run)
             if sync:
@@ -325,6 +350,13 @@ class WorkflowService:
             raise WorkflowApprovalAlreadyDecidedError(
                 f"Approval {approval_id} was already decided as {approval.status}"
             )
+        # Admin/owner only, and never the user who triggered the run.
+        await require_org_admin(
+            self.session,
+            organization_id,
+            actor_user_id,
+            requester_id=approval.requested_by_user_id,
+        )
 
         decision = payload.decision.lower()
         approval.status = decision
@@ -353,7 +385,7 @@ class WorkflowService:
             if decision == "approved":
                 # Resume execution from next step index
                 run.current_step_index += 1
-                run.status = "running"
+                run.status = "pending"
                 await self.repository.update_run(run)
                 if sync:
                     await self.engine.execute_run(organization_id, run.id)

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ProviderCreate(BaseModel):
@@ -21,6 +21,18 @@ class ProviderUpdate(BaseModel):
     metadata: dict[str, Any] | None = None
 
 
+def _parse_legacy_json(value: Any) -> Any:
+    """Tolerate rows written before the double-encoding fix."""
+    if isinstance(value, str):
+        import json
+
+        try:
+            return json.loads(value)
+        except ValueError:
+            return None
+    return value
+
+
 class ProviderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -31,6 +43,12 @@ class ProviderResponse(BaseModel):
     is_active: bool
     metadata: dict[str, Any] | None = Field(default=None, alias="metadata_json")
     created_at: datetime
+
+    @field_validator("metadata", mode="before")
+    @classmethod
+    def _legacy_metadata(cls, value: Any) -> Any:
+        return _parse_legacy_json(value)
+
     updated_at: datetime
 
 
@@ -71,6 +89,12 @@ class ModelResponse(BaseModel):
     input_modalities: list[str] | None = None
     output_modalities: list[str] | None = None
     created_at: datetime
+
+    @field_validator("capabilities", "input_modalities", "output_modalities", mode="before")
+    @classmethod
+    def _legacy_json(cls, value: Any) -> Any:
+        return _parse_legacy_json(value)
+
     updated_at: datetime
 
 

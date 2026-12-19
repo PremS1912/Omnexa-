@@ -21,6 +21,16 @@ from omnexa.domains.auth.models import LoginLockout, RefreshToken
 from omnexa.domains.auth.service import AuthService, hash_token
 
 
+def _refresh_from_cookie(response) -> str:  # type: ignore[no-untyped-def]
+    """Refresh token now travels only in the httpOnly cookie."""
+    assert response.json().get("refresh_token") is None or (
+        response.json().get("tokens", {}).get("refresh_token") is None
+    )
+    cookie = response.headers.get("set-cookie", "")
+    assert "omnexa_refresh_token=" in cookie
+    return cookie.split("omnexa_refresh_token=", 1)[1].split(";", 1)[0]
+
+
 def _email(label: str) -> str:
     return f"{label}-{uuid.uuid4().hex[:8]}@example.com"
 
@@ -40,11 +50,11 @@ async def test_login_sets_httponly_refresh_cookie_and_refresh_rotates(
     assert "Path=/api/v1/auth" in set_cookie
     assert "SameSite=lax" in set_cookie
 
-    first_refresh = reg.json()["tokens"]["refresh_token"]
+    first_refresh = _refresh_from_cookie(reg)
     # Cookie-only refresh (no body): client jar carries the cookie.
     refreshed = await async_client.post("/api/v1/auth/refresh", json={})
     assert refreshed.status_code == 200, refreshed.text
-    second_refresh = refreshed.json()["refresh_token"]
+    second_refresh = _refresh_from_cookie(refreshed)
     assert second_refresh != first_refresh
     assert "omnexa_refresh_token=" in refreshed.headers["set-cookie"]
 
@@ -61,12 +71,12 @@ async def test_refresh_reuse_revokes_family(async_client: AsyncClient) -> None:
     reg = await async_client.post(
         "/api/v1/auth/register", json={"email": email, "password": "password123"}
     )
-    first_refresh = reg.json()["tokens"]["refresh_token"]
+    first_refresh = _refresh_from_cookie(reg)
     refreshed = await async_client.post(
         "/api/v1/auth/refresh", json={"refresh_token": first_refresh}
     )
     assert refreshed.status_code == 200
-    current_refresh = refreshed.json()["refresh_token"]
+    current_refresh = _refresh_from_cookie(refreshed)
 
     # Replaying the rotated token is a theft signal...
     replay = await async_client.post("/api/v1/auth/refresh", json={"refresh_token": first_refresh})
@@ -84,7 +94,7 @@ async def test_expired_refresh_token_rejected(
     reg = await async_client.post(
         "/api/v1/auth/register", json={"email": email, "password": "password123"}
     )
-    refresh = reg.json()["tokens"]["refresh_token"]
+    refresh = _refresh_from_cookie(reg)
     record = (
         await session.execute(
             select(RefreshToken).where(RefreshToken.token_hash == hash_token(refresh))

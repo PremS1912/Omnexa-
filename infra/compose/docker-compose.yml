@@ -3,9 +3,15 @@
 #
 # This brings up:
 #   - postgres: PostgreSQL 16 with pgvector
-#   - api: FastAPI backend (bind-mounted for hot reload)
+#   - api: FastAPI backend (src bind-mounted for hot reload; the
+#     image venv/entrypoint are NOT shadowed — see volumes below)
 #   - worker: PostgreSQL-backed integration job runner
-#   - web: Next.js frontend (bind-mounted for hot reload)
+#   - web: Next.js frontend (production runner image, no hot reload;
+#     use `npm run dev` on the host for frontend development)
+#
+# DEV-ONLY default secrets below are for localhost development. All
+# published ports bind 127.0.0.1. Override every secret via shell/.env
+# before exposing this stack anywhere else; never reuse them.
 #
 # Migrations are run explicitly: docker compose -f infra/compose/docker-compose.yml run --rm api-migrate
 #
@@ -20,12 +26,12 @@ services:
     environment:
       POSTGRES_DB: omnexa
       POSTGRES_USER: omnexa
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-omnexa_dev_only}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ../postgres/init:/docker-entrypoint-initdb.d:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U omnexa -d omnexa"]
       interval: 5s
@@ -50,7 +56,7 @@ services:
       APP_ENV: development
       API_HOST: 0.0.0.0
       API_PORT: 8000
-      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
+      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-omnexa_dev_only}@postgres:5432/omnexa
       AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:-dev-insecure-secret-key-change-in-prod}
       INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-01234567890123456789012345678901}
       PYTHONPATH: /app/src
@@ -58,16 +64,19 @@ services:
       # AI route (ADR-0024): OmniRoute by default. With the omniroute
       # profile below, the gateway is reachable at omniroute:20128 on
       # the compose network; without it, point OMNIROUTE_BASE_URL at an
-      # OmniRoute running on the host (http://host.docker.internal:20128/v1).
+      # OmniRoute running on the host (http://host.docker.internal:20128/api/v1).
       AI_PROVIDER: ${AI_PROVIDER:-omniroute}
-      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-http://omniroute:20128/v1}
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-http://omniroute:20128/api/v1}
       OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY:-}
       OMNIROUTE_MODEL: ${OMNIROUTE_MODEL:-auto}
     volumes:
-      - ../../apps/api:/app:cached
-      - ../../packages:/app/packages:cached
+      # Mount source only: mounting apps/api over /app hides the
+      # image's /app/.venv and entrypoint and breaks a fresh clone.
+      - ../../apps/api/src:/app/src:cached
+      - ../../apps/api/migrations:/app/migrations:cached
+      - ../../apps/api/alembic.ini:/app/alembic.ini:cached
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -89,7 +98,7 @@ services:
     container_name: omnexa-worker
     environment:
       APP_ENV: development
-      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
+      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-omnexa_dev_only}@postgres:5432/omnexa
       LOG_LEVEL: debug
       WORKER_ID: ${WORKER_ID:-omnexa-worker}
       WORKER_POLL_INTERVAL_SECONDS: 1
@@ -122,11 +131,13 @@ services:
     container_name: omnexa-api-migrate
     environment:
       APP_ENV: development
-      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-changeme}@postgres:5432/omnexa
+      DATABASE_URL: postgresql+psycopg://omnexa:${POSTGRES_PASSWORD:-omnexa_dev_only}@postgres:5432/omnexa
       AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:-dev-insecure-secret-key-change-in-prod}
       INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-01234567890123456789012345678901}
     volumes:
-      - ../../apps/api:/app:cached
+      - ../../apps/api/src:/app/src:cached
+      - ../../apps/api/migrations:/app/migrations:cached
+      - ../../apps/api/alembic.ini:/app/alembic.ini:cached
     depends_on:
       postgres:
         condition: service_healthy
@@ -141,12 +152,15 @@ services:
       context: ../..
       dockerfile: infra/docker/web/Dockerfile
       target: runner
+      args:
+        NEXT_PUBLIC_API_URL: ""
     container_name: omnexa-web
     environment:
       NODE_ENV: production
-      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_API_URL: ""
+      API_PROXY_URL: http://api:8000
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - api
     networks:
@@ -166,7 +180,7 @@ services:
   # in your shell/.env first; the upstream fallback password is
   # well-known. State persists in the omniroute_data volume (/app/data).
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: diegosouzapw/omniroute:3.8.51
     container_name: omnexa-omniroute
     profiles: ["omniroute"]
     environment:

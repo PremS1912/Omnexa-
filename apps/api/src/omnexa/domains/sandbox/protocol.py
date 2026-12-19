@@ -1,6 +1,7 @@
 """Sandbox domain - runtime protocol and implementations."""
 
 import asyncio
+import shutil
 import subprocess
 import threading
 import uuid
@@ -250,18 +251,35 @@ class LocalProcessSandboxRuntime(SandboxRuntime):
 
 
 class ContainerSandboxRuntime(SandboxRuntime):
-    """Production sandbox using Docker containers.
+    """Container sandbox runtime (not provisioned in this deployment).
 
-    Provides full isolation per ADR-0013:
-    - Separate container, non-root, no capabilities
-    - Read-only root, ephemeral scratch
-    - Network disabled by default
-    - CPU, memory, process, file size, wall-clock limits
-
-    Requires Docker. Requires ADR-0016 before adoption. Until it
-    exists, LocalProcessSandboxRuntime's layered kernel isolation is
-    the strongest available option and production stays gated.
+    Detects the Docker CLI so the failure is precise: no Docker binary,
+    or Docker present but the container executor not enabled (ADR-0016
+    adoption pending). Either way it raises a typed 503 SandboxError —
+    never a bare NotImplementedError and never a fake success.
     """
+
+    def __init__(self, docker_binary: str | None = None) -> None:
+        self._docker_binary = docker_binary or shutil.which("docker")
+
+    @property
+    def docker_available(self) -> bool:
+        return self._docker_binary is not None
+
+    def _unavailable(self) -> SandboxError:
+        if not self.docker_available:
+            detail = (
+                "Container sandbox runtime is unavailable: no Docker CLI "
+                "found on this host. Use the gated subprocess runtime or "
+                "provision Docker (ADR-0016)."
+            )
+        else:
+            detail = (
+                "Container sandbox runtime is not enabled in this "
+                "deployment (Docker CLI detected, executor not adopted; "
+                "ADR-0016). No code was executed."
+            )
+        return SandboxError(code="sandbox.container_unavailable", message=detail, status_code=503)
 
     async def create_session(
         self,
@@ -270,7 +288,7 @@ class ContainerSandboxRuntime(SandboxRuntime):
         agent_run_id: str | None = None,
         limits: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        raise NotImplementedError("ContainerSandboxRuntime requires Docker (ADR-0016)")
+        raise self._unavailable()
 
     async def execute(
         self,
@@ -279,10 +297,10 @@ class ContainerSandboxRuntime(SandboxRuntime):
         timeout: int = 60,
         limits: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        raise NotImplementedError("ContainerSandboxRuntime requires Docker (ADR-0016)")
+        raise self._unavailable()
 
     async def cancel(self, session_id: str) -> bool:
-        raise NotImplementedError("ContainerSandboxRuntime requires Docker (ADR-0016)")
+        raise self._unavailable()
 
     async def destroy(self, session_id: str) -> bool:
-        raise NotImplementedError("ContainerSandboxRuntime requires Docker (ADR-0016)")
+        raise self._unavailable()

@@ -1,12 +1,13 @@
 """API Router for Converged Intelligence Layer (Phase 36)."""
 
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.db.session import get_session as get_db
-from omnexa.domains.auth.deps import get_current_user
+from omnexa.domains.auth.deps import get_current_user, get_member_organization_id
 from omnexa.domains.auth.models import User
 from omnexa.domains.converged.schemas import (
     ConvergedIntelligenceRunRequest,
@@ -28,7 +29,7 @@ router = APIRouter(prefix="/intelligence/converged", tags=["converged-intelligen
 )
 async def trigger_converged_run(
     request: ConvergedIntelligenceRunRequest,
-    organization_id: UUID = Query(..., description="Active organization context"),
+    organization_id: Annotated[UUID, Depends(get_member_organization_id)],
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ConvergedIntelligenceRunResponse:
@@ -47,7 +48,7 @@ async def trigger_converged_run(
     summary="List Converged Intelligence Runs",
 )
 async def list_converged_runs(
-    organization_id: UUID = Query(..., description="Active organization context"),
+    organization_id: Annotated[UUID, Depends(get_member_organization_id)],
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -65,7 +66,7 @@ async def list_converged_runs(
 )
 async def get_converged_run(
     run_id: UUID,
-    organization_id: UUID = Query(..., description="Active organization context"),
+    organization_id: Annotated[UUID, Depends(get_member_organization_id)],
     db: AsyncSession = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ) -> ConvergedIntelligenceRunResponse:
@@ -80,7 +81,7 @@ async def get_converged_run(
     summary="List Strategic Recommendations",
 )
 async def list_strategic_recommendations(
-    organization_id: UUID = Query(..., description="Active organization context"),
+    organization_id: Annotated[UUID, Depends(get_member_organization_id)],
     status: str | None = Query(None, description="Filter by status"),
     strategic_pillar: str | None = Query(None, description="Filter by pillar"),
     limit: int = Query(50, ge=1, le=100),
@@ -106,7 +107,7 @@ async def list_strategic_recommendations(
 )
 async def get_strategic_recommendation(
     recommendation_id: UUID,
-    organization_id: UUID = Query(..., description="Active organization context"),
+    organization_id: Annotated[UUID, Depends(get_member_organization_id)],
     db: AsyncSession = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ) -> ConvergedRecommendationResponse:
@@ -123,7 +124,7 @@ async def get_strategic_recommendation(
 async def decide_strategic_recommendation(
     recommendation_id: UUID,
     request: ConvergedRecommendationDecisionRequest,
-    organization_id: UUID = Query(..., description="Active organization context"),
+    organization_id: Annotated[UUID, Depends(get_member_organization_id)],
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ConvergedRecommendationResponse:

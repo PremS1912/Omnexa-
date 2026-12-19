@@ -75,7 +75,11 @@ describe('MemoryPanel', () => {
     await waitFor(() => expect(screen.getByText('Launch target is March.')).toBeInTheDocument());
     expect(mockApi.searchMemory).toHaveBeenCalledWith('launch');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: /Delete memory: Launch target is March/ }));
+    expect(mockApi.deleteMemory).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirm delete memory: Launch target is March/ })
+    );
     await waitFor(() => expect(mockApi.deleteMemory).toHaveBeenCalledWith('mem-1'));
   });
 
@@ -83,6 +87,6 @@ describe('MemoryPanel', () => {
     mockApi.listMemory.mockRejectedValue(new Error('api down'));
     render(<MemoryPanel />);
     await waitFor(() => expect(screen.getByText(/api down/)).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry loading memory' })).toBeInTheDocument();
   });
 });

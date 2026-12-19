@@ -1,5 +1,6 @@
 """Auth service."""
 
+import asyncio
 import hashlib
 import threading
 import time
@@ -10,7 +11,8 @@ from uuid import UUID, uuid4
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -46,6 +48,18 @@ def verify_password(password: str, password_hash: str) -> bool:
         return _hasher.verify(password_hash, password)
     except VerifyMismatchError:
         return False
+
+
+_dummy_hash: str | None = None
+
+
+def _get_dummy_hash() -> str:
+    """Argon2 hash verified for unknown users (timing-oracle defence:
+    unknown-email logins must cost the same as wrong-password ones)."""
+    global _dummy_hash
+    if _dummy_hash is None:
+        _dummy_hash = _hasher.hash("omnexa-dummy-password-for-timing")
+    return _dummy_hash
 
 
 def hash_token(token: str) -> str:
@@ -167,7 +181,7 @@ class AuthService:
         return result.scalar_one_or_none()
 
     async def get_user_by_email(self, email: str) -> User | None:
-        result = await self.session.execute(select(User).where(User.email == email))
+        result = await self.session.execute(select(User).where(User.email == email.strip().lower()))
         return result.scalar_one_or_none()
 
     async def create_user(
@@ -177,18 +191,23 @@ class AuthService:
         first_name: str | None = None,
         last_name: str | None = None,
     ) -> User:
-        existing = await self.get_user_by_email(email)
+        normalized = email.strip().lower()
+        existing = await self.get_user_by_email(normalized)
         if existing is not None:
             raise UserAlreadyExists()
 
         user = User(
-            email=email.lower(),
-            password_hash=hash_password(password),
+            email=normalized,
+            password_hash=await asyncio.to_thread(hash_password, password),
             first_name=first_name,
             last_name=last_name,
         )
         self.session.add(user)
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            raise UserAlreadyExists() from exc
         return user
 
     # -- DB-backed login lockout (migration 0024) ---------------------
@@ -196,12 +215,15 @@ class AuthService:
     def _lockout_key_hash(email: str, client_ip: str | None) -> str:
         return hashlib.sha256(f"{email.strip().lower()}|{client_ip or ''}".encode()).hexdigest()
 
-    async def _get_lockout(self, email: str, client_ip: str | None) -> LoginLockout | None:
-        result = await self.session.execute(
-            select(LoginLockout).where(
-                LoginLockout.key_hash == self._lockout_key_hash(email, client_ip)
-            )
+    async def _get_lockout(
+        self, email: str, client_ip: str | None, *, for_update: bool = False
+    ) -> LoginLockout | None:
+        query = select(LoginLockout).where(
+            LoginLockout.key_hash == self._lockout_key_hash(email, client_ip)
         )
+        if for_update:
+            query = query.with_for_update()
+        result = await self.session.execute(query)
         return result.scalar_one_or_none()
 
     @staticmethod
@@ -227,7 +249,9 @@ class AuthService:
             return False
         now = datetime.now(UTC)
         window = timedelta(seconds=max(settings.auth_rate_limit_login_window_seconds, 1))
-        row = await self._get_lockout(email, client_ip)
+        # Row lock serializes concurrent failures for the same key so
+        # increments cannot be lost (lockout race).
+        row = await self._get_lockout(email, client_ip, for_update=True)
         if row is None:
             row = LoginLockout(
                 key_hash=self._lockout_key_hash(email, client_ip),
@@ -236,6 +260,13 @@ class AuthService:
                 updated_at=now,
             )
             self.session.add(row)
+            try:
+                await self.session.flush()
+            except IntegrityError:
+                # Concurrent first failure inserted the row; take it locked.
+                await self.session.rollback()
+                row = await self._get_lockout(email, client_ip, for_update=True)
+                assert row is not None
         if now - self._aware(row.window_started_at) >= window:
             row.failure_count = 0
             row.window_started_at = now
@@ -269,6 +300,8 @@ class AuthService:
             return None
         user = await self.get_user_by_email(normalized)
         if user is None or not user.is_active:
+            # Same Argon2 cost as a wrong-password attempt.
+            await asyncio.to_thread(verify_password, password, _get_dummy_hash())
             locked = await self._record_login_failure(normalized, client_ip)
             audit_event(
                 "auth.login",
@@ -276,7 +309,7 @@ class AuthService:
                 metadata={"client_ip": client_ip, "locked": locked, "reason": "unknown_user"},
             )
             return None
-        if not verify_password(password, user.password_hash):
+        if not await asyncio.to_thread(verify_password, password, user.password_hash):
             locked = await self._record_login_failure(normalized, client_ip)
             audit_event(
                 "auth.login",
@@ -314,6 +347,18 @@ class AuthService:
                 OrganizationMembership.role == "owner",
             )
             .order_by(Organization.created_at, Organization.id)
+            .limit(1)
+        )
+        org = result.scalars().first()
+        if org is not None:
+            return org
+        # Member-only users (invited, own nothing) log into their
+        # earliest membership organization instead of failing.
+        result = await self.session.execute(
+            select(Organization)
+            .join(OrganizationMembership)
+            .where(OrganizationMembership.user_id == user_id)
+            .order_by(OrganizationMembership.joined_at, Organization.id)
             .limit(1)
         )
         return result.scalars().first()
@@ -386,7 +431,30 @@ class AuthService:
         if user is None or not user.is_active or org is None:
             return None
 
-        await self._revoke_family(family_id)
+        # Membership re-check: a removed member must not refresh forever.
+        membership = await self.get_membership(user.id, org.id)
+        if membership is None:
+            await self._revoke_family(family_id)
+            audit_event(
+                "auth.refresh",
+                outcome="membership_removed",
+                actor_id=user.id,
+                organization_id=org.id,
+            )
+            return None
+
+        # Atomic rotation claim: exactly one concurrent refresh of this
+        # token wins; the loser sees it revoked and the family is revoked
+        # as reuse. Prevents two valid token pairs from one refresh token.
+        claimed = await self.session.execute(
+            update(RefreshToken)
+            .where(RefreshToken.id == token_record.id, RefreshToken.is_revoked.is_(False))
+            .values(is_revoked=True, revoked_at=datetime.now(UTC))
+        )
+        if claimed.rowcount != 1:  # type: ignore[attr-defined]
+            await self._revoke_family(family_id)
+            return None
+        await self.session.flush()
         audit_event(
             "auth.refresh",
             outcome="success",
@@ -460,7 +528,11 @@ class OrganizationService:
 
         org = Organization(name=name, slug=slug)
         self.session.add(org)
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            raise OrganizationSlugTaken() from exc
 
         membership = OrganizationMembership(
             user_id=owner_id,

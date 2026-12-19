@@ -1,5 +1,6 @@
 """Tools API routes."""
 
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -20,6 +21,8 @@ from omnexa.domains.tools.schemas import (
 )
 from omnexa.domains.tools.service import ToolsService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(tags=["Tools"])
 
 
@@ -30,7 +33,7 @@ async def create_tool(
     user: User = Depends(get_current_user),
     service: ToolsService = Depends(get_tools_service),
 ) -> Tool:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     return await service.create_tool(org_id, tool_create)
 
 
@@ -42,7 +45,7 @@ async def list_tools(
     cursor: str | None = Query(None),
     service: ToolsService = Depends(get_tools_service),
 ) -> list[Tool]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     tools = await service.list_tools(org_id, limit=limit, cursor=cursor)
     return tools
 
@@ -54,7 +57,7 @@ async def get_tool(
     user: User = Depends(get_current_user),
     service: ToolsService = Depends(get_tools_service),
 ) -> Tool | None:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     tool = await service.get_tool(org_id, tool_id)
     if tool is None:
         raise HTTPException(status_code=404, detail="Tool not found")
@@ -69,7 +72,7 @@ async def update_tool(
     user: User = Depends(get_current_user),
     service: ToolsService = Depends(get_tools_service),
 ) -> Tool | None:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     tool = await service.update_tool(org_id, tool_id, tool_update)
     if tool is None:
         raise HTTPException(status_code=404, detail="Tool not found")
@@ -83,11 +86,14 @@ async def execute_tool(
     user: User = Depends(get_current_user),
     service: ToolsService = Depends(get_tools_service),
 ) -> ExecuteToolResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     try:
         return await service.execute_tool(org_id, execute_req)
     except ToolApprovalRequired as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
+        logger.exception("request failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=403, detail=getattr(exc, "message", "Request could not be completed")
+        ) from exc
 
 
 @router.post("/execute/by-name", response_model=ExecuteToolResponse)
@@ -97,7 +103,7 @@ async def execute_tool_by_name(
     user: User = Depends(get_current_user),
     service: ToolsService = Depends(get_tools_service),
 ) -> ExecuteToolResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     exec_req = ExecuteToolRequest(
         tool_name=execute_req.tool_name,
         arguments=execute_req.arguments,
@@ -106,4 +112,7 @@ async def execute_tool_by_name(
     try:
         return await service.execute_tool(org_id, exec_req)
     except ToolApprovalRequired as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
+        logger.exception("request failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=403, detail=getattr(exc, "message", "Request could not be completed")
+        ) from exc

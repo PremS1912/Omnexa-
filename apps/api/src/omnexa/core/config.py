@@ -1,6 +1,7 @@
 """Configuration settings."""
 
 import json
+import os
 from collections.abc import Sequence
 from functools import lru_cache
 from typing import Annotated
@@ -136,6 +137,12 @@ class Settings(BaseSettings):
     browser_max_screenshot_bytes: int = Field(
         default=1024 * 1024, gt=0, alias="BROWSER_MAX_SCREENSHOT_BYTES"
     )
+    # Operator allowlist ceiling: BROWSER_ALLOWED_HOSTS bounds every
+    # session allowlist. In production an empty ceiling denies browser
+    # sessions entirely (fail closed); outside production it is
+    # unrestricted for local development.
+    browser_max_sessions_per_org: int = Field(default=5, gt=0, alias="BROWSER_MAX_SESSIONS_PER_ORG")
+    sandbox_max_sessions_per_org: int = Field(default=5, gt=0, alias="SANDBOX_MAX_SESSIONS_PER_ORG")
 
     # Fine-tuning (Phase 27, ADR-0023). Disabled by default: the recorded
     # RTX 2060 (6 GB VRAM) cannot run LoRA/QLoRA. Starting an approved job
@@ -209,9 +216,9 @@ class Settings(BaseSettings):
     # deterministic hash embedding for development/tests only — it is
     # labelled as such in every response and is rejected in production
     # unless RAG_ALLOW_DEV_EMBEDDINGS=true is set explicitly.
-    rag_embedding_provider: str = Field(default="local_hash", alias="RAG_EMBEDDING_PROVIDER")
+    rag_embedding_provider: str = Field(default="auto", alias="RAG_EMBEDDING_PROVIDER")
     rag_embedding_gateway_provider: str = Field(
-        default="ollama", alias="RAG_EMBEDDING_GATEWAY_PROVIDER"
+        default="omniroute", alias="RAG_EMBEDDING_GATEWAY_PROVIDER"
     )
     rag_embedding_base_url: str = Field(default="", alias="RAG_EMBEDDING_BASE_URL")
     rag_embedding_api_key: str = Field(default="", alias="RAG_EMBEDDING_API_KEY")
@@ -251,9 +258,18 @@ class Settings(BaseSettings):
     # OMNIROUTE_MODEL is an OmniRoute combo id ("auto",
     # "auto/best-coding", ...). AI_BASE_URL/AI_API_KEY/AI_MODEL, when
     # set, override these for the omniroute provider too.
-    omniroute_base_url: str = Field(default="http://localhost:20128/v1", alias="OMNIROUTE_BASE_URL")
+    omniroute_base_url: str = Field(
+        default="http://localhost:20128/api/v1", alias="OMNIROUTE_BASE_URL"
+    )
     omniroute_api_key: str = Field(default="", alias="OMNIROUTE_API_KEY")
     omniroute_model: str = Field(default="auto", alias="OMNIROUTE_MODEL")
+
+    # Per-organization daily AI gateway token quota (estimated tokens,
+    # charged before the provider call). Protects the operator's
+    # upstream quota from one tenant. 0 disables the quota.
+    ai_gateway_org_daily_token_quota: int = Field(
+        default=1_000_000, ge=0, alias="AI_GATEWAY_ORG_DAILY_TOKEN_QUOTA"
+    )
 
     # Core platform middleware (Phase 2). REQUEST_TIMEOUT_SECONDS bounds
     # a whole request (health probes and the SSE chat stream are exempt;
@@ -265,6 +281,21 @@ class Settings(BaseSettings):
     max_request_body_bytes: int = Field(
         default=10 * 1024 * 1024, gt=0, alias="MAX_REQUEST_BODY_BYTES"
     )
+
+    # Database pool / statement timeout (bounded so a slow query or a
+    # connection burst cannot hang the API indefinitely).
+    db_pool_size: int = Field(default=10, gt=0, le=100, alias="DB_POOL_SIZE")
+    db_max_overflow: int = Field(default=20, ge=0, le=100, alias="DB_MAX_OVERFLOW")
+    db_pool_timeout_seconds: float = Field(default=30.0, gt=0, alias="DB_POOL_TIMEOUT_SECONDS")
+    db_statement_timeout_ms: int = Field(default=60_000, ge=0, alias="DB_STATEMENT_TIMEOUT_MS")
+    # Per-organization file storage quota (0 = unlimited).
+    files_org_quota_bytes: int = Field(
+        default=1024 * 1024 * 1024, ge=0, alias="FILES_ORG_QUOTA_BYTES"
+    )
+    # HMAC key an external eval executor uses to sign finetuning eval
+    # results. Empty (default) = no signed results can be produced, so
+    # adapter promotion stays gated.
+    finetuning_eval_signing_key: str = Field(default="", alias="FINETUNING_EVAL_SIGNING_KEY")
 
     # Logging
     log_level: str = Field(default="info", alias="LOG_LEVEL")
@@ -352,7 +383,16 @@ class Settings(BaseSettings):
         if self.sandbox_enabled is False:
             return False
         if self.app_env.lower() == "production":
-            return self.sandbox_enabled is True and self.sandbox_unsafe_subprocess_ack
+            # Production also requires kernel isolation enforcement:
+            # without it the Python socket wrapper is bypassable via
+            # ctypes and there is no authoritative network/filesystem
+            # boundary. A container/VM runtime remains the recommended
+            # deployment for untrusted code (docs/security/).
+            return (
+                self.sandbox_enabled is True
+                and self.sandbox_unsafe_subprocess_ack
+                and self.sandbox_require_kernel_isolation
+            )
         return True
 
     @field_validator("database_url", mode="after")
@@ -404,6 +444,10 @@ class Settings(BaseSettings):
         else:
             raise ValueError("TRUSTED_HOSTS must be a list of hostnames")
 
+        # Render injects the service's public hostname; trusting it makes
+        # the Blueprint work without hardcoding any owner's hostname (C3).
+        render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+        raw = [*raw, render_host] if render_host else raw
         hosts: list[str] = []
         for entry in raw:
             host = str(entry).strip().lower()
@@ -427,6 +471,42 @@ class Settings(BaseSettings):
             return self
         if self.integration_encryption_key == "dev-only-integration-key-change-me-000000":
             raise ValueError("Production environment requires a non-default encryption key")
+        if len(self.integration_encryption_key) < 32:
+            raise ValueError("INTEGRATION_ENCRYPTION_KEY must be at least 32 characters")
+        if len(self.auth_access_token_secret) < 32:
+            raise ValueError("AUTH_ACCESS_TOKEN_SECRET must be at least 32 characters")
+        if self.auth_cookie_secure is False:
+            raise ValueError("AUTH_COOKIE_SECURE must not be false in production")
+        if self.auth_cookie_samesite.strip().lower() not in ("lax", "strict", "none"):
+            raise ValueError("AUTH_COOKIE_SAMESITE must be lax, strict or none")
+        # Upstream endpoints must be HTTPS in production (localhost
+        # OmniRoute / local Ollama via AI_BASE_URL are the documented
+        # exceptions: operator-local gateways, never leave the host).
+        ai_base = self.ai_base_url.lower()
+        if ai_base and not (
+            ai_base.startswith("https://")
+            or ai_base.startswith("http://localhost")
+            or ai_base.startswith("http://127.0.0.1")
+        ):
+            raise ValueError("AI_BASE_URL must use https:// (or localhost) in production")
+        for name, url in (
+            ("FILES_S3_ENDPOINT", self.files_s3_endpoint),
+            ("GITHUB_REDIRECT_URI", self.github_redirect_uri),
+            ("SLACK_REDIRECT_URI", self.slack_redirect_uri),
+            ("SALESFORCE_REDIRECT_URI", self.salesforce_redirect_uri),
+            ("CERTINIA_REDIRECT_URI", self.certinia_redirect_uri),
+            ("GOOGLE_SEARCH_CONSOLE_REDIRECT_URI", self.google_search_console_redirect_uri),
+            ("GOOGLE_ANALYTICS_REDIRECT_URI", self.google_analytics_redirect_uri),
+        ):
+            if url and not url.lower().startswith("https://"):
+                raise ValueError(f"{name} must use https:// in production")
+        omniroute = self.omniroute_base_url.lower()
+        if omniroute and not (
+            omniroute.startswith("https://")
+            or omniroute.startswith("http://localhost")
+            or omniroute.startswith("http://127.0.0.1")
+        ):
+            raise ValueError("OMNIROUTE_BASE_URL must use https:// (or localhost) in production")
         return self
 
 

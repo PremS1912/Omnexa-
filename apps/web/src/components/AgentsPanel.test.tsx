@@ -92,7 +92,7 @@ describe('AgentsPanel', () => {
     fireEvent.change(screen.getByLabelText('Goal for Researcher'), {
       target: { value: 'Audit SEO' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Run agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Run agent Researcher' }));
     await waitFor(() =>
       expect(mockApi.startAgentRun).toHaveBeenCalledWith('agent-1', { goal: 'Audit SEO' })
     );
@@ -102,7 +102,7 @@ describe('AgentsPanel', () => {
     mockApi.startAgentRun.mockRejectedValue(new Error('No AI provider is configured.'));
     render(<AgentsPanel />);
     await waitFor(() => expect(screen.getByText('Researcher')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Run agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Run agent Researcher' }));
     await waitFor(() =>
       expect(screen.getByText(/No AI provider is configured/)).toBeInTheDocument()
     );
@@ -123,7 +123,7 @@ describe('AgentsPanel', () => {
     ]);
     render(<AgentsPanel />);
     await waitFor(() => expect(screen.getByText('Researcher')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: /Details for run run-1234/ }));
     await waitFor(() => expect(screen.getByText(/llm_call/)).toBeInTheDocument());
     expect(screen.getByText(/delegated to no child agents/)).toBeInTheDocument();
   });

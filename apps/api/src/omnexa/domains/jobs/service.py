@@ -11,12 +11,62 @@ from omnexa.core.config import settings
 from omnexa.domains.jobs.repository import JobModel, JobsRepository
 from omnexa.domains.jobs.schemas import JobCreate, JobResponse, JobStatus
 
+# Every type the worker can execute. Enqueueing anything else is
+# rejected (arbitrary types were previously accepted and could smuggle
+# internal payloads, e.g. a forged actor_user_id).
+KNOWN_JOB_TYPES = frozenset(
+    {
+        "integration.action",
+        "integration.webhook",
+        "seo.crawl",
+        "seo.gsc_sync",
+        "seo.ga_sync",
+        "competitor.analyze_gap",
+        "competitor.sync_metrics",
+        "trend.sync_signals",
+        "opportunity.generate_and_score",
+        "opportunity.compile_daily_brief",
+        "opportunity.decay_and_expire",
+        "content.generate_brief",
+        "content.generate_draft",
+        "content.evaluate_grounding",
+        "content.optimize",
+        "workflow.execute_run",
+        "workflow.resume_run",
+        "workflow.evaluate_schedules",
+        "workflow.handle_event",
+    }
+)
+# Types a user may enqueue directly via POST /jobs. Integration and
+# workflow jobs are internal: they carry approvals/run ids and must go
+# through their own domain routes.
+USER_ENQUEUEABLE_JOB_TYPES = frozenset(
+    t for t in KNOWN_JOB_TYPES if not t.startswith(("integration.", "workflow."))
+)
+
+
+class UnknownJobType(ValueError):
+    """Job type is not allowlisted."""
+
 
 class JobsService:
     def __init__(self, session: AsyncSession):
+        self.session = session
         self.repository = JobsRepository(session)
 
-    async def create_job(self, organization_id: UUID, job_create: JobCreate) -> JobResponse:
+    async def create_job(
+        self,
+        organization_id: UUID,
+        job_create: JobCreate,
+        *,
+        actor_user_id: UUID | None = None,
+    ) -> JobResponse:
+        if job_create.type not in KNOWN_JOB_TYPES:
+            raise UnknownJobType(f"Unknown job type: {job_create.type}")
+        payload = dict(job_create.payload or {})
+        if actor_user_id is not None:
+            # Actor comes from the authenticated token, never payload.
+            payload["actor_user_id"] = str(actor_user_id)
         if job_create.idempotency_key:
             existing = await self.repository.get_by_idempotency_key(
                 organization_id,
@@ -31,7 +81,7 @@ class JobsService:
             "organization_id": organization_id,
             "type": job_create.type,
             "status": JobStatus.QUEUED.value,
-            "payload": job_create.payload,
+            "payload": payload,
             "progress": 0,
             "idempotency_key": job_create.idempotency_key,
             "attempts": 0,

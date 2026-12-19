@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { JobListResponse, JobResponse } from '@omnexa/contracts';
@@ -149,5 +149,28 @@ describe('JobsList', () => {
       );
       expect(createdCells.length).toBeGreaterThan(0);
     });
+  });
+
+  it('appends the next page instead of replacing, de-duplicated by id', async () => {
+    mockApiClient.getJobs.mockResolvedValueOnce(mockJobsResponse).mockResolvedValueOnce({
+      items: [
+        createMockJob({ id: '019b...', type: 'analysis', status: 'failed', progress: 0 }),
+        createMockJob({ id: '020c...', type: 'seo', status: 'queued', progress: 0 }),
+      ],
+      next_cursor: null,
+      has_more: false,
+    });
+    render(<JobsList />);
+    await waitFor(() => expect(screen.getByText('crawl')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /load more/i }));
+    await waitFor(() => expect(screen.getByText('seo')).toBeInTheDocument());
+    // First page rows are still there; the overlapping job appears once.
+    expect(screen.getByText('crawl')).toBeInTheDocument();
+    expect(screen.getAllByText('analysis')).toHaveLength(1);
+    expect(mockApiClient.getJobs).toHaveBeenLastCalledWith({
+      cursor: 'next-cursor',
+      limit: 20,
+    });
+    expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
   });
 });

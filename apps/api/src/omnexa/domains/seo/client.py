@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import socket
 import time
 from dataclasses import dataclass, field
+from typing import Any
 from urllib.parse import urljoin, urlparse
 
 import httpx
@@ -133,7 +135,7 @@ def validate_crawl_url(
     url: str,
     allowed_domains: set[str] | None = None,
     *,
-    validate_dns: bool = False,
+    validate_dns: bool = True,
 ) -> tuple[str, str, int]:
     """Validate a URL for crawling, ensuring valid scheme, host, and allowed domain."""
     try:
@@ -161,7 +163,7 @@ def validate_crawl_url(
 
     if port < 1 or port > 65535:
         raise CrawlSecurityError(f"Invalid port: {port}", code="seo.invalid_port")
-    if port not in (80, 443, 8080, 8443, 3000, 5000, 8000, 8888):
+    if port not in (80, 443):
         raise CrawlSecurityError(
             f"Port {port} is not permitted for crawling",
             code="seo.disallowed_port",
@@ -202,6 +204,85 @@ def validate_crawl_url(
     return parsed.scheme, host, port
 
 
+class _PinnedDNSBackend:
+    """httpcore backend that connects only to DNS-validated public IPs.
+
+    Resolution happens here, at connect time, and the socket is opened
+    to the validated address itself — so a DNS answer that changes
+    between validation and connect (rebinding/TOCTOU) cannot steer the
+    crawler to a private address. TLS SNI/certificate hostname remain
+    the original host (httpcore passes it separately).
+    """
+
+    def __init__(self, allowed_domains: set[str] | None) -> None:
+        self.allowed_domains = allowed_domains
+        self._backend: Any = None
+
+    async def _get_backend(self) -> Any:
+        if self._backend is None:
+            from httpcore._backends.auto import AutoBackend
+
+            self._backend = AutoBackend()
+        return self._backend
+
+    async def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Any = None,
+    ) -> Any:
+        if port not in (80, 443):
+            raise CrawlSecurityError(
+                f"Port {port} is not permitted for crawling", code="seo.disallowed_port"
+            )
+        normalized = str(host).strip("[]").lower()
+        if self.allowed_domains is not None and not any(
+            normalized == allowed or normalized.endswith("." + allowed)
+            for allowed in self.allowed_domains
+        ):
+            raise CrawlSecurityError(
+                f"Host {host} is not in allowed domains list", code="seo.domain_not_allowed"
+            )
+        addresses = await asyncio.to_thread(resolve_and_validate_host, normalized, port)
+        backend = await self._get_backend()
+        last_error: Exception | None = None
+        for address in addresses:
+            try:
+                return await backend.connect_tcp(
+                    address,
+                    port,
+                    timeout=timeout,
+                    local_address=local_address,
+                    socket_options=socket_options,
+                )
+            except Exception as exc:  # try next validated address
+                last_error = exc
+        if last_error is not None:
+            raise last_error
+        raise CrawlSecurityError(
+            f"No valid IP addresses found for hostname {host}",
+            code="seo.dns_resolution_failed",
+        )
+
+    async def connect_unix_socket(
+        self, path: str, timeout: float | None = None, socket_options: Any = None
+    ) -> Any:
+        raise CrawlSecurityError("Unix sockets are not permitted", code="seo.ssrf_blocked")
+
+    async def sleep(self, seconds: float) -> None:
+        await asyncio.sleep(seconds)
+
+
+class _PinnedAsyncHTTPTransport(httpx.AsyncHTTPTransport):
+    def __init__(self, allowed_domains: set[str] | None, **kwargs: Any) -> None:
+        super().__init__(trust_env=False, **kwargs)
+        pool = getattr(self, "_pool", None)
+        if pool is not None:
+            pool._network_backend = _PinnedDNSBackend(allowed_domains)
+
+
 class SafeCrawlerClient:
     """Safe HTTP client with SSRF protection, redirect tracking, and resource bounds."""
 
@@ -213,14 +294,56 @@ class SafeCrawlerClient:
         max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
         allowed_domains: set[str] | None = None,
         custom_client: httpx.AsyncClient | None = None,
-        validate_dns: bool = False,
+        validate_dns: bool | None = None,
     ) -> None:
         self.user_agent = user_agent
         self.timeout_seconds = timeout_seconds
         self.max_response_bytes = max_response_bytes
         self.allowed_domains = {d.lower() for d in allowed_domains} if allowed_domains else None
         self._custom_client = custom_client
-        self.validate_dns = validate_dns
+        # DNS validation is ON by default. An injected custom_client is
+        # a code-level test seam (never user input); it skips DNS
+        # pinning unless validate_dns=True is passed explicitly.
+        self.validate_dns = validate_dns if validate_dns is not None else custom_client is None
+
+    async def _fetch_once(
+        self, url: str, headers: dict[str, str]
+    ) -> tuple[int, httpx.Headers, bytes, bool]:
+        """One streamed GET: pinned-DNS transport, hard byte cap.
+
+        The body is streamed and reading stops as soon as the cap is
+        exceeded, so an unbounded response cannot exhaust memory.
+        Returns (status, headers, body_bytes_capped, truncated).
+        """
+        if self._custom_client is not None:
+            client = self._custom_client
+            return await self._stream_capped(client, url, headers)
+        transport = _PinnedAsyncHTTPTransport(self.allowed_domains, verify=True, trust_env=False)
+        async with httpx.AsyncClient(
+            follow_redirects=False,
+            timeout=httpx.Timeout(self.timeout_seconds),
+            transport=transport,
+            trust_env=False,
+        ) as client:
+            return await self._stream_capped(client, url, headers)
+
+    async def _stream_capped(
+        self, client: httpx.AsyncClient, url: str, headers: dict[str, str]
+    ) -> tuple[int, httpx.Headers, bytes, bool]:
+        async with client.stream("GET", url, headers=headers) as response:
+            chunks: list[bytes] = []
+            total = 0
+            truncated = False
+            async for chunk in response.aiter_bytes():
+                total += len(chunk)
+                if total > self.max_response_bytes:
+                    keep = len(chunk) - (total - self.max_response_bytes)
+                    if keep > 0:
+                        chunks.append(chunk[:keep])
+                    truncated = True
+                    break
+                chunks.append(chunk)
+            return response.status_code, response.headers, b"".join(chunks), truncated
 
     async def fetch(
         self,
@@ -240,7 +363,8 @@ class SafeCrawlerClient:
 
         for hop_index in range(max_hops + 1):
             try:
-                validate_crawl_url(
+                await asyncio.to_thread(
+                    validate_crawl_url,
                     current_url,
                     self.allowed_domains,
                     validate_dns=self.validate_dns,
@@ -270,16 +394,9 @@ class SafeCrawlerClient:
                     headers["If-Modified-Since"] = conditional_since
 
             try:
-                if self._custom_client is not None:
-                    response = await self._custom_client.get(current_url, headers=headers)
-                else:
-                    async with httpx.AsyncClient(
-                        follow_redirects=False,
-                        timeout=httpx.Timeout(self.timeout_seconds),
-                        verify=True,
-                        trust_env=False,
-                    ) as client:
-                        response = await client.get(current_url, headers=headers)
+                status_code, resp_headers, raw_bytes, truncated = await self._fetch_once(
+                    current_url, headers
+                )
             except httpx.TimeoutException:
                 duration_ms = int((time.perf_counter() - start_time) * 1000)
                 return FetchResult(
@@ -302,11 +419,9 @@ class SafeCrawlerClient:
                     error=f"Connection error: {type(exc).__name__}",
                 )
 
-            status_code = response.status_code
-
             if status_code in (301, 302, 303, 307, 308):
                 redirect_chain.append(RedirectHop(url=current_url, status_code=status_code))
-                location = response.headers.get("Location")
+                location = resp_headers.get("location")
                 if not location:
                     break
                 next_url = urljoin(current_url, location)
@@ -325,24 +440,23 @@ class SafeCrawlerClient:
                 continue
 
             duration_ms = int((time.perf_counter() - start_time) * 1000)
-            content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
-            etag = response.headers.get("etag")
-            last_modified = response.headers.get("last-modified")
-            x_robots = response.headers.get("x-robots-tag")
+            content_type = resp_headers.get("content-type", "").split(";")[0].strip().lower()
+            etag = resp_headers.get("etag")
+            last_modified = resp_headers.get("last-modified")
+            x_robots = resp_headers.get("x-robots-tag")
 
-            raw_bytes = response.content
-            if len(raw_bytes) > self.max_response_bytes:
-                body_text = raw_bytes[: self.max_response_bytes].decode("utf-8", errors="replace")
-                error_msg = f"Response exceeded maximum size of {self.max_response_bytes} bytes"
-            else:
-                body_text = response.text
-                error_msg = None
+            body_text = raw_bytes.decode("utf-8", errors="replace")
+            error_msg = (
+                f"Response exceeded maximum size of {self.max_response_bytes} bytes"
+                if truncated
+                else None
+            )
 
             return FetchResult(
                 url=url,
                 final_url=current_url,
                 status_code=status_code,
-                headers=dict(response.headers),
+                headers=dict(resp_headers),
                 body=body_text,
                 content_type=content_type,
                 content_length=len(raw_bytes),

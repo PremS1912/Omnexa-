@@ -2,15 +2,22 @@
 
 **Status:** P33 Canonical Operational Standard
 
+> **Reality check (2026-12-19):** there is no staging environment, no
+> GHCR image promotion, and no automated backup schedule today. The
+> only real deployment is the Render Blueprint
+> ([deploy-render.md](deploy-render.md)) and/or single-host Compose
+> (`infra/compose/docker-compose.prod.yml`). Sections below describing
+> staging/GHCR/promotion are the target process, not current fact —
+> do not cite them as evidence a step happened.
+
+
 ---
 
 ## 1. Overview & Policy
 
 - **Engine:** PostgreSQL 16 with `pgvector` extension.
 - **Backup Format:** PostgreSQL custom archive format (`pg_dump -Fc`), compressed, preserving table structures, blobless metadata, and vector indexes.
-- **Frequency:**
-  - Automated Nightly Snapshots (02:00 UTC).
-  - Pre-Deployment Snapshots prior to every production database migration.
+- **Frequency (target; NOT automated today):** nightly + pre-deployment snapshots. Until a scheduler exists, the owner runs `scripts/ops/backup.sh` manually / via their own cron, and Render free Postgres expiry makes this urgent (deploy-render.md).
 - **Retention:**
   - Daily backups: 30 days.
   - Weekly backups: 90 days.

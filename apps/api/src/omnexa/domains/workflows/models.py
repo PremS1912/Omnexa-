@@ -81,6 +81,9 @@ class WorkflowRunModel(Base):
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="pending", index=True
     )  # pending, running, waiting_approval, completed, failed, cancelled, timed_out
+    created_by_user_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     trigger_source: Mapped[str] = mapped_column(
         String(32), nullable=False, default="manual"
     )  # manual, schedule, event
@@ -192,6 +195,9 @@ class WorkflowApprovalModel(Base):
     )  # pending, approved, rejected
     prompt_message: Mapped[str] = mapped_column(Text, nullable=False)
     context_summary: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    requested_by_user_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     decided_by: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

@@ -55,7 +55,7 @@ class TestJobsEndpoints:
         """Test creating a job returns 202."""
         response = await async_client.post(
             "/api/v1/jobs",
-            json={"type": "test", "payload": {"key": "value"}},
+            json={"type": "seo.crawl", "payload": {"key": "value"}},
             headers={"Authorization": f"Bearer {auth_token}"},
         )
         assert response.status_code == 202
@@ -78,7 +78,7 @@ class TestJobsEndpoints:
         """Test getting a job by ID."""
         create_response = await async_client.post(
             "/api/v1/jobs",
-            json={"type": "test", "payload": {}},
+            json={"type": "seo.crawl", "payload": {}},
             headers={"Authorization": f"Bearer {auth_token}"},
         )
         job_id = create_response.json()["job_id"]
@@ -89,7 +89,7 @@ class TestJobsEndpoints:
         assert response.status_code == 200
         data = response.json()
         assert data["id"] == job_id
-        assert data["type"] == "test"
+        assert data["type"] == "seo.crawl"
         assert data["status"] == "queued"
 
     @pytest.mark.asyncio
@@ -106,7 +106,7 @@ class TestJobsEndpoints:
         """Test listing jobs returns paginated response."""
         await async_client.post(
             "/api/v1/jobs",
-            json={"type": "test", "payload": {}},
+            json={"type": "seo.crawl", "payload": {}},
             headers={"Authorization": f"Bearer {auth_token}"},
         )
         response = await async_client.get(
@@ -125,7 +125,7 @@ class TestJobsEndpoints:
         """Test listing jobs with status filter."""
         await async_client.post(
             "/api/v1/jobs",
-            json={"type": "test", "payload": {}},
+            json={"type": "seo.crawl", "payload": {}},
             headers={"Authorization": f"Bearer {auth_token}"},
         )
         response = await async_client.get(
@@ -141,16 +141,16 @@ class TestJobsEndpoints:
         """Test listing jobs with type filter."""
         await async_client.post(
             "/api/v1/jobs",
-            json={"type": "crawl", "payload": {}},
+            json={"type": "seo.crawl", "payload": {}},
             headers={"Authorization": f"Bearer {auth_token}"},
         )
         response = await async_client.get(
-            "/api/v1/jobs?type=crawl",
+            "/api/v1/jobs?type=seo.crawl",
             headers={"Authorization": f"Bearer {auth_token}"},
         )
         assert response.status_code == 200
         data = response.json()
-        assert all(item["type"] == "crawl" for item in data["items"])
+        assert all(item["type"] == "seo.crawl" for item in data["items"])
 
 
 class TestJobsServiceUnit:
@@ -165,11 +165,11 @@ class TestJobsServiceUnit:
         org_id = uuid.uuid4()
         created = await service.create_job(
             organization_id=org_id,
-            job_create=JobCreate(type="unit-test", payload={"test": True}),
+            job_create=JobCreate(type="seo.crawl", payload={"test": True}),
         )
         assert created.id is not None
         assert created.status.value == "queued"
-        assert created.type == "unit-test"
+        assert created.type == "seo.crawl"
 
     @pytest.mark.asyncio
     async def test_get_job_by_id(self, session):
@@ -180,7 +180,7 @@ class TestJobsServiceUnit:
         org_id = uuid.uuid4()
         created = await service.create_job(
             organization_id=org_id,
-            job_create=JobCreate(type="test", payload={}),
+            job_create=JobCreate(type="seo.crawl", payload={}),
         )
         fetched = await service.get_job(organization_id=org_id, job_id=created.id)
         assert fetched is not None
@@ -195,11 +195,11 @@ class TestJobsServiceUnit:
         org_id = uuid.uuid4()
         await service.create_job(
             organization_id=org_id,
-            job_create=JobCreate(type="a", payload={}),
+            job_create=JobCreate(type="seo.crawl", payload={}),
         )
         await service.create_job(
             organization_id=org_id,
-            job_create=JobCreate(type="b", payload={}),
+            job_create=JobCreate(type="competitor.sync_metrics", payload={}),
         )
         jobs = await service.list_jobs(organization_id=org_id, limit=10)
         assert len(jobs) == 2

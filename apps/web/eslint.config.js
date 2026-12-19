@@ -5,19 +5,22 @@ const { FlatCompat } = require('@eslint/eslintrc');
 
 const compat = new FlatCompat({ baseDirectory: __dirname });
 
-module.exports = [
-  {
-    ignores: [
-      'node_modules/',
-      'dist/',
-      'build/',
-      '.next/',
-      '*.config.*',
-      'tests/e2e/',
-      'next-env.d.ts',
-    ],
-  },
-  ...compat.config({
+const nodeGlobals = {
+  console: 'readonly',
+  process: 'readonly',
+  Buffer: 'readonly',
+  setTimeout: 'readonly',
+  clearTimeout: 'readonly',
+  setInterval: 'readonly',
+  clearInterval: 'readonly',
+  URL: 'readonly',
+};
+
+// Type-checked TS rules apply to TS/TSX only (src + e2e + configs);
+// plain JS (scripts, configs, service worker) gets its own blocks
+// below so nothing is silently unlinted.
+const tsConfigs = compat
+  .config({
     parser: '@typescript-eslint/parser',
     parserOptions: {
       ecmaVersion: 'latest',
@@ -89,5 +92,67 @@ module.exports = [
         },
       },
     ],
-  }),
+  })
+  .map((config) => ({ files: ['**/*.ts', '**/*.tsx'], ...config }));
+
+module.exports = [
+  {
+    ignores: [
+      'node_modules/',
+      'dist/',
+      'build/',
+      '.next/',
+      'coverage/',
+      'playwright-report/',
+      'test-results/',
+      'next-env.d.ts',
+    ],
+  },
+  ...tsConfigs,
+  {
+    files: ['scripts/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: nodeGlobals,
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    files: ['*.config.js', 'prettier.config.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'commonjs',
+      globals: { ...nodeGlobals, module: 'writable', require: 'readonly', __dirname: 'readonly' },
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    files: ['public/sw.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'script',
+      globals: {
+        self: 'readonly',
+        caches: 'readonly',
+        fetch: 'readonly',
+        URL: 'readonly',
+        Response: 'readonly',
+        AbortController: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        console: 'readonly',
+      },
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
 ];

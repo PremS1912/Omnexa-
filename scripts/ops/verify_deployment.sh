@@ -39,7 +39,11 @@ if [[ "${WEB_STATUS}" != "200" ]]; then
 fi
 echo "    Frontend status: HTTP ${WEB_STATUS} OK"
 
-# 4. OpenAPI Contract & Version Verification
+# 4. OpenAPI schema (skip with SKIP_OPENAPI=1 where docs are disabled
+# in production — a 404 there is a configuration choice, not an outage)
+if [[ "${SKIP_OPENAPI:-}" == "1" ]]; then
+  echo "--> Skipping /openapi.json check (SKIP_OPENAPI=1)"
+else
 echo "--> Checking API OpenAPI Schema (/openapi.json)..."
 SCHEMA_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${API_URL}/openapi.json" || { echo "ERROR: /openapi.json check failed" >&2; exit 1; })
 if [[ "${SCHEMA_STATUS}" != "200" ]]; then
@@ -47,6 +51,7 @@ if [[ "${SCHEMA_STATUS}" != "200" ]]; then
   exit 1
 fi
 echo "    OpenAPI schema: HTTP ${SCHEMA_STATUS} OK"
+fi
 
 echo "===================================================================="
 echo "SUCCESS: All post-deployment health and smoke checks passed."

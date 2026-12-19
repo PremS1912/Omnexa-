@@ -1,3 +1,20 @@
+# Production Compose (single host). Read before use:
+# - TLS: this stack serves plain HTTP on :80 via nginx. Put a TLS
+#   terminator in front (cloud LB / Caddy / nginx with certs) or add
+#   a 443 server block with mounted certificates; do not expose :80
+#   to the internet as-is. HSTS etc. belong at the terminator.
+# - Required env: POSTGRES_PASSWORD (single source; DATABASE_URL is
+#   derived), AUTH_ACCESS_TOKEN_SECRET, INTEGRATION_ENCRYPTION_KEY,
+#   TRUSTED_HOSTS (JSON list incl. your public hostname),
+#   CORS_ORIGINS (JSON list; same-origin web needs no entry but the
+#   API requires the var to be explicit).
+# - Migrations run ONCE in api-migrate; api/worker wait for it and
+#   have RUN_MIGRATIONS=false (no concurrent alembic race).
+# - Web is same-origin: NEXT_PUBLIC_API_URL="" baked at build,
+#   API_PROXY_URL=http://api:8000 at runtime.
+# - AI/files/search vars pass through from the shell/.env; unset =
+#   those features fail closed. FILES_STORAGE_BACKEND=local writes to
+#   the api container filesystem (lost on recreate) — use s3.
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -31,15 +48,41 @@ services:
       AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:?AUTH_ACCESS_TOKEN_SECRET is required}
       INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:?INTEGRATION_ENCRYPTION_KEY is required}
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:?TRUSTED_HOSTS is required (JSON list incl. public hostname)}
+      RUN_MIGRATIONS: "false"
+      AI_PROVIDER: ${AI_PROVIDER:-omniroute}
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-}
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY:-}
+      OMNIROUTE_MODEL: ${OMNIROUTE_MODEL:-auto}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      FILES_STORAGE_BACKEND: ${FILES_STORAGE_BACKEND:-local}
+      FILES_S3_BUCKET: ${FILES_S3_BUCKET:-}
+      FILES_S3_ENDPOINT: ${FILES_S3_ENDPOINT:-}
+      FILES_S3_REGION: ${FILES_S3_REGION:-us-east-1}
+      FILES_S3_ACCESS_KEY: ${FILES_S3_ACCESS_KEY:-}
+      FILES_S3_SECRET_KEY: ${FILES_S3_SECRET_KEY:-}
+      SEARCH_PROVIDER: ${SEARCH_PROVIDER:-}
+      SEARCH_API_KEY: ${SEARCH_API_KEY:-}
+      RAG_EMBEDDING_PROVIDER: ${RAG_EMBEDDING_PROVIDER:-}
+      RAG_EMBEDDING_BASE_URL: ${RAG_EMBEDDING_BASE_URL:-}
+      RAG_EMBEDDING_API_KEY: ${RAG_EMBEDDING_API_KEY:-}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-}
+      PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     expose:
       - "8000"
     depends_on:
       postgres:
         condition: service_healthy
+      api-migrate:
+        condition: service_completed_successfully
     networks:
       - omnexa-internal
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
   worker:
     build:
@@ -58,13 +101,25 @@ services:
       WORKER_POLL_INTERVAL_SECONDS: ${WORKER_POLL_INTERVAL_SECONDS:-1}
       WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-30}
       WORKER_MAX_ATTEMPTS: ${WORKER_MAX_ATTEMPTS:-3}
+      AI_PROVIDER: ${AI_PROVIDER:-omniroute}
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-}
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY:-}
+      FILES_STORAGE_BACKEND: ${FILES_STORAGE_BACKEND:-local}
+      FILES_S3_BUCKET: ${FILES_S3_BUCKET:-}
+      FILES_S3_ENDPOINT: ${FILES_S3_ENDPOINT:-}
+      FILES_S3_ACCESS_KEY: ${FILES_S3_ACCESS_KEY:-}
+      FILES_S3_SECRET_KEY: ${FILES_S3_SECRET_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
+      api-migrate:
+        condition: service_completed_successfully
     networks:
       - omnexa-internal
     command: ["python", "/app/worker.py"]
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
   api-migrate:
     build:
@@ -83,19 +138,22 @@ services:
     networks:
       - omnexa-internal
     command: ["alembic", "upgrade", "head"]
-    profiles:
-      - migrate
+    restart: "no"
 
   web:
     build:
       context: ../..
       dockerfile: infra/docker/web/Dockerfile
       target: runner
+      args:
+        NEXT_PUBLIC_API_URL: ""
     container_name: omnexa-web
     environment:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      NEXT_PUBLIC_API_URL: ""
+      API_PROXY_URL: http://api:8000
     expose:
       - "3000"
     depends_on:
@@ -104,6 +162,8 @@ services:
     networks:
       - omnexa-internal
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
   reverse-proxy:
     image: nginx:1.27-alpine
@@ -120,6 +180,8 @@ services:
     networks:
       - omnexa-internal
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   postgres_data:

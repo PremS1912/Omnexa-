@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -175,6 +175,47 @@ class WorkflowRepository:
         run.updated_at = _utcnow()
         await self.session.flush()
         return run
+
+    async def claim_run(
+        self, organization_id: UUID, run_id: UUID, *, stale_after_seconds: int = 900
+    ) -> bool:
+        """Atomically claim a run for execution (no duplicate executors).
+
+        Claimable: pending/queued runs, plus ``running`` runs whose last
+        update is stale (crashed executor). A fresh ``running`` run is
+        already owned by another executor and is not claimed again.
+        """
+        now = _utcnow()
+        stale_before = now - timedelta(seconds=stale_after_seconds)
+        stmt = (
+            update(WorkflowRunModel)
+            .where(
+                WorkflowRunModel.organization_id == organization_id,
+                WorkflowRunModel.id == run_id,
+                (
+                    WorkflowRunModel.status.in_(("pending", "queued"))
+                    | (
+                        (WorkflowRunModel.status == "running")
+                        & (WorkflowRunModel.updated_at < stale_before)
+                    )
+                ),
+            )
+            .values(status="running", updated_at=now)
+        )
+        result = await self.session.execute(stmt)
+        await self.session.flush()
+        return bool(getattr(result, "rowcount", 0))
+
+    async def get_run_status(self, organization_id: UUID, run_id: UUID) -> str | None:
+        """Fresh status read (bypasses the identity map) for cancel checks."""
+        result = await self.session.execute(
+            select(WorkflowRunModel.status).where(
+                WorkflowRunModel.organization_id == organization_id,
+                WorkflowRunModel.id == run_id,
+            )
+        )
+        value = result.scalar_one_or_none()
+        return str(value) if value is not None else None
 
     # =========================================================================
     # Workflow Step Runs

@@ -10,7 +10,7 @@ an authenticated user, per invocation.
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.core.config import Settings
 from omnexa.core.logging import get_logger
+from omnexa.domains.auth.roles import require_org_admin
 from omnexa.domains.browser.driver import BrowserDriver
 from omnexa.domains.browser.exceptions import (
     BrowserActionNotFound,
@@ -52,6 +53,8 @@ logger = get_logger(__name__)
 # text/secrets are never persisted. If the API process restarts, approval
 # fails explicitly and the action must be re-requested.
 _PENDING_ARGUMENTS: dict[UUID, dict[str, Any]] = {}
+# Pending approvals expire: a stale approval must never execute.
+PENDING_APPROVAL_TTL_SECONDS = 900
 
 _MAX_SELECTOR_LENGTH = 500
 _MAX_TEXT_LENGTH = 10000
@@ -88,6 +91,12 @@ class BrowserService:
             raise BrowserDisabled()
         allowed_hosts = normalize_allowed_hosts(data.allowed_hosts)
         self._check_global_ceiling(allowed_hosts)
+        active = await self.repo.count_active_sessions(organization_id)
+        if active >= self.settings.browser_max_sessions_per_org:
+            raise BrowserValidationFailed(
+                message="Browser session quota reached for this organization; "
+                "close a session first."
+            )
         browser_session = BrowserSession(
             organization_id=organization_id,
             created_by_user_id=self.actor_user_id,
@@ -182,6 +191,9 @@ class BrowserService:
     ) -> BrowserAction:
         browser_session = await self._require_active_session(organization_id, session_id)
         action = await self._require_pending_action(organization_id, session_id, action_id)
+        await require_org_admin(
+            self.session, organization_id, self.actor_user_id, requester_id=action.actor_user_id
+        )
         arguments = _PENDING_ARGUMENTS.pop(action_id, None)
         if arguments is None:
             action.status = "failed"
@@ -205,6 +217,9 @@ class BrowserService:
     ) -> BrowserAction:
         await self.get_session(organization_id, session_id)
         action = await self._require_pending_action(organization_id, session_id, action_id)
+        await require_org_admin(
+            self.session, organization_id, self.actor_user_id, requester_id=action.actor_user_id
+        )
         _PENDING_ARGUMENTS.pop(action_id, None)
         action.status = "denied"
         action.finished_at = _now()
@@ -307,6 +322,19 @@ class BrowserService:
             raise BrowserActionNotFound()
         if action.status != "pending_approval":
             raise BrowserActionNotPending()
+        created = action.created_at
+        if created is not None:
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=UTC)
+            if datetime.now(UTC) - created > timedelta(seconds=PENDING_APPROVAL_TTL_SECONDS):
+                _PENDING_ARGUMENTS.pop(action_id, None)
+                action.status = "expired"
+                action.error = "Pending approval expired; re-request the action."
+                action.finished_at = _now()
+                await self.repo.flush()
+                raise BrowserActionNotPending(
+                    message="Pending approval expired; re-request the action."
+                )
         return action
 
     async def _check_action_budget(self, organization_id: UUID, session_id: UUID) -> None:
@@ -319,6 +347,11 @@ class BrowserService:
     def _check_global_ceiling(self, allowed_hosts: list[str]) -> None:
         ceiling_raw = self.settings.browser_allowed_hosts.strip()
         if not ceiling_raw:
+            if self.settings.is_production:
+                raise BrowserValidationFailed(
+                    message="Browser sessions are disabled: the operator "
+                    "allowlist ceiling (BROWSER_ALLOWED_HOSTS) is empty."
+                )
             return
         ceiling = normalize_allowed_hosts([part for part in ceiling_raw.split(",") if part.strip()])
         for pattern in allowed_hosts:

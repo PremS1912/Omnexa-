@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -84,6 +84,14 @@ class SandboxService:
         self, organization_id: UUID, data: SandboxSessionCreate
     ) -> SandboxSession:
         self._require_execution_enabled()
+        active = await self.repo.count_active_sessions(organization_id)
+        if active >= self._settings.sandbox_max_sessions_per_org:
+            raise SandboxError(
+                message="Sandbox session quota reached for this organization; "
+                "destroy a session first.",
+                code="sandbox.quota_exceeded",
+                status_code=429,
+            )
         # Store the effective (clamped) limits so the DB row always
         # shows what will actually be enforced.
         effective_limits = SandboxLimits.from_mapping(
@@ -103,13 +111,32 @@ class SandboxService:
         )
         return await self.repo.create_session(session)
 
+    async def _cleanup_stuck(self, session: SandboxSession) -> SandboxSession:
+        """Sessions stuck in creating/running past their wall-clock
+        budget (crashed executor/restart) are marked failed, not left
+        in a live-looking state forever."""
+        if session.status in ("creating", "running"):
+            limits = session.resource_limits or {}
+            budget = int(limits.get("wall_clock_seconds") or 60) + 300
+            reference = session.started_at or session.created_at
+            if reference is not None:
+                if reference.tzinfo is None:
+                    reference = reference.replace(tzinfo=UTC)
+                if datetime.now(UTC) - reference > timedelta(seconds=budget):
+                    session.status = "failed"
+                    session.stderr = "Session exceeded its wall-clock budget and was reaped."
+                    session.finished_at = datetime.now(UTC)
+                    await self.repo.update_session(session)
+        return session
+
     async def get_session(self, session_id: UUID, organization_id: UUID) -> SandboxSession:
-        return await self._get_owned_session(session_id, organization_id)
+        return await self._cleanup_stuck(await self._get_owned_session(session_id, organization_id))
 
     async def list_sessions(
         self, organization_id: UUID, *, limit: int = 20
     ) -> list[SandboxSession]:
-        return await self.repo.list_sessions(organization_id, limit=limit)
+        sessions = await self.repo.list_sessions(organization_id, limit=limit)
+        return [await self._cleanup_stuck(session) for session in sessions]
 
     async def execute(
         self,
@@ -152,10 +179,12 @@ class SandboxService:
         except Exception as exc:
             logger.error(f"Sandbox execution error: {type(exc).__name__}: {exc}")
             session.status = "failed"
-            session.stderr = str(exc)
+            session.stderr = f"{type(exc).__name__}: execution failed"
             session.finished_at = datetime.now(UTC)
             await self.repo.update_session(session)
-            raise SandboxError(code="sandbox.execution_error", message=str(exc)) from exc
+            raise SandboxError(
+                code="sandbox.execution_error", message="Sandbox execution failed"
+            ) from exc
 
     async def cancel(self, session_id: UUID, organization_id: UUID) -> bool:
         session = await self._get_owned_session(session_id, organization_id)
@@ -183,9 +212,7 @@ class SandboxService:
         """
         allowed = self._settings.sandbox_execution_allowed()
         if self._settings.is_production:
-            gate_detail = (
-                "production: requires SANDBOX_ENABLED=true and SANDBOX_UNSAFE_SUBPROCESS_ACK=true"
-            )
+            gate_detail = "production: requires SANDBOX_ENABLED=true, SANDBOX_UNSAFE_SUBPROCESS_ACK=true and SANDBOX_REQUIRE_KERNEL_ISOLATION=true"
         elif self._settings.sandbox_enabled is False:
             gate_detail = "disabled by SANDBOX_ENABLED=false"
         else:

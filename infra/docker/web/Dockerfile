@@ -16,7 +16,10 @@ COPY . .
 
 # NEXT_PUBLIC_* values are inlined at build time. Hosts such as Render
 # pass service env vars as Docker build args, so declare it here.
-ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+# Empty default = same-origin browser calls + server-side rewrite
+# (API_PROXY_URL/API_PROXY_HOSTPORT at runtime). Set only for legacy
+# direct browser->API mode.
+ARG NEXT_PUBLIC_API_URL=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
 # Build the application
@@ -36,6 +39,9 @@ RUN addgroup --system --gid 1001 nodejs && \
 # Copy built application
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
+# PWA manifest, service worker, offline page, icons (H16: without this
+# they 404 in the deployed image).
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
 
 USER nextjs
 
@@ -43,5 +49,8 @@ EXPOSE 3000
 
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT:-3000}/" || exit 1
 
 CMD ["node", "apps/web/server.js"]

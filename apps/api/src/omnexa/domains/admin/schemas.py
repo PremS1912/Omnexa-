@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # ---------------------------------------------------------------------------
 # Organization & User Management
@@ -150,6 +150,13 @@ class SystemSettingRead(BaseModel):
     is_secret: bool
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="after")
+    def _mask_secret_value(self) -> "SystemSettingRead":
+        # Secret values are write-only over the API: never echo them.
+        if self.is_secret:
+            self.value = dict.fromkeys(self.value, "********") or {"value": "********"}
+        return self
 
 
 class SystemSettingListResponse(BaseModel):

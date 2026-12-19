@@ -15,14 +15,6 @@ const RING = '#0ea5e9'; // primary-500
 const RING_LIGHT = '#7dd3fc'; // primary-300
 const WHITE = '#f8fafc'; // slate-50
 
-/** Every icon route the PWA references; manifest/layout/SW point here. */
-export const PWA_ICON_ROUTES = [
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon.png',
-] as const;
-
 export function renderPwaIcon(size: number, maskable = false): ImageResponse {
   // Maskable icons must keep artwork inside the central 80% safe zone.
   const scale = maskable ? 0.882 : 1;

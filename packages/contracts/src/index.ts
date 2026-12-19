@@ -1524,10 +1524,7 @@ export type components = {
     };
     /** AgentDefinitionCreate */
     AgentDefinitionCreate: {
-      /**
-       * Allowed Tools
-       * @default []
-       */
+      /** Allowed Tools */
       allowed_tools?: string[];
       /**
        * Can Delegate
@@ -1645,6 +1642,11 @@ export type components = {
     };
     /** AgentRunCreate */
     AgentRunCreate: {
+      /**
+       * Execute
+       * @default true
+       */
+      execute?: boolean;
       /** Goal */
       goal?: string | null;
     };
@@ -3594,6 +3596,8 @@ export type components = {
     EvalRunCreate: {
       /** Candidate Model Id */
       candidate_model_id?: string | null;
+      /** Executor Signature */
+      executor_signature?: string | null;
       /** Label */
       label: string;
       /** Outputs */
@@ -3945,6 +3949,38 @@ export type components = {
       rules?: {
         [key: string]: unknown;
       } | null;
+    };
+    /**
+     * GatewayChatMessage
+     * @description One client-supplied chat message.
+     *
+     * Roles are restricted: at most one ``system`` message and only as
+     * the first message; ``tool``/``function`` roles are never accepted
+     * from clients (they would fabricate tool results in history).
+     */
+    GatewayChatMessage: {
+      /** Content */
+      content: string;
+      /** Role */
+      role: string;
+    };
+    /**
+     * GatewayChatRequest
+     * @description Validated gateway chat request (replaces the former raw dict).
+     */
+    GatewayChatRequest: {
+      /** Max Tokens */
+      max_tokens?: number | null;
+      /** Messages */
+      messages: components["schemas"]["GatewayChatMessage"][];
+      /** Model */
+      model?: string | null;
+      /** Provider */
+      provider?: string | null;
+      /** Temperature */
+      temperature?: number | null;
+      /** Timeout */
+      timeout?: number | null;
     };
     /** GatewayResponse */
     GatewayResponse: {
@@ -4640,8 +4676,11 @@ export type components = {
       model?: string | null;
       /** Provider */
       provider?: string | null;
-      /** Role */
-      role: string;
+      /**
+       * Role
+       * @default user
+       */
+      role?: string;
       /** Usage Completion Tokens */
       usage_completion_tokens?: number | null;
       /** Usage Prompt Tokens */
@@ -4749,7 +4788,10 @@ export type components = {
       max_output_tokens?: number | null;
       /** Output Modalities */
       output_modalities?: string[] | null;
-      /** Provider Id */
+      /**
+       * Provider Id
+       * Format: uuid
+       */
       provider_id: string;
       /**
        * Supports Reasoning
@@ -5595,6 +5637,19 @@ export type components = {
        * Format: date-time
        */
       updated_at: string;
+    };
+    /** ProviderUpdate */
+    ProviderUpdate: {
+      /** Description */
+      description?: string | null;
+      /** Display Name */
+      display_name?: string | null;
+      /** Is Active */
+      is_active?: boolean | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
     };
     /**
      * RadarItemResponse
@@ -8125,6 +8180,7 @@ export type operations = {
         target_type?: string | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -8149,6 +8205,7 @@ export type operations = {
         organization_id?: string | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -8168,6 +8225,11 @@ export type operations = {
   };
   /** Create feature flag */
   create_feature_flag_api_v1_admin_feature_flags_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["FeatureFlagCreate"];
@@ -8191,6 +8253,9 @@ export type operations = {
   /** Get feature flag by ID */
   get_feature_flag_api_v1_admin_feature_flags__flag_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         flag_id: string;
       };
@@ -8213,6 +8278,9 @@ export type operations = {
   /** Delete feature flag */
   delete_feature_flag_api_v1_admin_feature_flags__flag_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         flag_id: string;
       };
@@ -8233,6 +8301,9 @@ export type operations = {
   /** Update feature flag */
   update_feature_flag_api_v1_admin_feature_flags__flag_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         flag_id: string;
       };
@@ -8259,11 +8330,22 @@ export type operations = {
   };
   /** Get platform system health overview */
   get_system_health_overview_api_v1_admin_health_overview_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
           "application/json": components["schemas"]["SystemHealthOverview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -8274,6 +8356,7 @@ export type operations = {
       query?: {
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -8294,6 +8377,9 @@ export type operations = {
   /** Update organization (admin) */
   update_admin_organization_api_v1_admin_organizations__org_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         org_id: string;
       };
@@ -8325,6 +8411,7 @@ export type operations = {
         organization_id?: string | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -8344,6 +8431,11 @@ export type operations = {
   };
   /** Set system configuration */
   set_system_setting_api_v1_admin_settings_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["SystemSettingCreate"];
@@ -8369,6 +8461,7 @@ export type operations = {
     parameters: {
       query?: {
         organization_id?: string | null;
+        request?: unknown;
       };
       path: {
         key: string;
@@ -8391,6 +8484,11 @@ export type operations = {
   };
   /** Record platform usage event */
   record_platform_usage_api_v1_admin_usage_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["PlatformUsageRecordCreate"];
@@ -8418,6 +8516,7 @@ export type operations = {
         organization_id?: string | null;
         start_time?: string | null;
         end_time?: string | null;
+        request?: unknown;
       };
     };
     responses: {
@@ -8442,6 +8541,7 @@ export type operations = {
         organization_id?: string | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -8464,6 +8564,7 @@ export type operations = {
     parameters: {
       query?: {
         organization_id?: string | null;
+        request?: unknown;
       };
       path: {
         user_id: string;
@@ -8495,6 +8596,7 @@ export type operations = {
       query?: {
         limit?: number;
         cursor?: string | null;
+        request?: unknown;
       };
     };
     responses: {
@@ -8514,6 +8616,11 @@ export type operations = {
   };
   /** Create Agent */
   create_agent_api_v1_agents_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["AgentDefinitionCreate"];
@@ -8539,6 +8646,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -8559,6 +8667,9 @@ export type operations = {
   /** Get Run */
   get_run_api_v1_agents_runs__run_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -8581,6 +8692,9 @@ export type operations = {
   /** Cancel Run */
   cancel_run_api_v1_agents_runs__run_id__cancel_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -8605,6 +8719,9 @@ export type operations = {
   /** List Children */
   list_children_api_v1_agents_runs__run_id__children_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -8627,6 +8744,9 @@ export type operations = {
   /** Delegate Run */
   delegate_run_api_v1_agents_runs__run_id__delegate_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -8654,6 +8774,9 @@ export type operations = {
   /** List Delegations */
   list_delegations_api_v1_agents_runs__run_id__delegations_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -8676,6 +8799,9 @@ export type operations = {
   /** Orchestrate Run */
   orchestrate_run_api_v1_agents_runs__run_id__orchestrate_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -8703,6 +8829,9 @@ export type operations = {
   /** Resume Run */
   resume_run_api_v1_agents_runs__run_id__resume_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -8730,6 +8859,9 @@ export type operations = {
   /** Get Steps */
   get_steps_api_v1_agents_runs__run_id__steps_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -8752,6 +8884,9 @@ export type operations = {
   /** Get Agent */
   get_agent_api_v1_agents__agent_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         agent_id: string;
       };
@@ -8774,6 +8909,9 @@ export type operations = {
   /** Update Agent */
   update_agent_api_v1_agents__agent_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         agent_id: string;
       };
@@ -8801,6 +8939,9 @@ export type operations = {
   /** Create Run */
   create_run_api_v1_agents__agent_id__runs_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         agent_id: string;
       };
@@ -8827,6 +8968,11 @@ export type operations = {
   };
   /** Login */
   login_api_v1_auth_login_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["LoginRequest"];
@@ -8851,6 +8997,11 @@ export type operations = {
   };
   /** Logout */
   logout_api_v1_auth_logout_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -8860,10 +9011,21 @@ export type operations = {
           };
         };
       };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
   };
   /** Get Me */
   get_me_api_v1_auth_me_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -8871,6 +9033,12 @@ export type operations = {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -8880,6 +9048,11 @@ export type operations = {
    * @description Rotate the refresh token (cookie preferred, body accepted).
    */
   refresh_api_v1_auth_refresh_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody?: {
       content: {
         "application/json": components["schemas"]["RefreshRequest"] | null;
@@ -8904,6 +9077,11 @@ export type operations = {
   };
   /** Register */
   register_api_v1_auth_register_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["RegistrationRequest"];
@@ -8931,6 +9109,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -8950,6 +9129,11 @@ export type operations = {
   };
   /** Create Session */
   create_session_api_v1_browser_sessions_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["BrowserSessionCreate"];
@@ -8973,6 +9157,9 @@ export type operations = {
   /** Get Session Route */
   get_session_route_api_v1_browser_sessions__session_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
       };
@@ -8997,6 +9184,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
       path: {
         session_id: string;
@@ -9020,6 +9208,9 @@ export type operations = {
   /** Request Action */
   request_action_api_v1_browser_sessions__session_id__actions_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
       };
@@ -9047,6 +9238,9 @@ export type operations = {
   /** Approve Action */
   approve_action_api_v1_browser_sessions__session_id__actions__action_id__approve_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
         action_id: string;
@@ -9070,6 +9264,9 @@ export type operations = {
   /** Deny Action */
   deny_action_api_v1_browser_sessions__session_id__actions__action_id__deny_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
         action_id: string;
@@ -9093,6 +9290,9 @@ export type operations = {
   /** Close Session */
   close_session_api_v1_browser_sessions__session_id__close_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
       };
@@ -9114,11 +9314,22 @@ export type operations = {
   };
   /** List Browser Tools */
   list_browser_tools_api_v1_browser_tools_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
           "application/json": components["schemas"]["BrowserToolResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -9128,11 +9339,22 @@ export type operations = {
    * @description Register the browser.* definitions in the existing tool registry.
    */
   register_browser_tools_api_v1_browser_tools_register_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
           "application/json": components["schemas"]["BrowserToolsRegisterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -9147,6 +9369,7 @@ export type operations = {
         page?: number;
         limit?: number;
         status?: string | null;
+        request?: unknown;
       };
     };
     responses: {
@@ -9169,6 +9392,11 @@ export type operations = {
    * @description Register a new competitor for tracking.
    */
   create_competitor_api_v1_competitors_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["CompetitorCreateRequest"];
@@ -9197,6 +9425,7 @@ export type operations = {
     parameters: {
       query?: {
         site_id?: string | null;
+        request?: unknown;
       };
     };
     responses: {
@@ -9224,6 +9453,7 @@ export type operations = {
         competitor_ids?: string[] | null;
         min_search_volume?: number;
         max_difficulty?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -9247,6 +9477,9 @@ export type operations = {
    */
   get_competitor_api_v1_competitors__competitor_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         competitor_id: string;
       };
@@ -9272,6 +9505,9 @@ export type operations = {
    */
   delete_competitor_api_v1_competitors__competitor_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         competitor_id: string;
       };
@@ -9295,6 +9531,9 @@ export type operations = {
    */
   update_competitor_api_v1_competitors__competitor_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         competitor_id: string;
       };
@@ -9327,6 +9566,7 @@ export type operations = {
     parameters: {
       query?: {
         site_id?: string | null;
+        request?: unknown;
       };
       path: {
         competitor_id: string;
@@ -9357,6 +9597,7 @@ export type operations = {
         keyword?: string | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
       path: {
         competitor_id: string;
@@ -9383,6 +9624,9 @@ export type operations = {
    */
   record_competitor_rankings_api_v1_competitors__competitor_id__rankings_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         competitor_id: string;
       };
@@ -9422,6 +9666,7 @@ export type operations = {
         opportunity_id?: string | null;
         page?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -9444,6 +9689,11 @@ export type operations = {
    * @description Create a structured content brief.
    */
   create_brief_api_v1_content_briefs_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ContentBriefCreate"];
@@ -9469,6 +9719,11 @@ export type operations = {
    * @description Compile a grounded content brief from an opportunity.
    */
   compile_brief_from_opportunity_api_v1_content_briefs_from_opportunity_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["GenerateBriefFromOpportunityRequest"];
@@ -9495,6 +9750,9 @@ export type operations = {
    */
   get_brief_api_v1_content_briefs__brief_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         brief_id: string;
       };
@@ -9520,6 +9778,9 @@ export type operations = {
    */
   delete_brief_api_v1_content_briefs__brief_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         brief_id: string;
       };
@@ -9543,6 +9804,9 @@ export type operations = {
    */
   update_brief_api_v1_content_briefs__brief_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         brief_id: string;
       };
@@ -9580,6 +9844,7 @@ export type operations = {
         status?: string | null;
         page?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -9602,6 +9867,11 @@ export type operations = {
    * @description Create a content draft manually.
    */
   create_draft_api_v1_content_drafts_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ContentDraftCreate"];
@@ -9627,6 +9897,11 @@ export type operations = {
    * @description Generate a grounded content draft via AI Gateway adhering to the brief.
    */
   generate_grounded_draft_api_v1_content_drafts_generate_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["GenerateDraftRequest"];
@@ -9653,6 +9928,9 @@ export type operations = {
    */
   get_draft_api_v1_content_drafts__draft_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         draft_id: string;
       };
@@ -9678,6 +9956,9 @@ export type operations = {
    */
   delete_draft_api_v1_content_drafts__draft_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         draft_id: string;
       };
@@ -9701,6 +9982,9 @@ export type operations = {
    */
   update_draft_api_v1_content_drafts__draft_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         draft_id: string;
       };
@@ -9731,6 +10015,9 @@ export type operations = {
    */
   decide_draft_api_v1_content_drafts__draft_id__approve_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         draft_id: string;
       };
@@ -9761,6 +10048,9 @@ export type operations = {
    */
   list_citations_api_v1_content_drafts__draft_id__citations_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         draft_id: string;
       };
@@ -9786,6 +10076,9 @@ export type operations = {
    */
   add_citation_api_v1_content_drafts__draft_id__citations_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         draft_id: string;
       };
@@ -9815,6 +10108,11 @@ export type operations = {
    * @description Evaluate grounding of a draft or raw text against evidence.
    */
   evaluate_grounding_api_v1_content_grounding_evaluate_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["GroundingEvaluationRequest"];
@@ -9840,6 +10138,11 @@ export type operations = {
    * @description Evaluate content optimization score and SEO recommendations.
    */
   evaluate_optimization_api_v1_content_optimization_evaluate_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ContentOptimizationRequest"];
@@ -9870,6 +10173,7 @@ export type operations = {
         limit?: number;
         /** @description Filter by project */
         project_id?: string | null;
+        request?: unknown;
       };
     };
     responses: {
@@ -9889,6 +10193,11 @@ export type operations = {
   };
   /** Create Conversation */
   create_conversation_api_v1_conversations_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ConversationCreate"];
@@ -9922,6 +10231,11 @@ export type operations = {
    * each a JSON ``data:`` frame carrying conversation/message ids.
    */
   chat_stream_api_v1_conversations_chat_stream_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["MessageCreate"];
@@ -9945,6 +10259,9 @@ export type operations = {
   /** Get Conversation */
   get_conversation_api_v1_conversations__conversation_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         conversation_id: string;
       };
@@ -9970,6 +10287,7 @@ export type operations = {
       query?: {
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -9989,6 +10307,11 @@ export type operations = {
   };
   /** Upload File */
   upload_file_api_v1_files_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "multipart/form-data": components["schemas"]["Body_upload_file_api_v1_files_post"];
@@ -10012,6 +10335,9 @@ export type operations = {
   /** Get File */
   get_file_api_v1_files__file_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         file_id: string;
       };
@@ -10034,6 +10360,9 @@ export type operations = {
   /** Delete File */
   delete_file_api_v1_files__file_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         file_id: string;
       };
@@ -10054,6 +10383,9 @@ export type operations = {
   /** Download File */
   download_file_api_v1_files__file_id__download_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         file_id: string;
       };
@@ -10076,6 +10408,9 @@ export type operations = {
   /** Get File Text */
   get_file_text_api_v1_files__file_id__text_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         file_id: string;
       };
@@ -10100,6 +10435,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -10119,6 +10455,11 @@ export type operations = {
   };
   /** Create Adapter */
   create_adapter_api_v1_finetuning_adapters_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["AdapterCreate"];
@@ -10142,6 +10483,9 @@ export type operations = {
   /** Get Adapter */
   get_adapter_api_v1_finetuning_adapters__adapter_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         adapter_id: string;
       };
@@ -10164,6 +10508,9 @@ export type operations = {
   /** Approve Adapter */
   approve_adapter_api_v1_finetuning_adapters__adapter_id__approve_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         adapter_id: string;
       };
@@ -10191,6 +10538,9 @@ export type operations = {
   /** Promote Adapter */
   promote_adapter_api_v1_finetuning_adapters__adapter_id__promote_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         adapter_id: string;
       };
@@ -10218,6 +10568,9 @@ export type operations = {
   /** Reject Adapter */
   reject_adapter_api_v1_finetuning_adapters__adapter_id__reject_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         adapter_id: string;
       };
@@ -10247,6 +10600,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -10266,6 +10620,11 @@ export type operations = {
   };
   /** Create Dataset */
   create_dataset_api_v1_finetuning_datasets_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["DatasetCreate"];
@@ -10289,6 +10648,9 @@ export type operations = {
   /** Get Dataset */
   get_dataset_api_v1_finetuning_datasets__dataset_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         dataset_id: string;
       };
@@ -10311,6 +10673,9 @@ export type operations = {
   /** List Examples */
   list_examples_api_v1_finetuning_datasets__dataset_id__examples_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         dataset_id: string;
       };
@@ -10333,6 +10698,9 @@ export type operations = {
   /** Add Examples */
   add_examples_api_v1_finetuning_datasets__dataset_id__examples_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         dataset_id: string;
       };
@@ -10360,6 +10728,9 @@ export type operations = {
   /** Export Dataset */
   export_dataset_api_v1_finetuning_datasets__dataset_id__export_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         dataset_id: string;
       };
@@ -10387,6 +10758,9 @@ export type operations = {
   /** Compare Eval Runs */
   compare_eval_runs_api_v1_finetuning_eval_runs__candidate_run_id__compare_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         candidate_run_id: string;
       };
@@ -10416,6 +10790,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -10435,6 +10810,11 @@ export type operations = {
   };
   /** Create Eval Suite */
   create_eval_suite_api_v1_finetuning_eval_suites_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["EvalSuiteCreate"];
@@ -10458,6 +10838,9 @@ export type operations = {
   /** List Eval Cases */
   list_eval_cases_api_v1_finetuning_eval_suites__suite_id__cases_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         suite_id: string;
       };
@@ -10480,6 +10863,9 @@ export type operations = {
   /** Add Eval Case */
   add_eval_case_api_v1_finetuning_eval_suites__suite_id__cases_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         suite_id: string;
       };
@@ -10507,6 +10893,9 @@ export type operations = {
   /** List Eval Runs */
   list_eval_runs_api_v1_finetuning_eval_suites__suite_id__runs_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         suite_id: string;
       };
@@ -10529,6 +10918,9 @@ export type operations = {
   /** Create Eval Run */
   create_eval_run_api_v1_finetuning_eval_suites__suite_id__runs_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         suite_id: string;
       };
@@ -10558,6 +10950,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -10577,6 +10970,11 @@ export type operations = {
   };
   /** Create Training Job */
   create_training_job_api_v1_finetuning_training_jobs_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["TrainingJobCreate"];
@@ -10600,6 +10998,9 @@ export type operations = {
   /** Get Training Job */
   get_training_job_api_v1_finetuning_training_jobs__job_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         job_id: string;
       };
@@ -10622,6 +11023,9 @@ export type operations = {
   /** Approve Training Job */
   approve_training_job_api_v1_finetuning_training_jobs__job_id__approve_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         job_id: string;
       };
@@ -10649,6 +11053,9 @@ export type operations = {
   /** Cancel Training Job */
   cancel_training_job_api_v1_finetuning_training_jobs__job_id__cancel_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         job_id: string;
       };
@@ -10671,6 +11078,9 @@ export type operations = {
   /** Start Training Job */
   start_training_job_api_v1_finetuning_training_jobs__job_id__start_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         job_id: string;
       };
@@ -10693,6 +11103,9 @@ export type operations = {
   /** Submit Training Job */
   submit_training_job_api_v1_finetuning_training_jobs__job_id__submit_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         job_id: string;
       };
@@ -10717,11 +11130,27 @@ export type operations = {
    * @description Send a chat completion request through the gateway.
    */
   gateway_chat_api_v1_gateway_chat_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GatewayChatRequest"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
           "application/json": components["schemas"]["GatewayResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -10732,8 +11161,16 @@ export type operations = {
    */
   gateway_chat_stream_api_v1_gateway_chat__provider__stream_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         provider: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GatewayChatRequest"];
       };
     };
     responses: {
@@ -10769,6 +11206,11 @@ export type operations = {
   };
   /** List Integrations */
   list_integrations_api_v1_integrations_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -10776,10 +11218,21 @@ export type operations = {
           "application/json": components["schemas"]["IntegrationDefinitionResponse"][];
         };
       };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
   };
   /** Create Approval */
   create_approval_api_v1_integrations_approvals_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ApprovalCreate"];
@@ -10803,6 +11256,9 @@ export type operations = {
   /** Decide Approval */
   decide_approval_api_v1_integrations_approvals__approval_id__post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         approval_id: string;
       };
@@ -10832,6 +11288,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -10851,6 +11308,11 @@ export type operations = {
   };
   /** List Connections */
   list_connections_api_v1_integrations_connections_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -10858,11 +11320,20 @@ export type operations = {
           "application/json": components["schemas"]["ConnectionResponse"][];
         };
       };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
   };
   /** Get Connection */
   get_connection_api_v1_integrations_connections__connection_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         connection_id: string;
       };
@@ -10885,6 +11356,9 @@ export type operations = {
   /** Revoke Connection */
   revoke_connection_api_v1_integrations_connections__connection_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         connection_id: string;
       };
@@ -10907,6 +11381,9 @@ export type operations = {
   /** Enqueue Action */
   enqueue_action_api_v1_integrations_connections__connection_id__actions__action_key__post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         connection_id: string;
         action_key: string;
@@ -10938,6 +11415,7 @@ export type operations = {
       query: {
         code: string;
         state: string;
+        request?: unknown;
       };
     };
     responses: {
@@ -10958,6 +11436,9 @@ export type operations = {
   /** Start Oauth */
   start_oauth_api_v1_integrations__integration_key__oauth_start_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         integration_key: string;
       };
@@ -10988,15 +11469,14 @@ export type operations = {
    */
   list_strategic_recommendations_api_v1_intelligence_converged_recommendations_get: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
         /** @description Filter by status */
         status?: string | null;
         /** @description Filter by pillar */
         strategic_pillar?: string | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11020,9 +11500,8 @@ export type operations = {
    */
   get_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__get: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
+        request?: unknown;
       };
       path: {
         recommendation_id: string;
@@ -11049,9 +11528,8 @@ export type operations = {
    */
   decide_strategic_recommendation_api_v1_intelligence_converged_recommendations__recommendation_id__decide_post: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
+        request?: unknown;
       };
       path: {
         recommendation_id: string;
@@ -11083,11 +11561,10 @@ export type operations = {
    */
   list_converged_runs_api_v1_intelligence_converged_runs_get: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11111,9 +11588,8 @@ export type operations = {
    */
   trigger_converged_run_api_v1_intelligence_converged_runs_post: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
+        request?: unknown;
       };
     };
     requestBody: {
@@ -11142,9 +11618,8 @@ export type operations = {
    */
   get_converged_run_api_v1_intelligence_converged_runs__run_id__get: {
     parameters: {
-      query: {
-        /** @description Active organization context */
-        organization_id: string;
+      query?: {
+        request?: unknown;
       };
       path: {
         run_id: string;
@@ -11180,6 +11655,7 @@ export type operations = {
         status?: components["schemas"]["JobStatus"] | null;
         /** @description Filter by job type */
         type?: string | null;
+        request?: unknown;
       };
     };
     responses: {
@@ -11202,6 +11678,11 @@ export type operations = {
    * @description Create a new job.
    */
   create_job_api_v1_jobs_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody?: {
       content: {
         "application/json": components["schemas"]["JobCreate"] | null;
@@ -11228,6 +11709,9 @@ export type operations = {
    */
   get_job_api_v1_jobs__job_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         job_id: string;
       };
@@ -11256,6 +11740,7 @@ export type operations = {
       query?: {
         page?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11278,6 +11763,11 @@ export type operations = {
    * @description Create a new target market definition.
    */
   create_market_api_v1_markets_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["MarketCreateRequest"];
@@ -11303,6 +11793,11 @@ export type operations = {
    * @description Trigger automated market signal and movement detection.
    */
   detect_market_signals_api_v1_markets_detect_signals_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody?: {
       content: {
         "application/json": components["schemas"]["DetectSignalsRequest"] | null;
@@ -11334,6 +11829,7 @@ export type operations = {
         severity?: string | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11357,6 +11853,9 @@ export type operations = {
    */
   get_market_api_v1_markets__market_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         market_id: string;
       };
@@ -11382,6 +11881,9 @@ export type operations = {
    */
   delete_market_api_v1_markets__market_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         market_id: string;
       };
@@ -11405,6 +11907,9 @@ export type operations = {
    */
   update_market_api_v1_markets__market_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         market_id: string;
       };
@@ -11435,6 +11940,9 @@ export type operations = {
    */
   get_market_share_of_voice_api_v1_markets__market_id__share_of_voice_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         market_id: string;
       };
@@ -11465,6 +11973,7 @@ export type operations = {
         severity?: string | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
       path: {
         market_id: string;
@@ -11493,6 +12002,7 @@ export type operations = {
         source?: components["schemas"]["MemorySource"] | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11512,6 +12022,11 @@ export type operations = {
   };
   /** Write Memory */
   write_memory_api_v1_memory_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["MemoryCreateRequest"];
@@ -11539,6 +12054,7 @@ export type operations = {
         q: string;
         kind?: components["schemas"]["MemoryKind"] | null;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11559,6 +12075,9 @@ export type operations = {
   /** Get Memory */
   get_memory_api_v1_memory__record_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         record_id: string;
       };
@@ -11581,6 +12100,9 @@ export type operations = {
   /** Delete Memory */
   delete_memory_api_v1_memory__record_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         record_id: string;
       };
@@ -11601,6 +12123,9 @@ export type operations = {
   /** Update Memory */
   update_memory_api_v1_memory__record_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         record_id: string;
       };
@@ -11635,6 +12160,7 @@ export type operations = {
         cursor?: string | null;
         /** @description Maximum items to return */
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11662,6 +12188,11 @@ export type operations = {
    * ``failed`` state — never a fabricated reply.
    */
   create_message_api_v1_messages_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["MessageCreate"];
@@ -11685,6 +12216,9 @@ export type operations = {
   /** Get Message */
   get_message_api_v1_messages__message_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         message_id: string;
       };
@@ -11706,6 +12240,11 @@ export type operations = {
   };
   /** Get Metrics */
   get_metrics_api_v1_metrics_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -11713,10 +12252,21 @@ export type operations = {
           "application/json": components["schemas"]["MetricsResponse"];
         };
       };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
   };
   /** List Models */
   list_models_api_v1_models_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -11724,10 +12274,21 @@ export type operations = {
           "application/json": components["schemas"]["ModelResponse"][];
         };
       };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
   };
   /** Create Model */
   create_model_api_v1_models_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ModelRequest"];
@@ -11751,6 +12312,9 @@ export type operations = {
   /** Resolve Model */
   resolve_model_api_v1_models_canonical__canonical_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         canonical_id: string;
       };
@@ -11773,6 +12337,9 @@ export type operations = {
   /** Get Model */
   get_model_api_v1_models__model_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         model_id: string;
       };
@@ -11795,6 +12362,9 @@ export type operations = {
   /** Update Model */
   update_model_api_v1_models__model_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         model_id: string;
       };
@@ -11836,6 +12406,7 @@ export type operations = {
         min_score?: number | null;
         page?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11858,6 +12429,11 @@ export type operations = {
    * @description Propose or manually create a candidate opportunity.
    */
   create_opportunity_api_v1_opportunities_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["OpportunityCreate"];
@@ -11887,6 +12463,7 @@ export type operations = {
       query?: {
         page?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -11919,6 +12496,7 @@ export type operations = {
         limit?: number;
         /** @description Force re-ranking */
         force_refresh?: boolean;
+        request?: unknown;
       };
     };
     responses: {
@@ -11941,6 +12519,11 @@ export type operations = {
    * @description Evaluate staleness, apply decay factor, and retire expired candidates.
    */
   decay_opportunities_api_v1_opportunities_decay_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["OpportunityDecayRequest"];
@@ -11966,6 +12549,11 @@ export type operations = {
    * @description Harvest findings across domains, score deterministically, and persist candidates.
    */
   generate_opportunities_api_v1_opportunities_generate_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["OpportunityGenerateRequest"];
@@ -11992,6 +12580,9 @@ export type operations = {
    */
   get_opportunity_api_v1_opportunities__opportunity_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         opportunity_id: string;
       };
@@ -12017,6 +12608,9 @@ export type operations = {
    */
   delete_opportunity_api_v1_opportunities__opportunity_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         opportunity_id: string;
       };
@@ -12040,6 +12634,9 @@ export type operations = {
    */
   update_opportunity_api_v1_opportunities__opportunity_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         opportunity_id: string;
       };
@@ -12070,6 +12667,9 @@ export type operations = {
    */
   record_decision_api_v1_opportunities__opportunity_id__decisions_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         opportunity_id: string;
       };
@@ -12100,6 +12700,9 @@ export type operations = {
    */
   record_outcome_api_v1_opportunities__opportunity_id__outcomes_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         opportunity_id: string;
       };
@@ -12126,6 +12729,11 @@ export type operations = {
   };
   /** Create Organization */
   create_organization_api_v1_organizations_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["OrganizationCreateRequest"];
@@ -12150,6 +12758,11 @@ export type operations = {
   };
   /** Get My Organizations */
   get_my_organizations_api_v1_organizations_me_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -12157,6 +12770,12 @@ export type operations = {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -12169,6 +12788,7 @@ export type operations = {
         cursor?: string | null;
         /** @description Maximum items to return */
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -12188,6 +12808,11 @@ export type operations = {
   };
   /** Create Project */
   create_project_api_v1_projects_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ProjectCreate"];
@@ -12211,6 +12836,9 @@ export type operations = {
   /** Get Project */
   get_project_api_v1_projects__project_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         project_id: string;
       };
@@ -12232,6 +12860,11 @@ export type operations = {
   };
   /** List Providers */
   list_providers_api_v1_providers_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -12239,10 +12872,21 @@ export type operations = {
           "application/json": components["schemas"]["ProviderResponse"][];
         };
       };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
   };
   /** Create Provider */
   create_provider_api_v1_providers_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ProviderRequest"];
@@ -12266,6 +12910,9 @@ export type operations = {
   /** Get Provider */
   get_provider_api_v1_providers__provider_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         provider_id: string;
       };
@@ -12288,15 +12935,16 @@ export type operations = {
   /** Update Provider */
   update_provider_api_v1_providers__provider_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         provider_id: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": {
-          [key: string]: unknown;
-        };
+        "application/json": components["schemas"]["ProviderUpdate"];
       };
     };
     responses: {
@@ -12319,6 +12967,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
       path: {
         file_id: string;
@@ -12342,6 +12991,9 @@ export type operations = {
   /** Index File */
   index_file_api_v1_rag_files__file_id__index_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         file_id: string;
       };
@@ -12364,6 +13016,9 @@ export type operations = {
   /** Delete Index */
   delete_index_api_v1_rag_files__file_id__index_delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         file_id: string;
       };
@@ -12385,6 +13040,11 @@ export type operations = {
   };
   /** Retrieve */
   retrieve_api_v1_rag_retrieve_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["RetrieveRequest"];
@@ -12407,11 +13067,22 @@ export type operations = {
   };
   /** Rag Status */
   rag_status_api_v1_rag_status_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
           "application/json": components["schemas"]["RagStatusResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -12443,6 +13114,7 @@ export type operations = {
         policy_id?: string | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -12471,6 +13143,7 @@ export type operations = {
         is_active?: boolean | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -12493,6 +13166,11 @@ export type operations = {
    * @description Create a new model routing policy.
    */
   create_policy_api_v1_routing_policies_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ModelRoutingPolicyCreate"];
@@ -12519,6 +13197,9 @@ export type operations = {
    */
   get_policy_api_v1_routing_policies__policy_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         policy_id: string;
       };
@@ -12544,6 +13225,9 @@ export type operations = {
    */
   update_policy_api_v1_routing_policies__policy_id__put: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         policy_id: string;
       };
@@ -12574,6 +13258,9 @@ export type operations = {
    */
   delete_policy_api_v1_routing_policies__policy_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         policy_id: string;
       };
@@ -12597,6 +13284,9 @@ export type operations = {
    */
   add_rule_to_policy_api_v1_routing_policies__policy_id__rules_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         policy_id: string;
       };
@@ -12627,6 +13317,9 @@ export type operations = {
    */
   update_rule_api_v1_routing_policies__policy_id__rules__rule_id__put: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         policy_id: string;
         rule_id: string;
@@ -12658,6 +13351,9 @@ export type operations = {
    */
   delete_rule_api_v1_routing_policies__policy_id__rules__rule_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         policy_id: string;
         rule_id: string;
@@ -12681,6 +13377,11 @@ export type operations = {
    * @description Resolve the target model and provider for a logical role and constraints.
    */
   resolve_route_api_v1_routing_resolve_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["RoutingDecisionRequest"];
@@ -12706,6 +13407,7 @@ export type operations = {
     parameters: {
       query?: {
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -12725,6 +13427,11 @@ export type operations = {
   };
   /** Create Session */
   create_session_api_v1_sandbox_sessions_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["SandboxSessionCreate"];
@@ -12748,6 +13455,9 @@ export type operations = {
   /** Get Session */
   get_session_api_v1_sandbox_sessions__session_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
       };
@@ -12770,6 +13480,9 @@ export type operations = {
   /** Destroy Session */
   destroy_session_api_v1_sandbox_sessions__session_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
       };
@@ -12794,6 +13507,9 @@ export type operations = {
   /** Cancel Session */
   cancel_session_api_v1_sandbox_sessions__session_id__cancel_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
       };
@@ -12818,6 +13534,9 @@ export type operations = {
   /** Execute Session */
   execute_session_api_v1_sandbox_sessions__session_id__execute_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         session_id: string;
       };
@@ -12852,6 +13571,11 @@ export type operations = {
    * and mechanisms are reported as unprobed.
    */
   sandbox_status_api_v1_sandbox_status_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -12859,10 +13583,21 @@ export type operations = {
           "application/json": components["schemas"]["SandboxStatusResponse"];
         };
       };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
   };
   /** Web Search */
   web_search_api_v1_search_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["SearchRequest"];
@@ -12885,11 +13620,22 @@ export type operations = {
   };
   /** Get Search Status */
   get_search_status_api_v1_search_status_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
           "application/json": components["schemas"]["SearchStatusResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -12905,6 +13651,7 @@ export type operations = {
         crawl_a_id: string;
         /** @description Newer crawl ID */
         crawl_b_id: string;
+        request?: unknown;
       };
     };
     responses: {
@@ -12931,6 +13678,7 @@ export type operations = {
       query?: {
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -12953,6 +13701,11 @@ export type operations = {
    * @description Trigger a new SEO website crawl and technical analysis.
    */
   create_crawl_api_v1_seo_crawls_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["CrawlCreateRequest"];
@@ -12979,6 +13732,9 @@ export type operations = {
    */
   get_crawl_api_v1_seo_crawls__crawl_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         crawl_id: string;
       };
@@ -13004,6 +13760,9 @@ export type operations = {
    */
   delete_crawl_api_v1_seo_crawls__crawl_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         crawl_id: string;
       };
@@ -13027,6 +13786,9 @@ export type operations = {
    */
   cancel_crawl_api_v1_seo_crawls__crawl_id__cancel_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         crawl_id: string;
       };
@@ -13052,6 +13814,9 @@ export type operations = {
    */
   get_crawl_graph_api_v1_seo_crawls__crawl_id__graph_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         crawl_id: string;
       };
@@ -13083,6 +13848,7 @@ export type operations = {
         url?: string | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
       path: {
         crawl_id: string;
@@ -13113,6 +13879,7 @@ export type operations = {
         is_internal?: boolean | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
       path: {
         crawl_id: string;
@@ -13145,6 +13912,7 @@ export type operations = {
         search?: string | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
       path: {
         crawl_id: string;
@@ -13171,6 +13939,9 @@ export type operations = {
    */
   get_crawl_page_api_v1_seo_crawls__crawl_id__pages__page_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         crawl_id: string;
         page_id: string;
@@ -13207,6 +13978,7 @@ export type operations = {
         end_date?: string | null;
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -13233,6 +14005,7 @@ export type operations = {
       query?: {
         limit?: number;
         offset?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -13255,6 +14028,11 @@ export type operations = {
    * @description Register and link a site domain to Search Console / GA4.
    */
   create_site_api_v1_seo_sites_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["SEOSiteCreateRequest"];
@@ -13281,6 +14059,9 @@ export type operations = {
    */
   get_site_api_v1_seo_sites__site_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         site_id: string;
       };
@@ -13306,6 +14087,9 @@ export type operations = {
    */
   delete_site_api_v1_seo_sites__site_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         site_id: string;
       };
@@ -13329,6 +14113,9 @@ export type operations = {
    */
   update_site_api_v1_seo_sites__site_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         site_id: string;
       };
@@ -13362,6 +14149,7 @@ export type operations = {
       query: {
         /** @description Full page URL to inspect in Search Console */
         url: string;
+        request?: unknown;
       };
       path: {
         site_id: string;
@@ -13392,6 +14180,7 @@ export type operations = {
         start_date?: string | null;
         end_date?: string | null;
         limit?: number;
+        request?: unknown;
       };
       path: {
         site_id: string;
@@ -13421,6 +14210,7 @@ export type operations = {
       query?: {
         /** @description Optional specific crawl to join with */
         crawl_id?: string | null;
+        request?: unknown;
       };
       path: {
         site_id: string;
@@ -13452,6 +14242,7 @@ export type operations = {
         start_date?: string | null;
         /** @description End date YYYY-MM-DD */
         end_date?: string | null;
+        request?: unknown;
       };
       path: {
         site_id: string;
@@ -13482,6 +14273,7 @@ export type operations = {
         start_date?: string | null;
         end_date?: string | null;
         limit?: number;
+        request?: unknown;
       };
       path: {
         site_id: string;
@@ -13508,6 +14300,9 @@ export type operations = {
    */
   sync_site_api_v1_seo_sites__site_id__sync_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         site_id: string;
       };
@@ -13538,6 +14333,7 @@ export type operations = {
       query?: {
         limit?: number;
         cursor?: string | null;
+        request?: unknown;
       };
     };
     responses: {
@@ -13557,6 +14353,11 @@ export type operations = {
   };
   /** Create Tool */
   create_tool_api_v1_tools_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ToolCreate"];
@@ -13579,6 +14380,11 @@ export type operations = {
   };
   /** Execute Tool */
   execute_tool_api_v1_tools_execute_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ExecuteToolRequest"];
@@ -13601,6 +14407,11 @@ export type operations = {
   };
   /** Execute Tool By Name */
   execute_tool_by_name_api_v1_tools_execute_by_name_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ExecuteByNameRequest"];
@@ -13624,6 +14435,9 @@ export type operations = {
   /** Get Tool */
   get_tool_api_v1_tools__tool_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         tool_id: string;
       };
@@ -13646,6 +14460,9 @@ export type operations = {
   /** Update Tool */
   update_tool_api_v1_tools__tool_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         tool_id: string;
       };
@@ -13675,6 +14492,11 @@ export type operations = {
    * @description Execute clustering of unassigned signals and calculate multidimensional scores.
    */
   cluster_and_score_api_v1_trends_cluster_and_score_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["TrendClusterAndScoreRequest"];
@@ -13706,6 +14528,7 @@ export type operations = {
         category?: string | null;
         page?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -13728,6 +14551,11 @@ export type operations = {
    * @description Manually register a topic cluster.
    */
   create_cluster_api_v1_trends_clusters_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["TrendClusterCreateRequest"];
@@ -13754,6 +14582,9 @@ export type operations = {
    */
   get_cluster_api_v1_trends_clusters__cluster_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         cluster_id: string;
       };
@@ -13779,6 +14610,9 @@ export type operations = {
    */
   delete_cluster_api_v1_trends_clusters__cluster_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         cluster_id: string;
       };
@@ -13802,6 +14636,9 @@ export type operations = {
    */
   update_cluster_api_v1_trends_clusters__cluster_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         cluster_id: string;
       };
@@ -13832,6 +14669,9 @@ export type operations = {
    */
   get_cluster_drilldown_api_v1_trends_clusters__cluster_id__drilldown_get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         cluster_id: string;
       };
@@ -13866,6 +14706,7 @@ export type operations = {
         time_bucket?: string | null;
         min_composite_score?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -13898,6 +14739,7 @@ export type operations = {
         time_bucket?: string | null;
         page?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -13920,6 +14762,11 @@ export type operations = {
    * @description Ingest a normalized trend signal.
    */
   ingest_signal_api_v1_trends_signals_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["TrendSignalCreateRequest"];
@@ -13945,6 +14792,11 @@ export type operations = {
    * @description Ingest multiple trend signals in batch.
    */
   batch_ingest_signals_api_v1_trends_signals_batch_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["TrendSignalBatchIngestRequest"];
@@ -13973,6 +14825,11 @@ export type operations = {
    * connection/data exists; never fabricates signals.
    */
   sync_signals_from_gsc_api_v1_trends_signals_sync_gsc_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["TrendSignalSyncRequest"];
@@ -14001,6 +14858,7 @@ export type operations = {
     parameters: {
       query?: {
         is_active?: boolean | null;
+        request?: unknown;
       };
     };
     responses: {
@@ -14023,6 +14881,11 @@ export type operations = {
    * @description Add a topic to the organization's watchlist.
    */
   add_to_watchlist_api_v1_trends_watchlist_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["TrendWatchlistCreateRequest"];
@@ -14049,6 +14912,9 @@ export type operations = {
    */
   delete_watchlist_item_api_v1_trends_watchlist__item_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         item_id: string;
       };
@@ -14072,6 +14938,9 @@ export type operations = {
    */
   update_watchlist_item_api_v1_trends_watchlist__item_id__patch: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         item_id: string;
       };
@@ -14101,6 +14970,7 @@ export type operations = {
     parameters: {
       query?: {
         connection_id?: string | null;
+        request?: unknown;
       };
       header?: {
         "X-Omnexa-Connection-Id"?: string | null;
@@ -14137,6 +15007,7 @@ export type operations = {
         status?: string | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -14160,6 +15031,9 @@ export type operations = {
    */
   get_approval_api_v1_workflows_approvals__approval_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         approval_id: string;
       };
@@ -14185,6 +15059,9 @@ export type operations = {
    */
   decide_approval_api_v1_workflows_approvals__approval_id__decide_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         approval_id: string;
       };
@@ -14222,6 +15099,7 @@ export type operations = {
         is_enabled?: boolean | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -14244,6 +15122,11 @@ export type operations = {
    * @description Create a new workflow definition.
    */
   create_definition_api_v1_workflows_definitions_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["WorkflowDefinitionCreate"];
@@ -14270,6 +15153,9 @@ export type operations = {
    */
   get_definition_api_v1_workflows_definitions__workflow_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         workflow_id: string;
       };
@@ -14295,6 +15181,9 @@ export type operations = {
    */
   update_definition_api_v1_workflows_definitions__workflow_id__put: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         workflow_id: string;
       };
@@ -14325,6 +15214,9 @@ export type operations = {
    */
   delete_definition_api_v1_workflows_definitions__workflow_id__delete: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         workflow_id: string;
       };
@@ -14348,6 +15240,9 @@ export type operations = {
    */
   trigger_workflow_api_v1_workflows_definitions__workflow_id__trigger_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         workflow_id: string;
       };
@@ -14377,6 +15272,11 @@ export type operations = {
    * @description Publish an event to trigger subscribed workflows.
    */
   trigger_event_api_v1_workflows_events_trigger_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["WorkflowEventTriggerRequest"];
@@ -14410,6 +15310,7 @@ export type operations = {
         status?: string | null;
         offset?: number;
         limit?: number;
+        request?: unknown;
       };
     };
     responses: {
@@ -14433,6 +15334,9 @@ export type operations = {
    */
   get_run_api_v1_workflows_runs__run_id__get: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -14458,6 +15362,9 @@ export type operations = {
    */
   cancel_run_api_v1_workflows_runs__run_id__cancel_post: {
     parameters: {
+      query?: {
+        request?: unknown;
+      };
       path: {
         run_id: string;
       };
@@ -14482,11 +15389,22 @@ export type operations = {
    * @description Evaluate and trigger schedule-based workflows.
    */
   evaluate_schedules_api_v1_workflows_schedules_evaluate_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
           "application/json": components["schemas"]["WorkflowRunRead"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -14630,6 +15548,8 @@ export type FeatureFlagCreate = components['schemas']['FeatureFlagCreate'];
 export type FeatureFlagListResponse = components['schemas']['FeatureFlagListResponse'];
 export type FeatureFlagRead = components['schemas']['FeatureFlagRead'];
 export type FeatureFlagUpdate = components['schemas']['FeatureFlagUpdate'];
+export type GatewayChatMessage = components['schemas']['GatewayChatMessage'];
+export type GatewayChatRequest = components['schemas']['GatewayChatRequest'];
 export type GatewayResponse = components['schemas']['GatewayResponse'];
 export type GenerateBriefFromOpportunityRequest = components['schemas']['GenerateBriefFromOpportunityRequest'];
 export type GenerateDraftRequest = components['schemas']['GenerateDraftRequest'];
@@ -14703,6 +15623,7 @@ export type ProjectListResponse = components['schemas']['ProjectListResponse'];
 export type ProjectResponse = components['schemas']['ProjectResponse'];
 export type ProviderRequest = components['schemas']['ProviderRequest'];
 export type ProviderResponse = components['schemas']['ProviderResponse'];
+export type ProviderUpdate = components['schemas']['ProviderUpdate'];
 export type RadarItemResponse = components['schemas']['RadarItemResponse'];
 export type RadarViewResponse = components['schemas']['RadarViewResponse'];
 export type RagStatusResponse = components['schemas']['RagStatusResponse'];

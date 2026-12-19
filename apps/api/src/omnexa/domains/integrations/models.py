@@ -104,7 +104,8 @@ class IntegrationOAuthState(Base):
     state_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
     redirect_uri: Mapped[str] = mapped_column(Text(), nullable=False)
     pkce: Mapped[bool] = mapped_column(Boolean(), nullable=False, default=False)
-    pkce_verifier: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Encrypted envelope JSON (see IntegrationService.start_oauth).
+    pkce_verifier: Mapped[str | None] = mapped_column(Text, nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -134,6 +135,7 @@ class IntegrationActionApproval(Base):
     action_key: Mapped[str] = mapped_column(String(255), nullable=False)
     arguments_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="pending")
+    requested_by_user_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
     approved_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -4,26 +4,33 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from omnexa.domains.auth.models import User
 
 
-class RegistrationRequest(BaseModel):
+class _NormalizedEmail(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8)
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def _lower_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class RegistrationRequest(_NormalizedEmail):
+    password: str = Field(min_length=8, max_length=128)
     first_name: str | None = None
     last_name: str | None = None
 
 
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str
+class LoginRequest(_NormalizedEmail):
+    password: str = Field(min_length=1, max_length=128)
 
 
 class TokenPair(BaseModel):
     access_token: str
-    refresh_token: str
+    refresh_token: str | None = None  # cookie-only; never in body
     token_type: str = "Bearer"
     expires_in: int
 
@@ -73,10 +80,9 @@ class AuthProfileResponse(BaseModel):
     organizations: list[OrganizationSummary] = []
 
 
-class UserCreateRequest(BaseModel):
+class UserCreateRequest(_NormalizedEmail):
     """Admin request to create a user within an organization."""
 
-    email: EmailStr
     password: str
     first_name: str | None = None
     last_name: str | None = None

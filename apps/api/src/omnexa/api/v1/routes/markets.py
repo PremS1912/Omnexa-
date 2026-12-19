@@ -1,5 +1,6 @@
 """Market Intelligence API routes."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -20,6 +21,8 @@ from omnexa.domains.competitor.schemas import (
 )
 from omnexa.domains.competitor.service import CompetitorService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/markets", tags=["Market Intelligence"])
 
 
@@ -34,9 +37,10 @@ async def create_market(
     try:
         return await service.create_market(organization_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to create market: {exc}",
+            detail="Failed to create market",
         ) from exc
 
 
@@ -145,9 +149,10 @@ async def get_market_share_of_voice(
     try:
         return await service.calculate_market_share_of_voice(organization_id, market_id)
     except ValueError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
 
 

@@ -114,9 +114,25 @@ describe('FilesPanel', () => {
     mockApi.deleteFile.mockResolvedValue(undefined);
     render(<FilesPanel />);
     await waitFor(() => expect(screen.getByText('pricing.txt')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Re-index' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Re-index file pricing.txt' }));
     await waitFor(() => expect(mockApi.indexFile).toHaveBeenCalledWith('file-1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    // Delete needs an explicit confirm step.
+    fireEvent.click(screen.getByRole('button', { name: 'Delete file pricing.txt' }));
+    expect(mockApi.deleteFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete file pricing.txt' }));
     await waitFor(() => expect(mockApi.deleteFile).toHaveBeenCalledWith('file-1'));
+  });
+
+  it('rejects unsupported or oversized uploads before sending', async () => {
+    render(<FilesPanel />);
+    await waitFor(() => expect(screen.getByText('pricing.txt')).toBeInTheDocument());
+    const input = screen.getByLabelText(/File \(txt, md, csv, json, pdf, docx/);
+    expect(input).toHaveAttribute('accept', '.txt,.md,.csv,.json,.pdf,.docx');
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'evil.exe', { type: 'application/octet-stream' })] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(screen.getByText(/Unsupported file type/)).toBeInTheDocument());
+    expect(mockApi.uploadFile).not.toHaveBeenCalled();
   });
 });

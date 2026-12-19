@@ -175,8 +175,9 @@ class TestOllamaAdapter:
     @pytest.mark.asyncio
     async def test_ollama_embed_success(self) -> None:
         async def handler(request: httpx.Request) -> httpx.Response:
-            assert request.url.path == "/api/embeddings"
-            return httpx.Response(200, json={"embedding": [0.1, 0.2, 0.3]})
+            # Batch endpoint: one request for both texts.
+            assert request.url.path == "/api/embed"
+            return httpx.Response(200, json={"embeddings": [[0.1, 0.2, 0.3], [0.1, 0.2, 0.3]]})
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         adapter = OllamaAdapter(client=client)
@@ -433,13 +434,20 @@ class TestGatewayAPILocalEndpoints:
     """FastAPI endpoint level tests for local providers and graceful degradation."""
 
     @pytest.mark.asyncio
-    async def test_gateway_api_offline_ollama_graceful_503(self, async_client: AsyncClient) -> None:
+    async def test_gateway_api_offline_ollama_graceful_503(
+        self, async_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         reg = await async_client.post(
             "/api/v1/auth/register",
             json={"email": "localaigw@example.com", "password": "password123"},
         )
         token = reg.json()["tokens"]["access_token"]
 
+        # Configured provider/model (gateway model allowlist, H5).
+        from omnexa.core.config import settings
+
+        monkeypatch.setattr(settings, "ai_provider", "ollama")
+        monkeypatch.setattr(settings, "ai_model", "llama3:3b")
         # Calling ollama when no ollama is running returns 503 instead of crashing 500
         response = await async_client.post(
             "/api/v1/gateway/chat",

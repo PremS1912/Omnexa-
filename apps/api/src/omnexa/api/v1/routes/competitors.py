@@ -1,5 +1,6 @@
 """Competitor Intelligence API routes."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -22,6 +23,8 @@ from omnexa.domains.competitor.schemas import (
 )
 from omnexa.domains.competitor.service import CompetitorService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/competitors", tags=["Competitor Intelligence"])
 
 
@@ -36,9 +39,10 @@ async def create_competitor(
     try:
         return await service.create_competitor(organization_id, payload)
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to create competitor: {exc}",
+            detail="Failed to create competitor",
         ) from exc
 
 
@@ -62,7 +66,7 @@ async def get_keyword_gaps(
     organization_id: Annotated[UUID, Depends(get_organization_id)],
     service: Annotated[CompetitorService, Depends(get_competitor_service)],
     user: Annotated[User, Depends(get_current_user)],
-    competitor_ids: list[UUID] | None = Query(default=None),
+    competitor_ids: list[UUID] | None = Query(default=None, max_length=50),
     min_search_volume: int = Query(default=0, ge=0),
     max_difficulty: float = Query(default=100.0, ge=0.0, le=100.0),
 ) -> KeywordGapAnalysisResponse:
@@ -153,14 +157,16 @@ async def record_competitor_rankings(
     try:
         return await service.record_keyword_rankings(organization_id, competitor_id, payload)
     except ValueError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc
     except Exception as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to record rankings: {exc}",
+            detail="Failed to record rankings",
         ) from exc
 
 
@@ -195,7 +201,8 @@ async def get_content_gaps(
             organization_id, competitor_id, org_site_id=site_id
         )
     except ValueError as exc:
+        logger.exception("request failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=getattr(exc, "message", "Request could not be completed"),
         ) from exc

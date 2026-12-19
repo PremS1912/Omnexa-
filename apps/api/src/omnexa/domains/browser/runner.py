@@ -32,7 +32,8 @@ from urllib.parse import urlparse
 
 _MAX_EXTRACT_CHARS = int(os.environ.get("BROWSER_MAX_EXTRACT_CHARS", "20000"))
 _ACTION_TIMEOUT_MS = int(float(os.environ.get("BROWSER_ACTION_TIMEOUT_SECONDS", "30")) * 1000)
-_MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024
+_MAX_DOWNLOAD_BYTES = int(os.environ.get("BROWSER_MAX_DOWNLOAD_BYTES", str(10 * 1024 * 1024)))
+_MAX_SCREENSHOT_BYTES = int(os.environ.get("BROWSER_MAX_SCREENSHOT_BYTES", str(1024 * 1024)))
 
 
 class RunnerError(Exception):
@@ -118,7 +119,25 @@ class PlaywrightSession:
                 text = page.inner_text("body")[:_MAX_EXTRACT_CHARS]
                 return {"url": page.url, "text": text}
             if action_type == "screenshot":
-                png = page.screenshot(type="png")
+                # Bound the capture itself: clip to a fixed viewport
+                # region and use JPEG quality so the payload is capped
+                # at capture time, not only trimmed afterwards.
+                viewport = page.viewport_size or {"width": 1280, "height": 720}
+                clip = {
+                    "x": 0,
+                    "y": 0,
+                    "width": min(int(viewport["width"]), 1920),
+                    "height": min(int(viewport["height"]), 1080),
+                }
+                png = page.screenshot(type="jpeg", quality=70, clip=clip)
+                if len(png) > _MAX_SCREENSHOT_BYTES:
+                    return {
+                        "url": page.url,
+                        "screenshot_b64": None,
+                        "screenshot_bytes": len(png),
+                        "screenshot_truncated": True,
+                        "screenshot_sha256": hashlib.sha256(png).hexdigest(),
+                    }
                 return {
                     "url": page.url,
                     "screenshot_b64": base64.b64encode(png).decode("ascii"),
@@ -150,11 +169,18 @@ class PlaywrightSession:
                 with tempfile.TemporaryDirectory() as tmp:
                     target = Path(tmp) / "download.bin"
                     download.save_as(str(target))
-                    payload = target.read_bytes()[:_MAX_DOWNLOAD_BYTES]
+                    # Stat first and read only the capped prefix; never
+                    # load an unbounded download into memory.
+                    size = target.stat().st_size
+                    with target.open("rb") as handle:
+                        payload = handle.read(_MAX_DOWNLOAD_BYTES)
+                    truncated = size > _MAX_DOWNLOAD_BYTES
                 return {
                     "url": page.url,
                     "filename": Path(str(download.suggested_filename)).name,
                     "size_bytes": len(payload),
+                    "total_size_bytes": size,
+                    "truncated": truncated,
                     "sha256": hashlib.sha256(payload).hexdigest(),
                 }
         except RunnerError:

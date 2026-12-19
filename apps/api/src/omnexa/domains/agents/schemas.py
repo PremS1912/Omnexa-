@@ -9,29 +9,30 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class AgentDefinitionCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    purpose: str | None = None
-    system_instructions: str | None = None
-    allowed_tools: list[str] = []
+    purpose: str | None = Field(default=None, max_length=5000)
+    system_instructions: str | None = Field(default=None, max_length=20000)
+    allowed_tools: list[str] = Field(default_factory=list, max_length=100)
     max_steps: int = Field(default=10, ge=1, le=50)
     max_wall_clock_seconds: int = Field(default=300, ge=1, le=3600)
-    max_tokens: int = Field(default=16000, ge=1)
-    max_tool_calls: int = Field(default=20, ge=1)
-    max_cost: float = Field(default=10.00, ge=0)
-    completion_criteria: str | None = None
+    max_tokens: int = Field(default=16000, ge=1, le=1_000_000)
+    max_tool_calls: int = Field(default=20, ge=1, le=500)
+    # max_cost=0 means "no cost cap" (unlimited), not "exhausted at once".
+    max_cost: float = Field(default=10.00, ge=0, le=10_000)
+    completion_criteria: str | None = Field(default=None, max_length=5000)
     can_delegate: bool = False
 
 
 class AgentDefinitionUpdate(BaseModel):
-    name: str | None = None
-    purpose: str | None = None
-    system_instructions: str | None = None
-    allowed_tools: list[str] | None = None
-    max_steps: int | None = None
-    max_wall_clock_seconds: int | None = None
-    max_tokens: int | None = None
-    max_tool_calls: int | None = None
-    max_cost: float | None = None
-    completion_criteria: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    purpose: str | None = Field(default=None, max_length=5000)
+    system_instructions: str | None = Field(default=None, max_length=20000)
+    allowed_tools: list[str] | None = Field(default=None, max_length=100)
+    max_steps: int | None = Field(default=None, ge=1, le=50)
+    max_wall_clock_seconds: int | None = Field(default=None, ge=1, le=3600)
+    max_tokens: int | None = Field(default=None, ge=1, le=1_000_000)
+    max_tool_calls: int | None = Field(default=None, ge=1, le=500)
+    max_cost: float | None = Field(default=None, ge=0, le=10_000)
+    completion_criteria: str | None = Field(default=None, max_length=5000)
     can_delegate: bool | None = None
 
 
@@ -57,7 +58,11 @@ class AgentDefinitionResponse(BaseModel):
 
 
 class AgentRunCreate(BaseModel):
-    goal: str | None = None
+    goal: str | None = Field(default=None, max_length=20000)
+    # True (default): start the loop in the background on creation.
+    # False: create a pending run only (e.g. a delegation parent that
+    # will be driven through /delegate, or a run resumed explicitly).
+    execute: bool = True
 
 
 class AgentRunResponse(BaseModel):
@@ -118,12 +123,12 @@ class DelegateRequest(BaseModel):
     """P14: delegate one subtask from a parent run to a child agent."""
 
     child_agent_id: UUID
-    goal: str = Field(min_length=1)
-    scoped_tools: list[str] | None = None
+    goal: str = Field(min_length=1, max_length=20000)
+    scoped_tools: list[str] | None = Field(default=None, max_length=100)
     max_steps: int | None = Field(default=None, ge=1, le=50)
-    max_tokens: int | None = Field(default=None, ge=1)
-    max_tool_calls: int | None = Field(default=None, ge=1)
-    max_cost: float | None = Field(default=None, ge=0)
+    max_tokens: int | None = Field(default=None, ge=1, le=1_000_000)
+    max_tool_calls: int | None = Field(default=None, ge=1, le=500)
+    max_cost: float | None = Field(default=None, ge=0, le=10_000)
     timeout_seconds: float | None = Field(default=None, ge=0, le=3600)
     execute: bool = True
 

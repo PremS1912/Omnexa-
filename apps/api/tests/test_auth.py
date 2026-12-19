@@ -28,7 +28,8 @@ class TestAuthRegister:
         assert data["user"]["email"] == "test@example.com"
         assert data["organization"]["name"]
         assert data["tokens"]["access_token"]
-        assert data["tokens"]["refresh_token"]
+        assert data["tokens"]["refresh_token"] is None  # cookie-only
+        assert "omnexa_refresh_token=" in response.headers.get("set-cookie", "")
         assert data["tokens"]["token_type"] == "Bearer"
 
     @pytest.mark.asyncio
@@ -82,7 +83,7 @@ class TestAuthLogin:
         assert response.status_code == 200
         data = response.json()
         assert "access_token" in data
-        assert "refresh_token" in data
+        assert data["refresh_token"] is None  # cookie-only
 
     @pytest.mark.asyncio
     async def test_login_after_creating_second_owned_org(self, async_client: AsyncClient):
@@ -142,15 +143,12 @@ class TestAuthLogout:
 
     @pytest.mark.asyncio
     async def test_logout_valid_token(self, async_client: AsyncClient):
-        reg = await async_client.post(
+        await async_client.post(
             "/api/v1/auth/register",
             json={"email": "logout@example.com", "password": "password123"},
         )
-        token = reg.json()["tokens"]["refresh_token"]
-        response = await async_client.post(
-            "/api/v1/auth/logout",
-            headers={"Authorization": f"Bearer {token}"},
-        )
+        # Refresh token is cookie-only; logout revokes the cookie token.
+        response = await async_client.post("/api/v1/auth/logout")
         assert response.status_code == 200
 
     @pytest.mark.asyncio

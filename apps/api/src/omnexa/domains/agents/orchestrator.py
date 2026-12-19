@@ -42,6 +42,17 @@ from omnexa.domains.agents.service import AgentsService, RunLimits
 
 logger = logging.getLogger(__name__)
 
+
+def _cost_cap(
+    requested: float | None, child_cap: float, parent_cap: float, parent_spent: float
+) -> float:
+    """Effective child cost cap; 0 at any level means unlimited there."""
+    caps = [c for c in (requested, child_cap) if c]
+    if parent_cap > 0:
+        caps.append(max(parent_cap - parent_spent, 0.0))
+    return min(caps) if caps else 0.0
+
+
 MAX_DELEGATION_DEPTH = 3
 MAX_CHILDREN_PER_RUN = 5
 DEFAULT_TIMEOUT_SECONDS = 300.0
@@ -64,6 +75,9 @@ class AgentOrchestrator:
     async def delegate(
         self, organization_id: UUID, parent_run_id: UUID, request: DelegateRequest
     ) -> AgentDelegation:
+        # Serialize delegation against the parent row so parallel
+        # delegations cannot both pass the fan-out/budget checks.
+        await self.repo.lock_run_in_org(organization_id, parent_run_id)
         parent, parent_def, child_def, scoped_tools, caps = await self._validate(
             organization_id, parent_run_id, request
         )
@@ -189,8 +203,14 @@ class AgentOrchestrator:
         parent = await self.repo.get_run_in_org(organization_id, parent_run_id)
         if parent is None:
             raise AgentRunNotFound(run_id=str(parent_run_id))
-        if parent.status != "running":
+        if parent.status not in ("running", "pending"):
             raise DelegationNotAllowed(parent_run_id=str(parent_run_id), status=parent.status)
+        if parent.status == "pending":
+            # Delegation is this run's work starting; mark it running so
+            # budget rollup and cancellation see a live parent.
+            parent.status = "running"
+            parent.started_at = parent.started_at or datetime.now(UTC)
+            await self.repo.update_run(parent)
         parent_def = await self.repo.get_definition(organization_id, parent.agent_definition_id)
         if parent_def is None:
             raise AgentNotFound(name=str(parent.agent_definition_id))
@@ -250,10 +270,11 @@ class AgentOrchestrator:
                 child_def.max_tool_calls,
                 max(parent_def.max_tool_calls - parent.tool_calls_made, 0),
             ),
-            max_cost=min(
-                request.max_cost if request.max_cost is not None else float(child_def.max_cost),
+            max_cost=_cost_cap(
+                request.max_cost,
                 float(child_def.max_cost),
-                max(float(parent_def.max_cost) - float(parent.cost_estimate), 0.0),
+                float(parent_def.max_cost),
+                float(parent.cost_estimate),
             ),
         )
         if caps.max_steps < 1 or caps.max_tokens < 1 or caps.max_tool_calls < 1:
@@ -311,13 +332,15 @@ class AgentOrchestrator:
         status: str,
         error: str | None,
     ) -> AgentDelegation:
-        # Shared budget: child usage rolls up into the parent run.
-        parent.tokens_used += child.tokens_used
-        parent.tool_calls_made += child.tool_calls_made
-        parent.cost_estimate = Decimal(str(parent.cost_estimate)) + Decimal(
-            str(child.cost_estimate)
+        # Shared budget: child usage rolls up into the parent run with
+        # an atomic increment so parallel delegations cannot lose updates.
+        await self.repo.add_run_usage(
+            parent.id,
+            tokens=child.tokens_used,
+            tool_calls=child.tool_calls_made,
+            cost=Decimal(str(child.cost_estimate)),
         )
-        await self.repo.update_run(parent)
+        await self.session.refresh(parent)
         delegation.status = status
         delegation.error = error
         delegation.result = child.result or {

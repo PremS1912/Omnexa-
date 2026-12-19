@@ -1,24 +1,48 @@
-# OMNEXA — Render Blueprint (one-click deploy)
+# OMNEXA — Render Blueprint
 #
-# Creates: free PostgreSQL + API + Web (Next.js PWA) + OmniRoute
-# (OMNEXA's designated AI gateway, ADR-0024) services.
-# Guide: docs/operations/deploy-render.md
+# Creates: PostgreSQL + API + Web (Next.js PWA) + OmniRoute
+# (OMNEXA's designated AI gateway, ADR-0024). Guide:
+# docs/operations/deploy-render.md — read it before applying; the free
+# tier has real limits (sleep, ephemeral disks, expiring database, no
+# worker) that this file cannot remove.
 #
-# Service names decide the public URLs:
-#   https://omnexa-api-723h.onrender.com   (API)
-#   https://omnexa-web.onrender.com   (Web app / installable PWA)
-#   https://omnexa-omniroute.onrender.com   (OmniRoute dashboard + /v1 API)
-# If a name is already taken on Render, Render adds a suffix — then update
-# NEXT_PUBLIC_API_URL (web), CORS_ORIGINS and TRUSTED_HOSTS (api) to the
-# real URLs/hostname and redeploy both services. See the guide, step 5.
-# (/healthz is exempt from trusted-host checks, so the health check passes
-# even before TRUSTED_HOSTS is corrected; API routes return 400 until then.)
+# NO OWNER-SPECIFIC HOSTNAMES LIVE HERE. Service names are generic
+# (omnexa-api / omnexa-web / omnexa-omniroute); if Render adds a suffix
+# to a public URL because the name was taken, nothing below needs the
+# suffixed name baked in:
+#   * The web app calls the API same-origin (NEXT_PUBLIC_API_URL="")
+#     and Next.js rewrites /api/* server-side to the API's internal
+#     hostport (API_PROXY_HOSTPORT, fromService). See
+#     apps/web/next.config.js.
+#   * TRUSTED_HOSTS therefore only needs the internal service name.
+#     Direct public access to the API hostname is an owner override:
+#     add your real public hostname to TRUSTED_HOSTS (and your real
+#     web origin to CORS_ORIGINS) in the Render dashboard. Values set
+#     in the dashboard for sync:false keys are not overwritten by
+#     later Blueprint syncs.
+#   * OMNIROUTE_BASE_URL is the one public URL that must be typed if
+#     Render suffixes the OmniRoute service name (Blueprint env vars
+#     cannot concatenate a scheme/path onto a fromService hostport).
+#
+# EXISTING DEPLOYMENTS (owner): before syncing this Blueprint over a
+# live stack, check (1) region below matches your services' region —
+# changing region recreates services; delete the region lines if
+# unsure; (2) INITIAL_PASSWORD is now generateValue — after sync, read
+# the value in the dashboard and confirm you can still sign in to the
+# OmniRoute dashboard; (3) NEXT_PUBLIC_API_URL must become "" (empty)
+# for same-origin, then clear-build-cache redeploy the web service.
+# Full checklist: deploy-render.md, "Owner override".
 
 databases:
   - name: omnexa-db
     databaseName: omnexa
     user: omnexa
+    # WARNING (H14): free PostgreSQL expires (~30 days + grace at time
+    # of writing) and is then DELETED. Upgrade to a paid plan before
+    # expiry or take scheduled backups (scripts/ops/backup.sh) — see
+    # the guide. There is no backup automation in this Blueprint.
     plan: free
+    region: singapore
 
 services:
   # ---------------------------------------------------------------- API ---
@@ -26,158 +50,217 @@ services:
     name: omnexa-api
     runtime: docker
     plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
     dockerfilePath: ./infra/docker/api/Dockerfile
     dockerContext: .
-    # Free tier has no pre-deploy job, so migrations run before uvicorn
-    # starts. Render injects $PORT; the app must bind it.
-    # No dockerCommand: Render execs it without a shell, so && fails.
-    # The image entrypoint runs migrations then uvicorn on $PORT.
+    # Free tier has no pre-deploy job, so migrations run in the image
+    # entrypoint before uvicorn starts (single instance only; see
+    # infra/docker/api/entrypoint.sh). Render injects $PORT.
     healthCheckPath: /healthz
     envVars:
       - key: APP_ENV
         value: production
       - key: LOG_LEVEL
         value: info
-      # Render supplies postgresql://…; the app normalizes it to the
-      # psycopg driver URL in omnexa/core/config.py.
       - key: DATABASE_URL
         fromDatabase:
           name: omnexa-db
           property: connectionString
-      # Secrets: Render generates strong random values automatically.
-      # They are stored in Render only, never in this repo.
       - key: AUTH_ACCESS_TOKEN_SECRET
         generateValue: true
       - key: INTEGRATION_ENCRYPTION_KEY
         generateValue: true
       - key: INTEGRATION_ENCRYPTION_KEY_VERSION
         value: v1
-      # JSON list. Must match the real web URL (see header note).
+      # Same-origin web->API proxying needs no CORS. Prompted so a
+      # deployer who wants direct browser access to the API can set
+      # their real web origin as a JSON list. Leave blank otherwise.
       - key: CORS_ORIGINS
-        value: '["https://omnexa-web.onrender.com"]'
-      # JSON list of Host-header values this API answers to (bare
-      # hostnames, no scheme/port). Must match the real API hostname —
-      # this service's name (omnexa-api) + .onrender.com, unless Render
-      # added a suffix (see header note). /healthz and /readyz are exempt
-      # so Render health checks work regardless. Add a custom domain here
-      # (and "*.example.com" for subdomains) if one is attached later.
+        sync: false
+      # Internal hostname only (the web rewrite proxies to it).
+      # OWNER OVERRIDE for direct public API access: append your real
+      # public hostname, e.g.
+      # ["omnexa-api","omnexa-api-xxxx.onrender.com"].
+      # /healthz and /readyz are exempt from this check.
       - key: TRUSTED_HOSTS
-        value: '["omnexa-api-723h.onrender.com"]'
-      # Phase 15 browser use and Phase 27 fine-tuning stay off online:
-      # no Chromium runner / no GPU on the free tier (ADR-0022, ADR-0023).
+        value: '["omnexa-api","localhost","127.0.0.1"]'
       - key: BROWSER_ENABLED
         value: "false"
       - key: TRAINING_ENABLED
         value: "false"
-      # Sandbox code execution stays off in production: the subprocess
-      # runtime is not a secure sandbox (requires SANDBOX_ENABLED=true AND
-      # SANDBOX_UNSAFE_SUBPROCESS_ACK=true to ever run here).
       - key: SANDBOX_ENABLED
         value: "false"
       - key: SANDBOX_UNSAFE_SUBPROCESS_ACK
         value: "false"
-      # Platform-admin allowlist for the global /admin endpoints
-      # (comma-separated or JSON list of emails). Empty = nobody; set this
-      # in the Render dashboard to your own email to enable /admin.
+      # Platform-admin allowlist; blank = nobody is platform admin.
       - key: PLATFORM_ADMIN_EMAILS
-        value: ""
-      # AI route (ADR-0024): OmniRoute is OMNEXA's designated AI
-      # gateway and the default provider. It runs as the
-      # omnexa-omniroute service below. Until that service is set up
-      # (dashboard password, a connected provider, gateway API key —
-      # see docs/operations/deploy-render.md), AI endpoints fail
-      # closed with 503; no test/fake adapter answers in production.
-      # WARNING: if Render added a suffix to the omniroute service
-      # name, update OMNIROUTE_BASE_URL to its real URL + /v1.
+        sync: false
+      # AI route (ADR-0024). Until OmniRoute is set up, AI endpoints
+      # fail closed with 503. If Render suffixed the OmniRoute name,
+      # edit this URL in the dashboard. Endpoint path is /api/v1 on
+      # the deployed instance; the dashboard Endpoints page is the
+      # authority (if yours shows /v1, use that).
       - key: AI_PROVIDER
         value: omniroute
       - key: OMNIROUTE_BASE_URL
         value: https://omnexa-omniroute.onrender.com/api/v1
-      # Paste the gateway API key created in the OmniRoute dashboard
-      # (Endpoints page) into this value in the Render dashboard,
-      # then redeploy omnexa-api. Leave blank on first Blueprint
-      # apply if prompted before the dashboard exists.
       - key: OMNIROUTE_API_KEY
         sync: false
       - key: OMNIROUTE_MODEL
         value: auto
-      # Optional overrides / other providers (ollama,
-      # openai_compatible, vllm, cloud): AI_BASE_URL/AI_API_KEY/
-      # AI_MODEL override the OMNIROUTE_* values when set.
       - key: AI_BASE_URL
-        value: ""
+        sync: false
       - key: AI_API_KEY
-        value: ""
+        sync: false
       - key: AI_MODEL
-        value: ""
+        sync: false
+      # --- File storage (H13) -------------------------------------
+      # WARNING: local backend = EPHEMERAL disk. Uploaded files are
+      # DELETED on every redeploy/restart while DB/RAG rows remain.
+      # Set FILES_STORAGE_BACKEND=s3 + FILES_S3_* (any S3-compatible
+      # store) BEFORE uploading anything you care about.
+      - key: FILES_STORAGE_BACKEND
+        value: local
+      - key: FILES_S3_BUCKET
+        sync: false
+      - key: FILES_S3_ENDPOINT
+        sync: false
+      - key: FILES_S3_REGION
+        sync: false
+      - key: FILES_S3_ACCESS_KEY
+        sync: false
+      - key: FILES_S3_SECRET_KEY
+        sync: false
+      # --- Web search / embeddings (fail closed until set) --------
+      - key: SEARCH_PROVIDER
+        sync: false
+      - key: SEARCH_API_KEY
+        sync: false
+      - key: RAG_EMBEDDING_PROVIDER
+        sync: false
+      - key: RAG_EMBEDDING_BASE_URL
+        sync: false
+      - key: RAG_EMBEDDING_API_KEY
+        sync: false
+      - key: RAG_EMBEDDING_MODEL
+        sync: false
+      # --- OAuth integrations (fail closed until set) -------------
+      # Redirect URIs: your real API URL +
+      # /api/v1/integrations/oauth/callback.
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_REDIRECT_URI
+        sync: false
+      - key: SLACK_CLIENT_ID
+        sync: false
+      - key: SLACK_CLIENT_SECRET
+        sync: false
+      - key: SLACK_REDIRECT_URI
+        sync: false
+      - key: SALESFORCE_CLIENT_ID
+        sync: false
+      - key: SALESFORCE_CLIENT_SECRET
+        sync: false
+      - key: SALESFORCE_REDIRECT_URI
+        sync: false
+      - key: GOOGLE_SEARCH_CONSOLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_SEARCH_CONSOLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_SEARCH_CONSOLE_REDIRECT_URI
+        sync: false
+      - key: GOOGLE_ANALYTICS_CLIENT_ID
+        sync: false
+      - key: GOOGLE_ANALYTICS_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_ANALYTICS_REDIRECT_URI
+        sync: false
 
   # ---------------------------------------------------------------- Web ---
   - type: web
     name: omnexa-web
     runtime: docker
     plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
     dockerfilePath: ./infra/docker/web/Dockerfile
     dockerContext: .
     healthCheckPath: /
     envVars:
       - key: NODE_ENV
         value: production
-      # Baked into the Next.js build (NEXT_PUBLIC_*), so changing it
-      # requires a redeploy. Must match the real API URL (see header).
+      # Empty = same-origin: browser calls /api/* on the web origin,
+      # Next.js rewrites server-side (next.config.js). Baked at build
+      # time; changing it needs a clear-cache rebuild.
       - key: NEXT_PUBLIC_API_URL
-        value: https://omnexa-api-723h.onrender.com
+        value: ""
+      # Internal API address for the rewrite, wired by Render —
+      # correct even if the public API URL got a suffix.
+      - key: API_PROXY_HOSTPORT
+        fromService:
+          name: omnexa-api
+          type: web
+          property: hostport
+      # Optional full override (e.g. https://api.example.com); takes
+      # precedence over API_PROXY_HOSTPORT. Leave blank normally.
+      - key: API_PROXY_URL
+        sync: false
 
   # ---------------------------------------------------------- OmniRoute ---
-  # OMNEXA's designated AI gateway (ADR-0024):
-  # https://github.com/ChrisCompton/omniroute (fork of
-  # diegosouzapw/OmniRoute, MIT). The published Docker image is
-  # diegosouzapw/omniroute; it serves the dashboard + OpenAI-compatible
-  # /v1 API on $PORT (Render injects PORT; locally it is 20128).
+  # Pinned to a known published tag (3.8.51) — never :latest, so a
+  # redeploy cannot silently change the gateway. Upgrade deliberately:
+  # verify the new tag exists, bump here, test login + one chat call.
   #
-  # SECURITY: the dashboard is publicly reachable at this service's
-  # URL. INITIAL_PASSWORD below is prompted at Blueprint apply — set a
-  # STRONG password immediately; OmniRoute's fallback when unset is a
-  # well-known default. Anyone who can sign in to the dashboard can
-  # spend your connected provider quota.
+  # SECURITY: dashboard is publicly reachable. INITIAL_PASSWORD is
+  # generated by Render (never blank / never the upstream well-known
+  # fallback): read it in this service's Environment tab to sign in.
   #
-  # FREE-TIER LIMITS (honest): the disk is EPHEMERAL — OmniRoute's
-  # SQLite state in /app/data (provider connections, API keys,
-  # dashboard password) is LOST on every redeploy/restart unless a
-  # paid persistent disk is attached. Expect to redo the dashboard
-  # setup after redeploys on the free plan. The service also sleeps
-  # when idle (first AI call wakes it, 30-60s) and free memory is
-  # small, hence the conservative OMNIROUTE_MEMORY_MB heap cap; if it
-  # OOM-crashes, upgrade the plan or run OmniRoute locally instead
-  # (docs/operations/omniroute.md).
+  # PERSISTENCE (C4): free plan disk is EPHEMERAL — provider
+  # connections, gateway keys, dashboard password in /app/data are
+  # LOST on every redeploy/restart, reopening a takeover window until
+  # re-claimed. Paid fix: plan: starter + uncomment the disk block.
+  # Until then re-run dashboard setup immediately after redeploys and
+  # treat free setup as a trial, not production.
   - type: web
     name: omnexa-omniroute
     runtime: image
     plan: free
+    region: singapore
+    autoDeploy: false
     image:
-      url: docker.io/diegosouzapw/omniroute:latest
+      url: docker.io/diegosouzapw/omniroute:3.8.51
     healthCheckPath: /
+    # disk:            # paid option: uncomment WITH plan: starter
+    #   name: omniroute-data
+    #   mountPath: /app/data
+    #   sizeGB: 1
     envVars:
-      # Dashboard password — you are prompted for this value when
-      # applying the Blueprint. Use a strong, unique password.
       - key: INITIAL_PASSWORD
-        sync: false
-      # Conservative Node heap for the free tier's small memory.
+        generateValue: true
       - key: OMNIROUTE_MEMORY_MB
         value: "384"
       - key: DATA_DIR
         value: /app/data
 
   # ------------------------------------------------------------- Worker ---
-  # Background workers are a PAID service type on Render (no free tier),
-  # so the worker is intentionally not created by this Blueprint.
-  # The web app and API work without it; background jobs (scheduled
-  # analysis, integration sync) simply will not run until it is added.
-  # To enable later: uncomment below, pick a paid plan, and redeploy.
+  # H15: workers are PAID on Render, so none is created. CONSEQUENCE:
+  # enqueued work (webhooks, crawls, workflows, scheduled analysis,
+  # integration sync) returns 202 and then NEVER RUNS; jobs sit queued
+  # forever with no health signal — stuck "queued" jobs are the
+  # symptom. Enable by uncommenting (paid starter) + re-applying.
   #
   # - type: worker
   #   name: omnexa-worker
   #   runtime: docker
   #   plan: starter
+  #   region: singapore
+  #   branch: main
+  #   autoDeploy: true
   #   dockerfilePath: ./infra/docker/api/Dockerfile
   #   dockerContext: .
   #   dockerCommand: python /app/worker.py
@@ -189,14 +272,16 @@ services:
   #         name: omnexa-db
   #         property: connectionString
   #     - key: AUTH_ACCESS_TOKEN_SECRET
-  #       fromService:
-  #         name: omnexa-api
-  #         type: web
-  #         envVarKey: AUTH_ACCESS_TOKEN_SECRET
+  #       fromService: {name: omnexa-api, type: web, envVarKey: AUTH_ACCESS_TOKEN_SECRET}
   #     - key: INTEGRATION_ENCRYPTION_KEY
-  #       fromService:
-  #         name: omnexa-api
-  #         type: web
-  #         envVarKey: INTEGRATION_ENCRYPTION_KEY
+  #       fromService: {name: omnexa-api, type: web, envVarKey: INTEGRATION_ENCRYPTION_KEY}
+  #     - key: AI_PROVIDER
+  #       fromService: {name: omnexa-api, type: web, envVarKey: AI_PROVIDER}
+  #     - key: OMNIROUTE_BASE_URL
+  #       fromService: {name: omnexa-api, type: web, envVarKey: OMNIROUTE_BASE_URL}
+  #     - key: OMNIROUTE_API_KEY
+  #       fromService: {name: omnexa-api, type: web, envVarKey: OMNIROUTE_API_KEY}
+  #     - key: FILES_STORAGE_BACKEND
+  #       fromService: {name: omnexa-api, type: web, envVarKey: FILES_STORAGE_BACKEND}
   #     - key: WORKER_ID
   #       value: omnexa-worker

@@ -51,7 +51,7 @@ async def create_session(
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> SandboxSessionResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     session = await service.create_session(org_id, data)
     return SandboxSessionResponse.model_validate(session)
 
@@ -63,7 +63,7 @@ async def get_session(
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> SandboxSessionResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     session = await service.get_session(session_id, org_id)
     return SandboxSessionResponse.model_validate(session)
 
@@ -75,7 +75,7 @@ async def list_sessions(
     limit: int = Query(20, ge=1, le=100),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> list[SandboxSessionResponse]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     sessions = await service.list_sessions(org_id, limit=limit)
     return [SandboxSessionResponse.model_validate(s) for s in sessions]
 
@@ -88,7 +88,7 @@ async def execute_session(
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> SandboxExecuteResponse:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     result = await service.execute(session_id, data, org_id)
     return SandboxExecuteResponse.model_validate(result)
 
@@ -100,7 +100,7 @@ async def cancel_session(
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> dict[str, Any]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     result = await service.cancel(session_id, org_id)
     return {"cancelled": result}
 
@@ -112,6 +112,6 @@ async def destroy_session(
     user: User = Depends(get_current_user),
     service: SandboxService = Depends(get_sandbox_service),
 ) -> dict[str, Any]:
-    org_id = await get_organization_id(request)
+    org_id = await get_organization_id(request, user, service.session)
     result = await service.destroy(session_id, org_id)
     return {"destroyed": result}

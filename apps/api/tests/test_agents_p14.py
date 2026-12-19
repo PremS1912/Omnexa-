@@ -35,7 +35,7 @@ async def _agent(client: AsyncClient, token: str, **overrides: object) -> str:
 async def _run(client: AsyncClient, token: str, agent_id: str) -> str:
     response = await client.post(
         f"/api/v1/agents/{agent_id}/runs",
-        json={"goal": "parent goal"},
+        json={"goal": "parent goal", "execute": False},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 202, response.text
@@ -251,13 +251,14 @@ class TestDelegation:
             json={"child_agent_id": child_id, "goal": "subtask"},
             headers={"Authorization": f"Bearer {other}"},
         )
-        assert response.status_code == 400
+        # Cross-tenant run: indistinguishable 404.
+        assert response.status_code == 404
         assert response.json()["code"] == "agent.run_not_found"
         listed = await async_client.get(
             f"/api/v1/agents/runs/{run_id}/delegations",
             headers={"Authorization": f"Bearer {other}"},
         )
-        assert listed.status_code == 400
+        assert listed.status_code == 404
 
     @pytest.mark.asyncio
     async def test_tool_outside_delegation_scope_blocked(

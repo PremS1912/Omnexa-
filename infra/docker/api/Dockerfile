@@ -50,4 +50,11 @@ ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONPATH=/app/src
 
+# /healthz is exempt from trusted-host checks, so this works before
+# TRUSTED_HOSTS is configured. Worker containers override CMD and do
+# not serve HTTP; disable the healthcheck there if your orchestrator
+# honours it for workers.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD python -c "import os,urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ.get('PORT','8000')}/healthz\", timeout=4)" || exit 1
+
 CMD ["/app/entrypoint.sh"]

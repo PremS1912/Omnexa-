@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.domains.sandbox.models import SandboxSession
@@ -40,6 +40,17 @@ class SandboxRepository:
         query = query.limit(limit + 1)
         result = await self.session.execute(query)
         return list(result.scalars().all())
+
+    async def count_active_sessions(self, organization_id: UUID) -> int:
+        result = await self.session.execute(
+            select(func.count())
+            .select_from(SandboxSession)
+            .where(
+                SandboxSession.organization_id == organization_id,
+                SandboxSession.status.in_(["creating", "running", "idle", "active"]),
+            )
+        )
+        return int(result.scalar_one())
 
     async def update_session(self, session: SandboxSession) -> SandboxSession:
         await self.session.flush()

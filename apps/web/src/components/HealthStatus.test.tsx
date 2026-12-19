@@ -6,7 +6,10 @@ import type { HealthResponse, ReadinessResponse } from '@omnexa/contracts';
 import { HealthStatus } from '@/components/HealthStatus';
 import { apiClient } from '@/lib/api-client';
 
-vi.mock('@/lib/api-client');
+vi.mock('@/lib/api-client', () => ({
+  isAbortError: (err: unknown) => err instanceof Error && err.name === 'AbortError',
+  apiClient: { getHealth: vi.fn(), getReadiness: vi.fn() },
+}));
 
 const mockApiClient = vi.mocked(apiClient);
 
@@ -86,5 +89,25 @@ describe('HealthStatus', () => {
       expect(screen.getByText('degraded')).toBeInTheDocument();
       expect(screen.getByText('not_ready')).toBeInTheDocument();
     });
+  });
+
+  it('keeps last good data when a refresh fails instead of blanking', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<HealthStatus />);
+      await vi.waitFor(() => expect(screen.getByText('healthy')).toBeInTheDocument());
+      mockApiClient.getHealth.mockRejectedValue(new Error('boom'));
+      mockApiClient.getReadiness.mockRejectedValue(new Error('boom'));
+      await vi.advanceTimersByTimeAsync(30_000);
+      await vi.waitFor(() =>
+        expect(screen.getByText(/showing last known status/)).toBeInTheDocument()
+      );
+      // Good data is still on screen, no skeleton flash.
+      expect(screen.getByText('healthy')).toBeInTheDocument();
+      expect(screen.getByText('ready')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Retry health status' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -79,5 +79,16 @@ class BrowserRepository:
         )
         return int(result.scalar_one())
 
+    async def count_active_sessions(self, organization_id: UUID) -> int:
+        result = await self.session.execute(
+            select(func.count())
+            .select_from(BrowserSession)
+            .where(
+                BrowserSession.organization_id == organization_id,
+                BrowserSession.status == "active",
+            )
+        )
+        return int(result.scalar_one())
+
     async def flush(self) -> None:
         await self.session.flush()

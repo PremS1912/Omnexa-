@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type {
   AgentDefinitionResponse,
@@ -25,6 +25,10 @@ import {
 } from '@/components/ui';
 import { apiClient } from '@/lib/api-client';
 
+const AGENTS_LIMIT = 50;
+const RUNS_LIMIT = 50;
+const ACTIVE_STATUSES = new Set(['queued', 'running', 'pending']);
+
 interface RunDetail {
   run: AgentRunResponse;
   children: AgentRunResponse[];
@@ -43,17 +47,26 @@ export function AgentsPanel() {
   const [goals, setGoals] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [detail, setDetail] = useState<RunDetail | null>(null);
+  const loadSeq = useRef(0);
+  const detailSeq = useRef(0);
+
+  const clearBusy = useCallback((key: string) => {
+    setBusy((prev) => (prev === key ? null : prev));
+  }, []);
 
   const load = useCallback(async () => {
-    setError(null);
+    const mine = ++loadSeq.current;
     try {
       const [agentList, runList] = await Promise.all([
-        apiClient.listAgents(),
-        apiClient.getAgentRuns(),
+        apiClient.listAgents(AGENTS_LIMIT),
+        apiClient.getAgentRuns(RUNS_LIMIT),
       ]);
+      if (loadSeq.current !== mine) return;
       setAgents(agentList);
       setRuns(runList);
+      setError(null);
     } catch (err) {
+      if (loadSeq.current !== mine) return;
       setError(errorMessage(err, 'Failed to load agents'));
     }
   }, []);
@@ -64,6 +77,11 @@ export function AgentsPanel() {
 
   const createAgent = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newName.trim()) {
+      setActionError('Agent name is required.');
+      return;
+    }
+    if (busy) return;
     setBusy('create');
     setActionError(null);
     setNotice(null);
@@ -79,11 +97,12 @@ export function AgentsPanel() {
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to create agent'));
     } finally {
-      setBusy(null);
+      clearBusy('create');
     }
   };
 
   const startRun = async (agent: AgentDefinitionResponse) => {
+    if (busy) return;
     setBusy(`run-${agent.id}`);
     setActionError(null);
     setNotice(null);
@@ -97,26 +116,50 @@ export function AgentsPanel() {
       // e.g. 503 when no AI provider is configured — surfaced as-is.
       setActionError(errorMessage(err, 'Failed to start agent run'));
     } finally {
-      setBusy(null);
+      clearBusy(`run-${agent.id}`);
     }
   };
+
+  const refreshDetail = useCallback(async (runId: string) => {
+    const mine = ++detailSeq.current;
+    const [runList, children, delegations, steps] = await Promise.all([
+      apiClient.getAgentRuns(RUNS_LIMIT),
+      apiClient.getRunChildren(runId),
+      apiClient.getRunDelegations(runId),
+      apiClient.getRunSteps(runId),
+    ]);
+    if (detailSeq.current !== mine) return;
+    setRuns(runList);
+    setDetail((prev) => {
+      const fresh = runList.find((r) => r.id === runId) ?? prev?.run;
+      if (!fresh) return prev;
+      return { run: fresh, children, delegations, steps };
+    });
+  }, []);
 
   const showDetail = async (run: AgentRunResponse) => {
     setBusy(`detail-${run.id}`);
     setActionError(null);
+    setDetail({ run, children: [], delegations: [], steps: [] });
     try {
-      const [children, delegations, steps] = await Promise.all([
-        apiClient.getRunChildren(run.id),
-        apiClient.getRunDelegations(run.id),
-        apiClient.getRunSteps(run.id),
-      ]);
-      setDetail({ run, children, delegations, steps });
+      await refreshDetail(run.id);
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to load run detail'));
     } finally {
-      setBusy(null);
+      clearBusy(`detail-${run.id}`);
     }
   };
+
+  // Poll the open run detail while the run is active.
+  const detailRunId = detail?.run.id;
+  const detailActive = detail ? ACTIVE_STATUSES.has(detail.run.status) : false;
+  useEffect(() => {
+    if (!detailRunId || !detailActive) return;
+    const interval = setInterval(() => {
+      void refreshDetail(detailRunId).catch(() => undefined);
+    }, 10_000);
+    return () => clearInterval(interval);
+  }, [detailRunId, detailActive, refreshDetail]);
 
   return (
     <>
@@ -170,8 +213,18 @@ export function AgentsPanel() {
       </form>
 
       {agents === null && !error && <LoadingState label="Loading agents…" />}
-      {error && (
-        <ErrorState title="Failed to load agents" message={error} onRetry={() => void load()} />
+      {error && agents === null && (
+        <ErrorState
+          title="Failed to load agents"
+          message={error}
+          retryLabel="Retry loading agents"
+          onRetry={() => void load()}
+        />
+      )}
+      {error && agents !== null && (
+        <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-300">
+          Could not refresh agents (showing last known list): {error}
+        </p>
       )}
       {agents?.length === 0 && (
         <EmptyState
@@ -185,7 +238,7 @@ export function AgentsPanel() {
             <li key={agent.id} className={cardClass}>
               <div className="flex flex-wrap items-baseline gap-2">
                 <h3 className="font-semibold text-slate-900 dark:text-slate-100">{agent.name}</h3>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-slate-600 dark:text-slate-400">
                   v{agent.version} · max {agent.max_steps} steps ·{' '}
                   {agent.can_delegate ? 'can delegate' : 'no delegation'}
                 </span>
@@ -208,6 +261,7 @@ export function AgentsPanel() {
                   type="button"
                   disabled={busy === `run-${agent.id}`}
                   onClick={() => void startRun(agent)}
+                  aria-label={`Run agent ${agent.name}`}
                   className={`${primaryButtonClass} shrink-0`}
                 >
                   {busy === `run-${agent.id}` ? 'Starting…' : 'Run agent'}
@@ -218,9 +272,19 @@ export function AgentsPanel() {
         </ul>
       )}
 
+      {(agents?.length ?? 0) >= AGENTS_LIMIT && (
+        <p className="mb-4 text-xs text-slate-600 dark:text-slate-400">
+          Showing the {AGENTS_LIMIT} most recent agents.
+        </p>
+      )}
       <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-3">
         Runs &amp; delegation tree
       </h2>
+      {runs.length >= RUNS_LIMIT && (
+        <p className="mb-3 text-xs text-slate-600 dark:text-slate-400">
+          Showing the {RUNS_LIMIT} most recent runs.
+        </p>
+      )}
       {agents !== null && runs.length === 0 && (
         <EmptyState title="No agent runs yet" hint="Runs you start will appear here." />
       )}
@@ -230,7 +294,9 @@ export function AgentsPanel() {
           <ul className="mt-4 space-y-1" aria-label="Run details">
             {runs.map((run) => (
               <li key={run.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-mono text-xs text-slate-500">{run.id.slice(0, 8)}…</span>
+                <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                  {run.id.slice(0, 8)}…
+                </span>
                 <span className="text-slate-700 dark:text-slate-200">
                   {run.goal ?? 'Agent run'} — {run.status}
                 </span>
@@ -238,6 +304,7 @@ export function AgentsPanel() {
                   type="button"
                   disabled={busy === `detail-${run.id}`}
                   onClick={() => void showDetail(run)}
+                  aria-label={`Details for run ${run.id.slice(0, 8)} (${run.goal ?? 'agent run'})`}
                   className={secondaryButtonClass}
                 >
                   Details
@@ -256,7 +323,16 @@ export function AgentsPanel() {
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Started {formatDate(detail.run.started_at)} · {detail.run.tokens_used} tokens ·{' '}
             {detail.run.tool_calls_made} tool calls
+            {detailActive ? ' · refreshing automatically…' : ''}
           </p>
+          <button
+            type="button"
+            onClick={() => void refreshDetail(detail.run.id).catch(() => undefined)}
+            aria-label={`Refresh run ${detail.run.id.slice(0, 8)} detail`}
+            className={`${secondaryButtonClass} mt-3`}
+          >
+            Refresh detail
+          </button>
           {detail.run.error && (
             <p className="mt-1 text-sm text-red-600 dark:text-red-400">{detail.run.error}</p>
           )}
@@ -264,7 +340,7 @@ export function AgentsPanel() {
             Delegations ({detail.delegations.length})
           </h4>
           {detail.delegations.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               This run delegated to no child agents.
             </p>
           ) : (
@@ -285,7 +361,7 @@ export function AgentsPanel() {
             Steps ({detail.steps.length})
           </h4>
           {detail.steps.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">No steps recorded.</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">No steps recorded.</p>
           ) : (
             <ol className="text-sm text-slate-700 dark:text-slate-200 space-y-1 list-decimal ml-5">
               {detail.steps.map((step) => (

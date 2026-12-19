@@ -7,6 +7,7 @@ it never reports a fake training success (ADR-0023).
 """
 
 import hashlib
+import hmac
 import json
 from datetime import UTC, datetime
 from typing import Any
@@ -18,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from omnexa.core.config import Settings
 from omnexa.core.logging import get_logger
 from omnexa.domains.admin.models import AdminAuditLogModel
+from omnexa.domains.auth.roles import require_org_admin
 from omnexa.domains.finetuning.exceptions import (
     DuplicateExample,
     FineTuningNotFound,
@@ -62,7 +64,14 @@ from omnexa.domains.models.models import Model
 logger = get_logger(__name__)
 
 TRAINING_METHODS = ("lora", "qlora", "full")
-CANCELLABLE_JOB_STATUSES = ("draft", "pending_approval", "approved", "queued", "blocked_hardware")
+CANCELLABLE_JOB_STATUSES = (
+    "draft",
+    "pending_approval",
+    "approved",
+    "queued",
+    "blocked_hardware",
+    "blocked_no_executor",
+)
 
 
 def _utcnow() -> datetime:
@@ -261,6 +270,28 @@ class FineTuningService:
         await self.get_suite(org_id, suite_id)
         return await self.repo.list_cases(org_id, suite_id)
 
+    def _eval_signature_valid(self, suite_id: UUID, data: EvalRunCreate) -> bool:
+        """Verify an executor HMAC over the canonical eval payload.
+
+        Only a holder of FINETUNING_EVAL_SIGNING_KEY (the eval executor,
+        not an API user) can produce a verified run. No key configured
+        means no signature can ever validate.
+        """
+        key = getattr(self.settings, "finetuning_eval_signing_key", "") or ""
+        if not key or not data.executor_signature:
+            return False
+        canonical = json.dumps(
+            {
+                "suite_id": str(suite_id),
+                "candidate_model_id": data.candidate_model_id,
+                "outputs": data.outputs,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        expected = hmac.new(key.encode(), canonical.encode(), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(expected, data.executor_signature.strip().lower())
+
     async def create_run(self, org_id: UUID, suite_id: UUID, data: EvalRunCreate) -> EvalRun:
         await self.get_suite(org_id, suite_id)
         cases = await self.repo.list_cases(org_id, suite_id)
@@ -280,13 +311,18 @@ class FineTuningService:
                     "output": output,
                 }
             )
+        verified = self._eval_signature_valid(suite_id, data)
+        if data.executor_signature and not verified:
+            raise FineTuningValidationFailed(message="Eval executor signature is invalid.")
         run = EvalRun(
             organization_id=org_id,
             suite_id=suite_id,
             created_by_user_id=self.actor_user_id,
             label=data.label,
             candidate_model_id=data.candidate_model_id,
-            status="completed",
+            # User-supplied outputs are unverified by construction; only
+            # executor-signed results count as completed for promotion.
+            status="completed" if verified else "completed_unverified",
             total_cases=len(cases),
             passed_cases=passed,
             pass_rate=passed / len(cases),
@@ -393,6 +429,9 @@ class FineTuningService:
         self, org_id: UUID, adapter_id: UUID, *, approve: bool, request: ApprovalRequest
     ) -> ModelAdapter:
         adapter = await self.get_adapter(org_id, adapter_id)
+        await require_org_admin(
+            self.session, org_id, self.actor_user_id, requester_id=adapter.created_by_user_id
+        )
         if adapter.status != "candidate":
             raise InvalidStateTransition(
                 message=f"Adapter in status {adapter.status} cannot be approved or rejected."
@@ -416,9 +455,15 @@ class FineTuningService:
         self, org_id: UUID, adapter_id: UUID, request: ApprovalRequest
     ) -> ModelAdapter:
         adapter = await self.get_adapter(org_id, adapter_id)
-        if adapter.status not in ("candidate", "approved"):
+        await require_org_admin(
+            self.session, org_id, self.actor_user_id, requester_id=adapter.created_by_user_id
+        )
+        if adapter.status != "approved":
             raise InvalidStateTransition(
-                message=f"Adapter in status {adapter.status} cannot be promoted."
+                message=(
+                    f"Adapter in status {adapter.status} cannot be promoted; "
+                    "it must be approved first (promotion does not bypass approval)."
+                )
             )
         if not request.approved or not (request.approval_reference or "").strip():
             raise PromotionGateFailed(
@@ -430,6 +475,16 @@ class FineTuningService:
                 message="Promotion requires a passing eval comparison against the baseline."
             )
         comparison = await self._get_comparison(org_id, comparison_id)
+        candidate_run = await self.get_run(org_id, comparison.candidate_run_id)
+        baseline_run = await self.get_run(org_id, comparison.baseline_run_id)
+        if candidate_run.status != "completed" or baseline_run.status != "completed":
+            raise PromotionGateFailed(
+                message=(
+                    "Promotion blocked: eval runs are unverified "
+                    "(user-supplied outputs). Only executor-produced or "
+                    "executor-signed eval results can support promotion."
+                )
+            )
         if comparison.verdict != "win":
             raise PromotionGateFailed(
                 message=(
@@ -517,6 +572,9 @@ class FineTuningService:
         self, org_id: UUID, job_id: UUID, request: ApprovalRequest
     ) -> TrainingJob:
         job = await self.get_job(org_id, job_id)
+        await require_org_admin(
+            self.session, org_id, self.actor_user_id, requester_id=job.created_by_user_id
+        )
         if job.status != "pending_approval":
             raise InvalidStateTransition(
                 message=f"Job in status {job.status} cannot be approved; submit it first."
@@ -532,7 +590,7 @@ class FineTuningService:
     async def start_job(self, org_id: UUID, job_id: UUID) -> TrainingJob:
         """Queue an approved job, then apply the hardware/config gate honestly."""
         job = await self.get_job(org_id, job_id)
-        if job.status not in ("approved", "blocked_hardware"):
+        if job.status not in ("approved", "blocked_hardware", "blocked_no_executor"):
             raise InvalidStateTransition(
                 message=f"Job in status {job.status} cannot be started; approval is required first."
             )
@@ -555,13 +613,14 @@ class FineTuningService:
                 f"configured available is {available} GB. No training was run.",
             )
         # Config/hardware gate passed, but this slice ships no executor:
-        # stay queued rather than fabricating a run.
+        # land in an explicit blocked state rather than queueing forever
+        # or fabricating a run. Restart is allowed from blocked states.
         return await self._transition(
             org_id,
             job,
-            "queued",
+            "blocked_no_executor",
             "Hardware/config gate passed; no training executor is provisioned "
-            "in the P27 interface slice, so the job remains queued.",
+            "in the P27 interface slice, so no training was run.",
         )
 
     async def cancel_job(self, org_id: UUID, job_id: UUID) -> TrainingJob:

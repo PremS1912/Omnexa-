@@ -123,7 +123,14 @@ async def test_start_oauth_unconfigured_persists_nothing(
 async def test_definitions_report_honest_availability(
     async_client: AsyncClient,
 ) -> None:
-    response = await async_client.get("/api/v1/integrations")
+    reg = await async_client.post(
+        "/api/v1/auth/register",
+        json={"email": "defs@example.com", "password": "password123"},
+    )
+    token = reg.json()["tokens"]["access_token"]
+    response = await async_client.get(
+        "/api/v1/integrations", headers={"Authorization": f"Bearer {token}"}
+    )
     assert response.status_code == 200, response.text
     by_key = {d["key"]: d for d in response.json()}
     for key in (

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from omnexa.db.session import get_session, get_session_factory
 from omnexa.domains.ai_gateway.service import build_gateway_service
+from omnexa.domains.auth.deps import get_member_organization_id
 from omnexa.domains.conversations.chat import ChatService
 from omnexa.domains.conversations.service import (
     ConversationService,
@@ -52,3 +53,6 @@ def get_stream_chat_service(
     return ChatService(
         build_gateway_service(), session_factory=session_factory, routing_role="reasoning"
     )
+
+
+get_organization_id = get_member_organization_id

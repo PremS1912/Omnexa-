@@ -18,7 +18,7 @@ reachable.
 | Variable | Default | Meaning |
 |---|---|---|
 | `AI_PROVIDER` | `omniroute` | Provider selection (`omniroute`, `ollama`, `openai_compatible`, `vllm`, `cloud`, empty = none) |
-| `OMNIROUTE_BASE_URL` | `http://localhost:20128/v1` | OmniRoute OpenAI-compatible endpoint |
+| `OMNIROUTE_BASE_URL` | `http://localhost:20128/api/v1` | OmniRoute OpenAI-compatible endpoint |
 | `OMNIROUTE_API_KEY` | _(empty)_ | Gateway API key from the OmniRoute dashboard; empty = local no-auth |
 | `OMNIROUTE_MODEL` | `auto` | OmniRoute combo/model id, e.g. `auto/best-coding` |
 
@@ -26,7 +26,7 @@ reachable.
 `OMNIROUTE_*` values. RAG embeddings can also use OmniRoute:
 `RAG_EMBEDDING_PROVIDER=gateway`,
 `RAG_EMBEDDING_GATEWAY_PROVIDER=omniroute`,
-`RAG_EMBEDDING_BASE_URL=http://localhost:20128/v1`, plus an embedding
+`RAG_EMBEDDING_BASE_URL=http://localhost:20128/api/v1`, plus an embedding
 model id that OmniRoute serves.
 
 ## Run OmniRoute locally
@@ -36,7 +36,7 @@ npm install -g omniroute
 omniroute
 ```
 
-Dashboard: <http://localhost:20128> · API: `http://localhost:20128/v1`
+Dashboard: <http://localhost:20128> · API: `http://localhost:20128/api/v1`
 
 Then in the dashboard:
 
@@ -57,7 +57,7 @@ Docker alternative (state in a named volume):
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e INITIAL_PASSWORD='<strong-password>' \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  diegosouzapw/omniroute:3.8.51
 ```
 
 Or with OMNEXA's Compose stack (optional profile, dashboard on
@@ -90,3 +90,12 @@ free-tier limits:
   OOM-crashes, upgrade the plan or run OmniRoute locally.
 - If Render added a suffix to the service name, update
   `OMNIROUTE_BASE_URL` on `omnexa-api` to the real URL + `/v1`.
+
+
+## Endpoint path note
+`OMNIROUTE_BASE_URL` ends in `/api/v1` for the deployed instance
+(dashboard screenshot, 2026-12-19); some OmniRoute installs advertise
+`/v1`. The dashboard **Endpoints page is the authority** for your
+install — if chat returns 404 from the gateway, flip the suffix to
+match it. Image is pinned to `diegosouzapw/omniroute:3.8.51`
+(known published tag); upgrade deliberately, never `:latest`.

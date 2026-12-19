@@ -1,5 +1,6 @@
 """Secure webhook verification and asynchronous enqueue."""
 
+import threading
 import time
 from collections import defaultdict, deque
 from datetime import UTC, datetime
@@ -19,12 +20,19 @@ from omnexa.domains.integrations.exceptions import (
 from omnexa.domains.integrations.models import IntegrationAuditRecord, IntegrationWebhookEvent
 from omnexa.domains.integrations.service import IntegrationService
 
+# Process-wide flood limiter state. The processor is constructed per
+# request, so per-instance state would never accumulate (the limiter
+# was dead). Bounded key count; per-process only (documented).
+_FLOOD_EVENTS: dict[str, deque[float]] = defaultdict(deque)
+_FLOOD_LOCK = threading.Lock()
+_FLOOD_MAX_KEYS = 10_000
+
 
 class WebhookProcessor:
     def __init__(self, service: IntegrationService) -> None:
         self.service = service
         self.repository = service.repository
-        self._events: dict[str, deque[float]] = defaultdict(deque)
+        self._events = _FLOOD_EVENTS
 
     async def process(
         self,
@@ -47,7 +55,13 @@ class WebhookProcessor:
             raise ProviderError(message="Webhook connection does not match integration")
         if definition.key != integration_key or not definition.webhook_support:
             raise ProviderError(message="Webhook support is not enabled")
-        credentials = self.service.cipher.decrypt(connection.encrypted_credentials)
+        credentials = dict(self.service.cipher.decrypt(connection.encrypted_credentials))
+        # Global secrets injected at verification time only; they are
+        # not stored in per-connection credentials.
+        if integration_key == "github" and not credentials.get("webhook_secret"):
+            credentials["webhook_secret"] = settings.github_webhook_secret
+        if integration_key == "slack" and not credentials.get("signing_secret"):
+            credentials["signing_secret"] = settings.slack_signing_secret
         adapter = self.service.registry.get_adapter(integration_key)
         try:
             event_id, normalized = adapter.verify_webhook(raw_body, headers, credentials)
@@ -93,20 +107,25 @@ class WebhookProcessor:
 
     def _check_flood(self, key: str) -> None:
         now = time.monotonic()
-        events = self._events[key]
-        while events and now - events[0] >= 60:
-            events.popleft()
-        if len(events) >= settings.integration_rate_limit_requests:
-            raise ProviderError(message="Webhook rate limit exceeded")
-        events.append(now)
+        with _FLOOD_LOCK:
+            if len(self._events) >= _FLOOD_MAX_KEYS and key not in self._events:
+                oldest = next(iter(self._events))
+                del self._events[oldest]
+            events = self._events[key]
+            while events and now - events[0] >= 60:
+                events.popleft()
+            if len(events) >= settings.integration_rate_limit_requests:
+                raise ProviderError(message="Webhook rate limit exceeded")
+            events.append(now)
 
     @staticmethod
     def _check_replay(headers: dict[str, str], integration_key: str) -> None:
         timestamp = headers.get("x-omnexa-webhook-timestamp")
         if integration_key == "slack":
             timestamp = timestamp or headers.get("x-slack-request-timestamp")
-        if integration_key == "github":
-            timestamp = timestamp or headers.get("x-github-delivery")
+        # GitHub's x-github-delivery is a GUID, not a timestamp;
+        # replay protection for GitHub is the delivery-id dedupe on
+        # the stored webhook event, not a freshness window.
         if not timestamp:
             return
         try:

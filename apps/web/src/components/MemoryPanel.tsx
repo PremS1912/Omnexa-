@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { MemoryKind, MemoryResponse } from '@omnexa/contracts';
 
@@ -20,6 +20,7 @@ import {
 import { apiClient } from '@/lib/api-client';
 
 const KINDS: MemoryKind[] = ['fact', 'preference', 'decision', 'note', 'summary'];
+const MEMORY_LIMIT = 100;
 
 export function MemoryPanel() {
   const [items, setItems] = useState<MemoryResponse[] | null>(null);
@@ -32,15 +33,24 @@ export function MemoryPanel() {
   const [content, setContent] = useState('');
   const [kind, setKind] = useState<MemoryKind>('fact');
   const [query, setQuery] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const sequence = useRef(0);
+
+  const clearBusy = useCallback((key: string) => {
+    setBusy((prev) => (prev === key ? null : prev));
+  }, []);
 
   const load = useCallback(async () => {
-    setError(null);
+    const mine = ++sequence.current;
     setMode('list');
     try {
-      const result = await apiClient.listMemory();
+      const result = await apiClient.listMemory(MEMORY_LIMIT);
+      if (sequence.current !== mine) return;
       setItems(result.items);
       setTotal(result.total);
+      setError(null);
     } catch (err) {
+      if (sequence.current !== mine) return;
       setError(errorMessage(err, 'Failed to load memory'));
     }
   }, []);
@@ -51,6 +61,11 @@ export function MemoryPanel() {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!content.trim()) {
+      setActionError('Memory content is required.');
+      return;
+    }
+    if (busy) return;
     setBusy('create');
     setActionError(null);
     setNotice(null);
@@ -62,7 +77,7 @@ export function MemoryPanel() {
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to save memory'));
     } finally {
-      setBusy(null);
+      clearBusy('create');
     }
   };
 
@@ -72,17 +87,21 @@ export function MemoryPanel() {
       await load();
       return;
     }
+    if (busy) return;
     setBusy('search');
-    setError(null);
+    const mine = ++sequence.current;
     try {
       const result = await apiClient.searchMemory(query.trim());
+      if (sequence.current !== mine) return;
       setItems(result.items);
       setTotal(result.total);
       setMode('search');
+      setError(null);
     } catch (err) {
+      if (sequence.current !== mine) return;
       setError(errorMessage(err, 'Memory search failed'));
     } finally {
-      setBusy(null);
+      clearBusy('search');
     }
   };
 
@@ -97,7 +116,7 @@ export function MemoryPanel() {
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to delete memory'));
     } finally {
-      setBusy(null);
+      clearBusy(`delete-${item.id}`);
     }
   };
 
@@ -191,8 +210,18 @@ export function MemoryPanel() {
       </form>
 
       {items === null && !error && <LoadingState label="Loading memory…" />}
-      {error && (
-        <ErrorState title="Failed to load memory" message={error} onRetry={() => void load()} />
+      {error && items === null && (
+        <ErrorState
+          title="Failed to load memory"
+          message={error}
+          retryLabel="Retry loading memory"
+          onRetry={() => void load()}
+        />
+      )}
+      {error && items !== null && (
+        <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-300">
+          {error} (showing last known list)
+        </p>
       )}
       {items?.length === 0 && (
         <EmptyState
@@ -208,6 +237,7 @@ export function MemoryPanel() {
         <>
           <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
             {mode === 'search' ? `${total} match(es)` : `${total} record(s)`}
+            {items.length < total ? ` — showing first ${items.length}` : ''}
           </p>
           <ul className="space-y-3" aria-label="Memory records">
             {items.map((item) => (
@@ -215,7 +245,7 @@ export function MemoryPanel() {
                 <p className="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap">
                   {item.content}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                   <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700">
                     {item.kind}
                   </span>
@@ -223,14 +253,40 @@ export function MemoryPanel() {
                   <span>confidence: {item.confidence}</span>
                   <span>{formatDate(item.created_at)}</span>
                   {item.expires_at && <span>expires {formatDate(item.expires_at)}</span>}
-                  <button
-                    type="button"
-                    disabled={busy === `delete-${item.id}`}
-                    onClick={() => void remove(item)}
-                    className={secondaryButtonClass}
-                  >
-                    Delete
-                  </button>
+                  {confirmDeleteId === item.id ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy === `delete-${item.id}`}
+                        onClick={() => {
+                          setConfirmDeleteId(null);
+                          void remove(item);
+                        }}
+                        aria-label={`Confirm delete memory: ${item.content.slice(0, 40)}`}
+                        className={secondaryButtonClass}
+                      >
+                        Confirm delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        aria-label="Cancel deleting memory"
+                        className={secondaryButtonClass}
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy === `delete-${item.id}`}
+                      onClick={() => setConfirmDeleteId(item.id)}
+                      aria-label={`Delete memory: ${item.content.slice(0, 40)}`}
+                      className={secondaryButtonClass}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

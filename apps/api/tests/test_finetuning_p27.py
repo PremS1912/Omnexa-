@@ -17,6 +17,15 @@ from omnexa.domains.finetuning.exceptions import ConsentRequired
 from omnexa.domains.finetuning.logic import assign_splits, score_output, validate_consent
 
 
+@pytest.fixture(autouse=True)
+def _platform_admin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Provider/model registry writes are platform-admin only (H3);
+    these tests exercise the registry as the platform operator."""
+    from omnexa.core.config import Settings
+
+    monkeypatch.setattr(Settings, "is_platform_admin", lambda self, email: True)
+
+
 async def _register(client: AsyncClient, label: str) -> str:
     email = f"{label}-{uuid.uuid4().hex[:8]}@example.com"
     reg = await client.post(
@@ -290,7 +299,9 @@ class TestEvalHarness:
 
 class TestAdapterPromotionGate:
     @pytest.mark.asyncio
-    async def test_promotion_requires_eval_win_and_approval(self, async_client: AsyncClient):
+    async def test_promotion_requires_eval_win_and_approval(
+        self, async_client: AsyncClient, session
+    ):
         token = await _register(async_client, "p27adapter")
         canonical = await _base_model(async_client, token)
         dataset_id = await _dataset_with_examples(async_client, token, count=2)
@@ -309,22 +320,41 @@ class TestAdapterPromotionGate:
         assert created.status_code == 201, created.text
         adapter_id = created.json()["id"]
         assert created.json()["status"] == "candidate"
+        from tests.conftest import make_approver_headers, org_id_for_token
+
+        approver = await make_approver_headers(
+            async_client, session, await org_id_for_token(async_client, token)
+        )
 
         # No comparison linked yet -> blocked even with approval.
         blocked = await async_client.post(
             f"/api/v1/finetuning/adapters/{adapter_id}/promote",
             json={"approved": True, "approval_reference": "owner-ok"},
-            headers=_auth(token),
+            headers=approver,
         )
         assert blocked.status_code == 409
         # Winning comparison but no explicit approval -> blocked.
         blocked2 = await async_client.post(
             f"/api/v1/finetuning/adapters/{adapter_id}/promote",
             json={"approved": False, "eval_comparison_id": comparison_id},
-            headers=_auth(token),
+            headers=approver,
         )
         assert blocked2.status_code == 409
-        # Both gates satisfied -> promoted.
+        # Creator cannot approve/promote own adapter (separation of duties).
+        self_promote = await async_client.post(
+            f"/api/v1/finetuning/adapters/{adapter_id}/promote",
+            json={"approved": True, "approval_reference": "self-ok"},
+            headers=_auth(token),
+        )
+        assert self_promote.status_code == 403
+        # Distinct admin approves; eval outputs were user-supplied
+        # (unverified), so promotion is still blocked.
+        adapter_approved = await async_client.post(
+            f"/api/v1/finetuning/adapters/{adapter_id}/approve",
+            json={"approved": True, "approval_reference": "owner-ok"},
+            headers=approver,
+        )
+        assert adapter_approved.status_code == 200, adapter_approved.text
         promoted = await async_client.post(
             f"/api/v1/finetuning/adapters/{adapter_id}/promote",
             json={
@@ -332,16 +362,15 @@ class TestAdapterPromotionGate:
                 "approval_reference": "owner-ok",
                 "eval_comparison_id": comparison_id,
             },
-            headers=_auth(token),
+            headers=approver,
         )
-        assert promoted.status_code == 200, promoted.text
-        assert promoted.json()["status"] == "promoted"
-        assert promoted.json()["promoted_at"] is not None
+        assert promoted.status_code == 409, promoted.text
+        assert "unverified" in promoted.text
         assert baseline_id != candidate_id
 
     @pytest.mark.asyncio
     async def test_promotion_blocked_on_eval_loss_and_unknown_base_model(
-        self, async_client: AsyncClient
+        self, async_client: AsyncClient, session
     ):
         token = await _register(async_client, "p27loss")
         canonical = await _base_model(async_client, token)
@@ -361,10 +390,23 @@ class TestAdapterPromotionGate:
             headers=_auth(token),
         )
         adapter_id = created.json()["id"]
+        from tests.conftest import make_approver_headers, org_id_for_token
+
+        approver = await make_approver_headers(
+            async_client, session, await org_id_for_token(async_client, token)
+        )
+        # Approve first (promotion now requires approved status), then the
+        # eval-loss gate must still block promotion.
+        adapter_approved = await async_client.post(
+            f"/api/v1/finetuning/adapters/{adapter_id}/approve",
+            json={"approved": True, "approval_reference": "owner-ok"},
+            headers=approver,
+        )
+        assert adapter_approved.status_code == 200, adapter_approved.text
         blocked = await async_client.post(
             f"/api/v1/finetuning/adapters/{adapter_id}/promote",
             json={"approved": True, "approval_reference": "owner-ok"},
-            headers=_auth(token),
+            headers=approver,
         )
         assert blocked.status_code == 409
 
@@ -378,7 +420,7 @@ class TestAdapterPromotionGate:
 
 class TestTrainingJobStateMachine:
     @pytest.mark.asyncio
-    async def test_approval_gate_and_hardware_block(self, async_client: AsyncClient):
+    async def test_approval_gate_and_hardware_block(self, async_client: AsyncClient, session):
         token = await _register(async_client, "p27job")
         canonical = await _base_model(async_client, token)
         dataset_id = await _dataset_with_examples(async_client, token, count=2)
@@ -396,6 +438,11 @@ class TestTrainingJobStateMachine:
         assert created.status_code == 201, created.text
         job_id = created.json()["id"]
         assert created.json()["status"] == "draft"
+        from tests.conftest import make_approver_headers, org_id_for_token
+
+        approver = await make_approver_headers(
+            async_client, session, await org_id_for_token(async_client, token)
+        )
 
         # Cannot start or approve from draft.
         start = await async_client.post(
@@ -405,7 +452,7 @@ class TestTrainingJobStateMachine:
         approve = await async_client.post(
             f"/api/v1/finetuning/training-jobs/{job_id}/approve",
             json={"approved": True, "approval_reference": "owner-ok"},
-            headers=_auth(token),
+            headers=approver,
         )
         assert approve.status_code == 409
 
@@ -418,13 +465,13 @@ class TestTrainingJobStateMachine:
         vague = await async_client.post(
             f"/api/v1/finetuning/training-jobs/{job_id}/approve",
             json={"approved": False},
-            headers=_auth(token),
+            headers=approver,
         )
         assert vague.status_code == 409
         approved = await async_client.post(
             f"/api/v1/finetuning/training-jobs/{job_id}/approve",
             json={"approved": True, "approval_reference": "owner-ok"},
-            headers=_auth(token),
+            headers=approver,
         )
         assert approved.json()["status"] == "approved"
 

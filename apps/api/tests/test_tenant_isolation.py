@@ -28,7 +28,7 @@ class TestJobTenantIsolation:
 
         await async_client.post(
             "/api/v1/jobs",
-            json={"type": "org-a-job", "payload": {"secret": "a"}},
+            json={"type": "seo.crawl", "payload": {"secret": "a"}},
             headers={"Authorization": f"Bearer {token_a}"},
         )
 
@@ -66,7 +66,7 @@ class TestJobTenantIsolation:
 
         create_a = await async_client.post(
             "/api/v1/jobs",
-            json={"type": "secret-job", "payload": {}},
+            json={"type": "seo.crawl", "payload": {}},
             headers={"Authorization": f"Bearer {token_a}"},
         )
         job_id = create_a.json()["job_id"]
@@ -94,14 +94,14 @@ class TestJobTenantIsolation:
         for _ in range(3):
             await async_client.post(
                 "/api/v1/jobs",
-                json={"type": "a-job", "payload": {}},
+                json={"type": "seo.crawl", "payload": {}},
                 headers={"Authorization": f"Bearer {token_a}"},
             )
 
         for _ in range(2):
             await async_client.post(
                 "/api/v1/jobs",
-                json={"type": "b-job", "payload": {}},
+                json={"type": "seo.crawl", "payload": {}},
                 headers={"Authorization": f"Bearer {token_b}"},
             )
 

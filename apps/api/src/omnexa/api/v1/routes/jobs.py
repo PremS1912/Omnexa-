@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from starlette.requests import Request
 
-from omnexa.domains.auth.deps import get_current_user
+from omnexa.domains.auth.deps import get_current_user, resolve_member_organization_id
 from omnexa.domains.auth.models import User
 from omnexa.domains.jobs.deps import get_jobs_service
 from omnexa.domains.jobs.schemas import JobCreate, JobResponse, JobStatus
-from omnexa.domains.jobs.service import JobsService
+from omnexa.domains.jobs.service import USER_ENQUEUEABLE_JOB_TYPES, JobsService
 
 router = APIRouter()
 
@@ -30,21 +30,20 @@ class JobCreateResponse(BaseModel):
 async def list_jobs(
     request: Request,
     user: User = Depends(get_current_user),
-    cursor: str | None = Query(None, description="Pagination cursor"),
+    cursor: uuid.UUID | None = Query(None, description="Pagination cursor"),
     limit: int = Query(20, ge=1, le=100, description="Maximum items to return"),
     status: JobStatus | None = Query(None, description="Filter by job status"),
     type: str | None = Query(None, description="Filter by job type"),
     service: JobsService = Depends(get_jobs_service),
 ) -> JobListResponse:
     """List jobs with pagination and filtering."""
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    org_id = await resolve_member_organization_id(request, user, service.session)
 
+    # Fetch one extra row so has_more is truthful.
     jobs = await service.list_jobs(
-        organization_id=uuid.UUID(org_id),
-        cursor=cursor,
-        limit=limit,
+        organization_id=org_id,
+        cursor=str(cursor) if cursor else None,
+        limit=limit + 1,
         status=status,
         type=type,
     )
@@ -70,13 +69,14 @@ async def create_job(
     service: JobsService = Depends(get_jobs_service),
 ) -> JobCreateResponse:
     """Create a new job."""
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    org_id = await resolve_member_organization_id(request, user, service.session)
 
+    if job_create is None or job_create.type not in USER_ENQUEUEABLE_JOB_TYPES:
+        raise HTTPException(status_code=422, detail="Job type is not enqueueable")
     response = await service.create_job(
-        organization_id=uuid.UUID(org_id),
-        job_create=job_create or JobCreate(type="", payload={}),
+        organization_id=org_id,
+        job_create=job_create,
+        actor_user_id=user.id,
     )
     return JobCreateResponse(job_id=response.id, status=response.status)
 
@@ -89,12 +89,10 @@ async def get_job(
     service: JobsService = Depends(get_jobs_service),
 ) -> JobResponse:
     """Get a job by ID."""
-    org_id = getattr(request.state, "organization_id", None)
-    if org_id is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    org_id = await resolve_member_organization_id(request, user, service.session)
 
     job = await service.get_job(
-        organization_id=uuid.UUID(org_id),
+        organization_id=org_id,
         job_id=job_id,
     )
     if job is None:

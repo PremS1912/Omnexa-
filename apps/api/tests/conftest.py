@@ -25,18 +25,36 @@ MIGRATIONS_DIR = str(
 # Host-based pytest can use this when a test Postgres is published (dev compose).
 # Container-based pytest should set TEST_DATABASE_URL to postgres:5432.
 # Production compose must not publish Postgres to the host.
-_LOCAL_TEST_DATABASE_URL = "postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa"
+_LOCAL_TEST_DATABASE_URL = "postgresql+psycopg://omnexa:changeme@127.0.0.1:5432/omnexa_test"
+
+
+def _assert_test_database(url: str) -> str:
+    """Refuse to run (and DROP tables) against a non-test database.
+
+    The database name must contain "test". This guards the inherited
+    DATABASE_URL fallback: pointing pytest at a real database must fail
+    loudly here instead of dropping its tables in _reset_database().
+    """
+    from sqlalchemy.engine import make_url
+
+    name = (make_url(url).database or "").lower()
+    if "test" not in name:
+        raise RuntimeError(
+            f"Refusing to run tests against database {name!r}: the name must "
+            "contain 'test'. Set TEST_DATABASE_URL to a disposable test database."
+        )
+    return url
 
 
 def _resolve_test_database_url() -> str:
     """Prefer TEST_DATABASE_URL, then DATABASE_URL, then the local fallback."""
     explicit = os.environ.get("TEST_DATABASE_URL")
     if explicit:
-        return explicit
+        return _assert_test_database(explicit)
     inherited = os.environ.get("DATABASE_URL")
     if inherited:
-        return inherited
-    return _LOCAL_TEST_DATABASE_URL
+        return _assert_test_database(inherited)
+    return _assert_test_database(_LOCAL_TEST_DATABASE_URL)
 
 
 # Deterministic AI provider for tests: the app default is omniroute
@@ -45,7 +63,7 @@ def _resolve_test_database_url() -> str:
 if "AI_PROVIDER" not in os.environ:
     os.environ["AI_PROVIDER"] = "test"
 if "AUTH_ACCESS_TOKEN_SECRET" not in os.environ:
-    os.environ["AUTH_ACCESS_TOKEN_SECRET"] = "dev-only-not-real"
+    os.environ["AUTH_ACCESS_TOKEN_SECRET"] = "dev-only-not-real-at-least-32-chars"
 if "FILES_LOCAL_DIR" not in os.environ:
     import tempfile
 
@@ -70,7 +88,8 @@ if sys.platform == "win32":
 
 
 def _reset_database() -> None:
-    """Drop all tables using a synchronous engine."""
+    """Drop all tables using a synchronous engine (test databases only)."""
+    _assert_test_database(TEST_DATABASE_URL)
     sync_engine = sa.create_engine(TEST_DATABASE_URL)
     with sync_engine.connect() as conn:
         conn.execute(text("DROP TABLE IF EXISTS models CASCADE"))
@@ -267,3 +286,43 @@ async def async_client(session) -> AsyncGenerator[AsyncClient, None]:
 
     app.dependency_overrides.clear()
     _reset_rate_limit()
+
+
+async def make_approver_headers(client, session, org_id, role="admin"):
+    """Register a second user and make them an admin of ``org_id``.
+
+    Approval paths enforce separation of duties (approver != requester,
+    admin/owner role), so tests that exercise approvals need a distinct
+    approver. Returns auth headers selecting ``org_id``.
+    """
+    import uuid as _uuid
+
+    from omnexa.domains.auth.models import OrganizationMembership
+
+    email = f"approver-{_uuid.uuid4().hex[:8]}@example.com"
+    reg = await client.post(
+        "/api/v1/auth/register", json={"email": email, "password": "password123"}
+    )
+    assert reg.status_code in (200, 201), reg.text
+    body = reg.json()
+    session.add(
+        OrganizationMembership(
+            user_id=_uuid.UUID(body["user"]["id"]),
+            organization_id=_uuid.UUID(str(org_id)),
+            role=role,
+        )
+    )
+    await session.commit()
+    return {
+        "Authorization": f"Bearer {body['tokens']['access_token']}",
+        "X-Organization-ID": str(org_id),
+    }
+
+
+async def org_id_for_token(client, token):
+    """Organization id of a registered user's own org."""
+    resp = await client.get(
+        "/api/v1/organizations/me", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["organizations"][0]["id"]

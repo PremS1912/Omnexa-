@@ -153,7 +153,9 @@ class TestBrowserLifecycle:
 
 class TestApprovalGate:
     @pytest.mark.asyncio
-    async def test_external_action_requires_approval_then_executes(self, async_client: AsyncClient):
+    async def test_external_action_requires_approval_then_executes(
+        self, async_client: AsyncClient, session: AsyncSession
+    ):
         driver = FakeBrowserDriver()
         _install_fake_service(driver)
         token = await _register(async_client, "p15approve")
@@ -168,9 +170,20 @@ class TestApprovalGate:
         # Not executed before approval.
         assert [a for _, a, _ in driver.performed] == ["navigate"]
 
-        approved = await async_client.post(
+        from tests.conftest import make_approver_headers, org_id_for_token
+
+        approver = await make_approver_headers(
+            async_client, session, await org_id_for_token(async_client, token)
+        )
+        # Self-approval is refused (separation of duties).
+        self_approve = await async_client.post(
             f"/api/v1/browser/sessions/{session_id}/actions/{body['id']}/approve",
             headers=_auth(token),
+        )
+        assert self_approve.status_code == 403
+        approved = await async_client.post(
+            f"/api/v1/browser/sessions/{session_id}/actions/{body['id']}/approve",
+            headers=approver,
         )
         assert approved.status_code == 200, approved.text
         assert approved.json()["status"] == "completed"
@@ -180,14 +193,14 @@ class TestApprovalGate:
 
         again = await async_client.post(
             f"/api/v1/browser/sessions/{session_id}/actions/{body['id']}/approve",
-            headers=_auth(token),
+            headers=approver,
         )
         assert again.status_code == 409
         assert again.json()["code"] == "browser.action_not_pending"
 
     @pytest.mark.asyncio
     async def test_deny_prevents_execution_and_type_text_is_redacted(
-        self, async_client: AsyncClient
+        self, async_client: AsyncClient, session: AsyncSession
     ):
         driver = FakeBrowserDriver()
         _install_fake_service(driver)
@@ -203,9 +216,14 @@ class TestApprovalGate:
         assert body["arguments"]["text_length"] == len("hunter2-secret")
         assert "hunter2-secret" not in pending.text
 
+        from tests.conftest import make_approver_headers, org_id_for_token
+
+        approver = await make_approver_headers(
+            async_client, session, await org_id_for_token(async_client, token)
+        )
         denied = await async_client.post(
             f"/api/v1/browser/sessions/{session_id}/actions/{body['id']}/deny",
-            headers=_auth(token),
+            headers=approver,
         )
         assert denied.status_code == 200
         assert denied.json()["status"] == "denied"

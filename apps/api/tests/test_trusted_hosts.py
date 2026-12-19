@@ -26,7 +26,7 @@ def _settings(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "APP_ENV": "production",
         "DATABASE_URL": "postgresql://u:p@localhost:5432/omnexa_test",
-        "AUTH_ACCESS_TOKEN_SECRET": "test-secret",
+        "AUTH_ACCESS_TOKEN_SECRET": "test-secret-at-least-32-characters-long",
         "INTEGRATION_ENCRYPTION_KEY": "test-encryption-key-0123456789abcdef",
         "CORS_ORIGINS": ["https://omnexa-web.onrender.com"],
         "TRUSTED_HOSTS": [RENDER_HOST],
@@ -142,6 +142,6 @@ def _settings_from_env(monkeypatch: pytest.MonkeyPatch) -> Settings:
     """Settings built from the environment (TRUSTED_HOSTS already set)."""
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost:5432/omnexa_test")
-    monkeypatch.setenv("AUTH_ACCESS_TOKEN_SECRET", "test-secret")
+    monkeypatch.setenv("AUTH_ACCESS_TOKEN_SECRET", "test-secret-at-least-32-characters-long")
     monkeypatch.setenv("INTEGRATION_ENCRYPTION_KEY", "test-encryption-key-0123456789abcdef")
     return Settings()  # type: ignore[call-arg]

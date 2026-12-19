@@ -131,7 +131,7 @@ class CompetitorKeywordRankingItem(BaseModel):
 class CompetitorKeywordRankingCreateRequest(BaseModel):
     """Batch ingestion of competitor keyword rankings."""
 
-    rankings: list[CompetitorKeywordRankingItem]
+    rankings: list[CompetitorKeywordRankingItem] = Field(min_length=1, max_length=500)
 
 
 class CompetitorKeywordRankingResponse(BaseModel):

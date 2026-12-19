@@ -2,6 +2,15 @@
 
 **Status:** P33 Canonical Operational Standard
 
+> **Reality check (2026-12-19):** there is no staging environment, no
+> GHCR image promotion, and no automated backup schedule today. The
+> only real deployment is the Render Blueprint
+> ([deploy-render.md](deploy-render.md)) and/or single-host Compose
+> (`infra/compose/docker-compose.prod.yml`). Sections below describing
+> staging/GHCR/promotion are the target process, not current fact —
+> do not cite them as evidence a step happened.
+
+
 This checklist must be executed by the operator immediately after promoting an approved release to Production.
 
 ---

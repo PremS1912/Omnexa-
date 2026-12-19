@@ -18,6 +18,8 @@ BACKUP_DIR="${1:-./ai/backups}"
 TIMESTAMP=$(date -u +"%Y%m%dT%H%M%SZ")
 mkdir -p "${BACKUP_DIR}"
 
+command -v pg_dump >/dev/null 2>&1 || { echo "ERROR: pg_dump not found in PATH (install postgresql-client matching your server major version)." >&2; exit 1; }
+
 if [[ -z "${DATABASE_URL:-}" ]]; then
   echo "ERROR: DATABASE_URL environment variable is not set." >&2
   exit 1
@@ -35,13 +37,23 @@ pg_dump "${PG_CONN_URL}" -Fc --no-owner --no-privileges --file="${FILEPATH}"
 
 echo "==> Generating SHA256 checksum..."
 if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "${FILEPATH}" > "${CHECKSUM_FILE}"
+  (cd "${BACKUP_DIR}" && sha256sum "${FILENAME}") > "${CHECKSUM_FILE}"
 elif command -v shasum >/dev/null 2>&1; then
-  shasum -a 256 "${FILEPATH}" > "${CHECKSUM_FILE}"
+  (cd "${BACKUP_DIR}" && shasum -a 256 "${FILENAME}") > "${CHECKSUM_FILE}"
 else
   openssl dgst -sha256 "${FILEPATH}" > "${CHECKSUM_FILE}"
 fi
 
 FILESIZE=$(wc -c < "${FILEPATH}" | tr -d ' ')
+if [[ "${FILESIZE}" -lt 1024 ]]; then
+  echo "ERROR: backup file suspiciously small (${FILESIZE} bytes); treating as failure." >&2
+  exit 1
+fi
+# Optional retention: BACKUP_RETENTION_DAYS=30 prunes older dumps in
+# BACKUP_DIR (only files matching our naming pattern).
+if [[ -n "${BACKUP_RETENTION_DAYS:-}" ]]; then
+  find "${BACKUP_DIR}" -name 'omnexa_backup_*.dump' -mtime +"${BACKUP_RETENTION_DAYS}" -print -delete
+  find "${BACKUP_DIR}" -name 'omnexa_backup_*.dump.sha256' -mtime +"${BACKUP_RETENTION_DAYS}" -delete
+fi
 echo "==> Backup complete: ${FILEPATH} (${FILESIZE} bytes)"
 echo "==> Checksum written: ${CHECKSUM_FILE}"

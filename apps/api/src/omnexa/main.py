@@ -15,7 +15,7 @@ from omnexa.core.config import Settings, settings
 from omnexa.core.exceptions import DomainError
 from omnexa.core.logging import configure_logging, get_logger
 from omnexa.db import close_db
-from omnexa.domains.agents.exceptions import AgentError
+from omnexa.domains.agents.exceptions import AgentError, AgentRunNotFound
 from omnexa.domains.ai_gateway.exceptions import ProviderNotConfigured
 from omnexa.domains.auth.exceptions import (
     InsufficientPermission,
@@ -29,6 +29,7 @@ from omnexa.domains.converged.exceptions import (
     RecommendationNotFound,
     RunNotFound,
 )
+from omnexa.domains.conversations.exceptions import ConversationError
 from omnexa.domains.files.exceptions import FilesError
 from omnexa.domains.finetuning.exceptions import FineTuningError
 from omnexa.domains.integrations.exceptions import IntegrationError
@@ -99,6 +100,30 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    # Middleware execution order (add_middleware: last added runs first):
+    #   Timing -> Correlation -> SecurityHeaders -> TrustedHost -> CORS
+    #   -> RateLimit -> Auth -> Timeout -> BodyLimit -> app
+    # SecurityHeaders is near-outermost so 429/504/CORS-preflight/error
+    # responses carry HSTS/CSP/etc. RateLimit runs before auth/body
+    # parsing so floods are rejected cheaply. CORS preflight is handled
+    # before rate limiting (browsers send it without credentials).
+    app.add_middleware(BodyLimitMiddleware, max_body_size=cfg.max_request_body_bytes)
+    app.add_middleware(TimeoutMiddleware, timeout_seconds=cfg.request_timeout_seconds)
+    app.add_middleware(AuthMiddleware)
+    app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Organization-ID",
+            "X-Request-ID",
+        ],
+        expose_headers=["X-Request-ID", "X-Response-Time-Ms", "Retry-After"],
+    )
     # Host-header allowlist from TRUSTED_HOSTS (see core/config.py). Always
     # enforced in production — with no hosts configured it fails closed for
     # API routes while /healthz and /readyz stay reachable, so a platform
@@ -112,23 +137,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
                 "/readyz will be reachable until it is configured"
             )
         app.add_middleware(HealthExemptTrustedHostMiddleware, allowed_hosts=list(cfg.trusted_hosts))
-
     app.add_middleware(SecurityHeadersMiddleware)
-    app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
-    # Phase 2 core platform, innermost-to-outermost here: body limit on
-    # actual received bytes (chunked included), whole-request timeout
-    # (health/SSE exempt), then auth identification (sets request.state;
-    # per-route dependencies remain the authorization authority).
-    app.add_middleware(BodyLimitMiddleware, max_body_size=cfg.max_request_body_bytes)
-    app.add_middleware(TimeoutMiddleware, timeout_seconds=cfg.request_timeout_seconds)
-    app.add_middleware(AuthMiddleware)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cfg.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
     # Outermost (added last): measures the full request, records
@@ -254,6 +263,20 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
                 "status": 409,
                 "code": exc.code,
                 "detail": exc.message,
+            },
+        )
+
+    @app.exception_handler(AgentRunNotFound)
+    async def agent_run_not_found_handler(request: Request, exc: AgentRunNotFound) -> JSONResponse:
+        # Indistinguishable from a run that does not exist (tenant isolation).
+        return JSONResponse(
+            status_code=404,
+            content={
+                "type": "https://omnexa.invalid/problems/not-found",
+                "title": "Not Found",
+                "status": 404,
+                "code": exc.code,
+                "detail": "Run not found",
             },
         )
 
@@ -402,6 +425,20 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
                 "type": "https://omnexa.invalid/problems/service-unavailable",
                 "title": "AI provider not configured",
                 "status": 503,
+                "code": exc.code,
+                "detail": exc.message,
+            },
+        )
+
+    @app.exception_handler(ConversationError)
+    async def conversation_error_handler(request: Request, exc: ConversationError) -> JSONResponse:
+        status_code = 404 if exc.code.endswith("_not_found") else 422
+        return JSONResponse(
+            status_code=status_code,
+            content={
+                "type": "https://omnexa.invalid/problems/conversation-error",
+                "title": "Conversation error",
+                "status": status_code,
                 "code": exc.code,
                 "detail": exc.message,
             },

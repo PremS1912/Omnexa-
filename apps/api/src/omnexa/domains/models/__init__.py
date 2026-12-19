@@ -1,5 +1,6 @@
 """Model domain package."""
 
+from .capabilities import Capability
 from .exceptions import (
     ModelAlreadyExists,
     ModelDisabled,
@@ -9,6 +10,7 @@ from .exceptions import (
     ProviderNotFound,
 )
 from .models import Model, Provider
+from .registry import RegistryService
 from .service import ModelService, ProviderService
 
 __all__ = [
@@ -22,4 +24,6 @@ __all__ = [
     "ModelAlreadyExists",
     "ModelDisabled",
     "ModelNotRegistered",
+    "Capability",
+    "RegistryService",
 ]
