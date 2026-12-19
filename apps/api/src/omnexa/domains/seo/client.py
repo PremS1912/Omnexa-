@@ -277,6 +277,7 @@ class SafeCrawlerClient:
                         follow_redirects=False,
                         timeout=httpx.Timeout(self.timeout_seconds),
                         verify=True,
+                        trust_env=False,
                     ) as client:
                         response = await client.get(current_url, headers=headers)
             except httpx.TimeoutException:

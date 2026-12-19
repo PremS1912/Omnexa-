@@ -20,6 +20,141 @@ components:
           title: Idempotency Key
       title: ActionExecuteRequest
       type: object
+    AdapterCreate:
+      additionalProperties: false
+      properties:
+        artifact_reference:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Artifact Reference
+        base_model_canonical_id:
+          maxLength: 255
+          minLength: 1
+          title: Base Model Canonical Id
+          type: string
+        dataset_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Dataset Id
+        eval_comparison_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Eval Comparison Id
+        eval_run_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Eval Run Id
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+        version:
+          default: '1'
+          maxLength: 50
+          minLength: 1
+          title: Version
+          type: string
+      required:
+      - name
+      - base_model_canonical_id
+      title: AdapterCreate
+      type: object
+    AdapterResponse:
+      properties:
+        approval_reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Approval Reference
+        approved_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Approved By User Id
+        artifact_reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Artifact Reference
+        base_model_canonical_id:
+          title: Base Model Canonical Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By User Id
+        dataset_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Dataset Id
+        eval_comparison_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Eval Comparison Id
+        eval_run_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Eval Run Id
+        id:
+          format: uuid
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        promoted_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Promoted At
+        status:
+          title: Status
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        version:
+          title: Version
+          type: string
+      required:
+      - id
+      - organization_id
+      - name
+      - version
+      - base_model_canonical_id
+      - status
+      - created_at
+      - updated_at
+      title: AdapterResponse
+      type: object
     AdminAuditLogListResponse:
       properties:
         items:
@@ -231,6 +366,10 @@ components:
             type: string
           title: Allowed Tools
           type: array
+        can_delegate:
+          default: false
+          title: Can Delegate
+          type: boolean
         completion_criteria:
           anyOf:
           - type: string
@@ -289,6 +428,10 @@ components:
             type: string
           title: Allowed Tools
           type: array
+        can_delegate:
+          default: false
+          title: Can Delegate
+          type: boolean
         completion_criteria:
           anyOf:
           - type: string
@@ -365,6 +508,11 @@ components:
             type: array
           - type: 'null'
           title: Allowed Tools
+        can_delegate:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Delegate
         completion_criteria:
           anyOf:
           - type: string
@@ -437,6 +585,15 @@ components:
         current_step:
           title: Current Step
           type: integer
+        depth:
+          default: 0
+          title: Depth
+          type: integer
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
         finished_at:
           anyOf:
           - format: date-time
@@ -456,6 +613,24 @@ components:
           format: uuid
           title: Organization Id
           type: string
+        parent_run_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Parent Run Id
+        result:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Result
+        root_run_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Root Run Id
         started_at:
           anyOf:
           - format: date-time
@@ -590,6 +765,27 @@ components:
       - approved
       title: ApprovalDecision
       type: object
+    ApprovalRequest:
+      additionalProperties: false
+      properties:
+        approval_reference:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Approval Reference
+        approved:
+          default: false
+          title: Approved
+          type: boolean
+        eval_comparison_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Eval Comparison Id
+      title: ApprovalRequest
+      type: object
     ApprovalResponse:
       properties:
         action_key:
@@ -719,6 +915,230 @@ components:
       - custom
       title: AuthenticationType
       type: string
+    BrowserActionRequest:
+      additionalProperties: false
+      properties:
+        action_type:
+          maxLength: 50
+          minLength: 1
+          title: Action Type
+          type: string
+        arguments:
+          additionalProperties: true
+          title: Arguments
+          type: object
+      required:
+      - action_type
+      title: BrowserActionRequest
+      type: object
+    BrowserActionResponse:
+      properties:
+        action_type:
+          title: Action Type
+          type: string
+        actor_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Actor User Id
+        approved_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Approved At
+        approved_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Approved By
+        arguments:
+          additionalProperties: true
+          title: Arguments
+          type: object
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        duration_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Duration Ms
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        finished_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Finished At
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        result:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Result
+        risk_class:
+          title: Risk Class
+          type: string
+        session_id:
+          format: uuid
+          title: Session Id
+          type: string
+        status:
+          title: Status
+          type: string
+        tool_name:
+          title: Tool Name
+          type: string
+      required:
+      - id
+      - organization_id
+      - session_id
+      - action_type
+      - tool_name
+      - risk_class
+      - arguments
+      - status
+      - created_at
+      title: BrowserActionResponse
+      type: object
+    BrowserSessionCreate:
+      additionalProperties: false
+      properties:
+        allowed_hosts:
+          items:
+            type: string
+          maxItems: 50
+          minItems: 1
+          title: Allowed Hosts
+          type: array
+      required:
+      - allowed_hosts
+      title: BrowserSessionCreate
+      type: object
+    BrowserSessionResponse:
+      properties:
+        allowed_hosts:
+          items:
+            type: string
+          title: Allowed Hosts
+          type: array
+        closed_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Closed At
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By User Id
+        current_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Current Url
+        driver:
+          title: Driver
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        status:
+          title: Status
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - status
+      - driver
+      - allowed_hosts
+      - created_at
+      - updated_at
+      title: BrowserSessionResponse
+      type: object
+    BrowserToolResponse:
+      properties:
+        action_type:
+          title: Action Type
+          type: string
+        description:
+          title: Description
+          type: string
+        input_schema:
+          additionalProperties: true
+          title: Input Schema
+          type: object
+        name:
+          title: Name
+          type: string
+        output_schema:
+          additionalProperties: true
+          title: Output Schema
+          type: object
+        requires_approval:
+          title: Requires Approval
+          type: boolean
+        risk_class:
+          title: Risk Class
+          type: string
+      required:
+      - name
+      - action_type
+      - description
+      - risk_class
+      - requires_approval
+      - input_schema
+      - output_schema
+      title: BrowserToolResponse
+      type: object
+    BrowserToolsRegisterResponse:
+      properties:
+        already_registered:
+          items:
+            type: string
+          title: Already Registered
+          type: array
+        registered:
+          items:
+            type: string
+          title: Registered
+          type: array
+      required:
+      - registered
+      - already_registered
+      title: BrowserToolsRegisterResponse
+      type: object
     ClaimGroundingResult:
       description: Grounding verification result for a single claim.
       properties:
@@ -2598,6 +3018,299 @@ components:
       - created_at
       title: DailyBriefResponse
       type: object
+    DatasetCreate:
+      additionalProperties: false
+      properties:
+        consent_approved:
+          default: false
+          title: Consent Approved
+          type: boolean
+        consent_reference:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Consent Reference
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+        separate_consent_approved:
+          default: false
+          title: Separate Consent Approved
+          type: boolean
+        source_type:
+          maxLength: 30
+          minLength: 1
+          title: Source Type
+          type: string
+        version:
+          default: '1'
+          maxLength: 50
+          minLength: 1
+          title: Version
+          type: string
+      required:
+      - name
+      - source_type
+      title: DatasetCreate
+      type: object
+    DatasetExportRequest:
+      additionalProperties: false
+      properties:
+        validation_ratio:
+          default: 0.1
+          maximum: 0.5
+          minimum: 0.0
+          title: Validation Ratio
+          type: number
+      title: DatasetExportRequest
+      type: object
+    DatasetExportResponse:
+      properties:
+        checksum_sha256:
+          title: Checksum Sha256
+          type: string
+        content:
+          title: Content
+          type: string
+        dataset_id:
+          format: uuid
+          title: Dataset Id
+          type: string
+        example_count:
+          title: Example Count
+          type: integer
+        format:
+          default: jsonl
+          title: Format
+          type: string
+        train_count:
+          title: Train Count
+          type: integer
+        validation_count:
+          title: Validation Count
+          type: integer
+        warnings:
+          items:
+            type: string
+          title: Warnings
+          type: array
+      required:
+      - dataset_id
+      - example_count
+      - train_count
+      - validation_count
+      - checksum_sha256
+      - warnings
+      - content
+      title: DatasetExportResponse
+      type: object
+    DatasetResponse:
+      properties:
+        consent_approved:
+          title: Consent Approved
+          type: boolean
+        consent_reference:
+          title: Consent Reference
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By User Id
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        example_count:
+          default: 0
+          title: Example Count
+          type: integer
+        id:
+          format: uuid
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        separate_consent_approved:
+          title: Separate Consent Approved
+          type: boolean
+        source_type:
+          title: Source Type
+          type: string
+        status:
+          title: Status
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        version:
+          title: Version
+          type: string
+      required:
+      - id
+      - organization_id
+      - name
+      - version
+      - source_type
+      - consent_approved
+      - consent_reference
+      - separate_consent_approved
+      - status
+      - created_at
+      - updated_at
+      title: DatasetResponse
+      type: object
+    DelegateRequest:
+      description: 'P14: delegate one subtask from a parent run to a child agent.'
+      properties:
+        child_agent_id:
+          format: uuid
+          title: Child Agent Id
+          type: string
+        execute:
+          default: true
+          title: Execute
+          type: boolean
+        goal:
+          minLength: 1
+          title: Goal
+          type: string
+        max_cost:
+          anyOf:
+          - minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Max Cost
+        max_steps:
+          anyOf:
+          - maximum: 50.0
+            minimum: 1.0
+            type: integer
+          - type: 'null'
+          title: Max Steps
+        max_tokens:
+          anyOf:
+          - minimum: 1.0
+            type: integer
+          - type: 'null'
+          title: Max Tokens
+        max_tool_calls:
+          anyOf:
+          - minimum: 1.0
+            type: integer
+          - type: 'null'
+          title: Max Tool Calls
+        scoped_tools:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Scoped Tools
+        timeout_seconds:
+          anyOf:
+          - maximum: 3600.0
+            minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Timeout Seconds
+      required:
+      - child_agent_id
+      - goal
+      title: DelegateRequest
+      type: object
+    DelegationResponse:
+      properties:
+        budget_caps:
+          additionalProperties: true
+          title: Budget Caps
+          type: object
+        child_definition_id:
+          format: uuid
+          title: Child Definition Id
+          type: string
+        child_run_id:
+          format: uuid
+          title: Child Run Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        finished_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Finished At
+        goal:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Goal
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        parent_run_id:
+          format: uuid
+          title: Parent Run Id
+          type: string
+        result:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Result
+        scoped_tools:
+          items:
+            type: string
+          title: Scoped Tools
+          type: array
+        status:
+          title: Status
+          type: string
+      required:
+      - id
+      - organization_id
+      - parent_run_id
+      - child_run_id
+      - child_definition_id
+      - scoped_tools
+      - budget_caps
+      - status
+      - created_at
+      title: DelegationResponse
+      type: object
     DetectSignalsRequest:
       description: Request to trigger automated signal detection.
       properties:
@@ -2608,6 +3321,280 @@ components:
           - type: 'null'
           title: Market Id
       title: DetectSignalsRequest
+      type: object
+    EvalCaseCreate:
+      additionalProperties: false
+      properties:
+        expected:
+          maxLength: 20000
+          minLength: 1
+          title: Expected
+          type: string
+        prompt:
+          maxLength: 20000
+          minLength: 1
+          title: Prompt
+          type: string
+        scoring_type:
+          default: exact
+          title: Scoring Type
+          type: string
+      required:
+      - prompt
+      - expected
+      title: EvalCaseCreate
+      type: object
+    EvalCaseResponse:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        expected:
+          title: Expected
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        prompt:
+          title: Prompt
+          type: string
+        scoring_type:
+          title: Scoring Type
+          type: string
+        suite_id:
+          format: uuid
+          title: Suite Id
+          type: string
+      required:
+      - id
+      - organization_id
+      - suite_id
+      - prompt
+      - expected
+      - scoring_type
+      - created_at
+      title: EvalCaseResponse
+      type: object
+    EvalCompareRequest:
+      additionalProperties: false
+      properties:
+        baseline_run_id:
+          format: uuid
+          title: Baseline Run Id
+          type: string
+      required:
+      - baseline_run_id
+      title: EvalCompareRequest
+      type: object
+    EvalComparisonResponse:
+      properties:
+        baseline_pass_rate:
+          title: Baseline Pass Rate
+          type: number
+        baseline_run_id:
+          format: uuid
+          title: Baseline Run Id
+          type: string
+        candidate_pass_rate:
+          title: Candidate Pass Rate
+          type: number
+        candidate_run_id:
+          format: uuid
+          title: Candidate Run Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        delta:
+          title: Delta
+          type: number
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        suite_id:
+          format: uuid
+          title: Suite Id
+          type: string
+        verdict:
+          title: Verdict
+          type: string
+      required:
+      - id
+      - organization_id
+      - suite_id
+      - baseline_run_id
+      - candidate_run_id
+      - baseline_pass_rate
+      - candidate_pass_rate
+      - delta
+      - verdict
+      - created_at
+      title: EvalComparisonResponse
+      type: object
+    EvalRunCreate:
+      additionalProperties: false
+      properties:
+        candidate_model_id:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Candidate Model Id
+        label:
+          maxLength: 255
+          minLength: 1
+          title: Label
+          type: string
+        outputs:
+          additionalProperties:
+            type: string
+          title: Outputs
+          type: object
+      required:
+      - label
+      title: EvalRunCreate
+      type: object
+    EvalRunResponse:
+      properties:
+        candidate_model_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Candidate Model Id
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By User Id
+        id:
+          format: uuid
+          title: Id
+          type: string
+        label:
+          title: Label
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        pass_rate:
+          title: Pass Rate
+          type: number
+        passed_cases:
+          title: Passed Cases
+          type: integer
+        results:
+          items:
+            additionalProperties: true
+            type: object
+          title: Results
+          type: array
+        status:
+          title: Status
+          type: string
+        suite_id:
+          format: uuid
+          title: Suite Id
+          type: string
+        total_cases:
+          title: Total Cases
+          type: integer
+      required:
+      - id
+      - organization_id
+      - suite_id
+      - label
+      - status
+      - total_cases
+      - passed_cases
+      - pass_rate
+      - results
+      - created_at
+      title: EvalRunResponse
+      type: object
+    EvalSuiteCreate:
+      additionalProperties: false
+      properties:
+        cases:
+          items:
+            $ref: '#/components/schemas/EvalCaseCreate'
+          maxItems: 500
+          title: Cases
+          type: array
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+      required:
+      - name
+      title: EvalSuiteCreate
+      type: object
+    EvalSuiteResponse:
+      properties:
+        case_count:
+          default: 0
+          title: Case Count
+          type: integer
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By User Id
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        id:
+          format: uuid
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - name
+      - created_at
+      - updated_at
+      title: EvalSuiteResponse
       type: object
     EvidenceItemCreate:
       description: Payload to create or link an evidence item.
@@ -2701,6 +3688,84 @@ components:
       - observed_at
       - created_at
       title: EvidenceItemResponse
+      type: object
+    ExampleCreate:
+      additionalProperties: false
+      properties:
+        instruction:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Instruction
+        messages:
+          anyOf:
+          - items:
+              additionalProperties:
+                type: string
+              type: object
+            type: array
+          - type: 'null'
+          title: Messages
+        response:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Response
+      title: ExampleCreate
+      type: object
+    ExampleResponse:
+      properties:
+        content_hash:
+          title: Content Hash
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        dataset_id:
+          format: uuid
+          title: Dataset Id
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        payload:
+          additionalProperties: true
+          title: Payload
+          type: object
+        warnings:
+          items:
+            type: string
+          title: Warnings
+          type: array
+      required:
+      - id
+      - organization_id
+      - dataset_id
+      - payload
+      - content_hash
+      - warnings
+      - created_at
+      title: ExampleResponse
+      type: object
+    ExamplesCreate:
+      additionalProperties: false
+      properties:
+        examples:
+          items:
+            $ref: '#/components/schemas/ExampleCreate'
+          maxItems: 500
+          minItems: 1
+          title: Examples
+          type: array
+      required:
+      - examples
+      title: ExamplesCreate
       type: object
     ExecuteByNameRequest:
       properties:
@@ -4706,6 +5771,52 @@ components:
           - type: 'null'
           title: Urgency Score
       title: OpportunityUpdate
+      type: object
+    OrchestrateRequest:
+      properties:
+        delegations:
+          items:
+            $ref: '#/components/schemas/DelegateRequest'
+          maxItems: 20
+          minItems: 1
+          title: Delegations
+          type: array
+        mode:
+          default: sequential
+          pattern: ^(sequential|parallel)$
+          title: Mode
+          type: string
+      required:
+      - delegations
+      title: OrchestrateRequest
+      type: object
+    OrchestrationResponse:
+      properties:
+        completed:
+          title: Completed
+          type: integer
+        delegations:
+          items:
+            $ref: '#/components/schemas/DelegationResponse'
+          title: Delegations
+          type: array
+        failed:
+          title: Failed
+          type: integer
+        mode:
+          title: Mode
+          type: string
+        parent_run_id:
+          format: uuid
+          title: Parent Run Id
+          type: string
+      required:
+      - parent_run_id
+      - mode
+      - delegations
+      - completed
+      - failed
+      title: OrchestrationResponse
       type: object
     OrganizationCreateRequest:
       properties:
@@ -7182,6 +8293,132 @@ components:
           title: Tool Category
       title: ToolUpdate
       type: object
+    TrainingJobCreate:
+      additionalProperties: false
+      properties:
+        adapter_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Adapter Id
+        base_model_canonical_id:
+          maxLength: 255
+          minLength: 1
+          title: Base Model Canonical Id
+          type: string
+        dataset_id:
+          format: uuid
+          title: Dataset Id
+          type: string
+        hyperparameters:
+          additionalProperties: true
+          title: Hyperparameters
+          type: object
+        method:
+          default: qlora
+          title: Method
+          type: string
+        name:
+          maxLength: 255
+          minLength: 1
+          title: Name
+          type: string
+        required_vram_gb:
+          exclusiveMinimum: 0.0
+          maximum: 1024.0
+          title: Required Vram Gb
+          type: number
+      required:
+      - name
+      - dataset_id
+      - base_model_canonical_id
+      - required_vram_gb
+      title: TrainingJobCreate
+      type: object
+    TrainingJobResponse:
+      properties:
+        adapter_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Adapter Id
+        approval_reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Approval Reference
+        approved_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Approved By User Id
+        base_model_canonical_id:
+          title: Base Model Canonical Id
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By User Id
+        dataset_id:
+          format: uuid
+          title: Dataset Id
+          type: string
+        hyperparameters:
+          additionalProperties: true
+          title: Hyperparameters
+          type: object
+        id:
+          format: uuid
+          title: Id
+          type: string
+        method:
+          title: Method
+          type: string
+        name:
+          title: Name
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        required_vram_gb:
+          title: Required Vram Gb
+          type: number
+        status:
+          title: Status
+          type: string
+        status_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status Reason
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - name
+      - dataset_id
+      - base_model_canonical_id
+      - method
+      - required_vram_gb
+      - hyperparameters
+      - status
+      - created_at
+      - updated_at
+      title: TrainingJobResponse
+      type: object
     TrendClusterAndScoreRequest:
       description: Payload to trigger background or synchronous trend clustering & scoring.
       properties:
@@ -9182,6 +10419,136 @@ paths:
       tags:
       - Agents
       - Agents
+  /api/v1/agents/runs/{run_id}/children:
+    get:
+      operationId: list_children_api_v1_agents_runs__run_id__children_get
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgentRunResponse'
+                title: Response List Children Api V1 Agents Runs  Run Id  Children Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Children
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/runs/{run_id}/delegate:
+    post:
+      operationId: delegate_run_api_v1_agents_runs__run_id__delegate_post
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelegationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delegate Run
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/runs/{run_id}/delegations:
+    get:
+      operationId: list_delegations_api_v1_agents_runs__run_id__delegations_get
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DelegationResponse'
+                title: Response List Delegations Api V1 Agents Runs  Run Id  Delegations Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Delegations
+      tags:
+      - Agents
+      - Agents
+  /api/v1/agents/runs/{run_id}/orchestrate:
+    post:
+      operationId: orchestrate_run_api_v1_agents_runs__run_id__orchestrate_post
+      parameters:
+      - in: path
+        name: run_id
+        required: true
+        schema:
+          format: uuid
+          title: Run Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrchestrateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrchestrationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Orchestrate Run
+      tags:
+      - Agents
+      - Agents
   /api/v1/agents/runs/{run_id}/resume:
     post:
       operationId: resume_run_api_v1_agents_runs__run_id__resume_post
@@ -9434,6 +10801,295 @@ paths:
       tags:
       - Auth
       - Auth
+  /api/v1/browser/sessions:
+    get:
+      operationId: list_sessions_api_v1_browser_sessions_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/BrowserSessionResponse'
+                title: Response List Sessions Api V1 Browser Sessions Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Sessions
+      tags:
+      - Browser
+      - Browser
+    post:
+      operationId: create_session_api_v1_browser_sessions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrowserSessionCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserSessionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Session
+      tags:
+      - Browser
+      - Browser
+  /api/v1/browser/sessions/{session_id}:
+    get:
+      operationId: get_session_route_api_v1_browser_sessions__session_id__get
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserSessionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Session Route
+      tags:
+      - Browser
+      - Browser
+  /api/v1/browser/sessions/{session_id}/actions:
+    get:
+      operationId: list_actions_api_v1_browser_sessions__session_id__actions_get
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 100
+          maximum: 500
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/BrowserActionResponse'
+                title: Response List Actions Api V1 Browser Sessions  Session Id  Actions Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Actions
+      tags:
+      - Browser
+      - Browser
+    post:
+      operationId: request_action_api_v1_browser_sessions__session_id__actions_post
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrowserActionRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserActionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Request Action
+      tags:
+      - Browser
+      - Browser
+  /api/v1/browser/sessions/{session_id}/actions/{action_id}/approve:
+    post:
+      operationId: approve_action_api_v1_browser_sessions__session_id__actions__action_id__approve_post
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
+          type: string
+      - in: path
+        name: action_id
+        required: true
+        schema:
+          format: uuid
+          title: Action Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserActionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Approve Action
+      tags:
+      - Browser
+      - Browser
+  /api/v1/browser/sessions/{session_id}/actions/{action_id}/deny:
+    post:
+      operationId: deny_action_api_v1_browser_sessions__session_id__actions__action_id__deny_post
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
+          type: string
+      - in: path
+        name: action_id
+        required: true
+        schema:
+          format: uuid
+          title: Action Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserActionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Deny Action
+      tags:
+      - Browser
+      - Browser
+  /api/v1/browser/sessions/{session_id}/close:
+    post:
+      operationId: close_session_api_v1_browser_sessions__session_id__close_post
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserSessionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Close Session
+      tags:
+      - Browser
+      - Browser
+  /api/v1/browser/tools:
+    get:
+      operationId: list_browser_tools_api_v1_browser_tools_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/BrowserToolResponse'
+                title: Response List Browser Tools Api V1 Browser Tools Get
+                type: array
+          description: Successful Response
+      summary: List Browser Tools
+      tags:
+      - Browser
+      - Browser
+  /api/v1/browser/tools/register:
+    post:
+      description: Register the browser.* definitions in the existing tool registry.
+      operationId: register_browser_tools_api_v1_browser_tools_register_post
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserToolsRegisterResponse'
+          description: Successful Response
+      summary: Register Browser Tools
+      tags:
+      - Browser
+      - Browser
   /api/v1/competitors:
     get:
       description: List tracked competitors for the organization.
@@ -10475,6 +12131,805 @@ paths:
       tags:
       - Conversations
       - Conversations
+  /api/v1/finetuning/adapters:
+    get:
+      operationId: list_adapters_api_v1_finetuning_adapters_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AdapterResponse'
+                title: Response List Adapters Api V1 Finetuning Adapters Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Adapters
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+    post:
+      operationId: create_adapter_api_v1_finetuning_adapters_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdapterCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdapterResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Adapter
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/adapters/{adapter_id}:
+    get:
+      operationId: get_adapter_api_v1_finetuning_adapters__adapter_id__get
+      parameters:
+      - in: path
+        name: adapter_id
+        required: true
+        schema:
+          format: uuid
+          title: Adapter Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdapterResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Adapter
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/adapters/{adapter_id}/approve:
+    post:
+      operationId: approve_adapter_api_v1_finetuning_adapters__adapter_id__approve_post
+      parameters:
+      - in: path
+        name: adapter_id
+        required: true
+        schema:
+          format: uuid
+          title: Adapter Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdapterResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Approve Adapter
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/adapters/{adapter_id}/promote:
+    post:
+      operationId: promote_adapter_api_v1_finetuning_adapters__adapter_id__promote_post
+      parameters:
+      - in: path
+        name: adapter_id
+        required: true
+        schema:
+          format: uuid
+          title: Adapter Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdapterResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Promote Adapter
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/adapters/{adapter_id}/reject:
+    post:
+      operationId: reject_adapter_api_v1_finetuning_adapters__adapter_id__reject_post
+      parameters:
+      - in: path
+        name: adapter_id
+        required: true
+        schema:
+          format: uuid
+          title: Adapter Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdapterResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Reject Adapter
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/datasets:
+    get:
+      operationId: list_datasets_api_v1_finetuning_datasets_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DatasetResponse'
+                title: Response List Datasets Api V1 Finetuning Datasets Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Datasets
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+    post:
+      operationId: create_dataset_api_v1_finetuning_datasets_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatasetCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Dataset
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/datasets/{dataset_id}:
+    get:
+      operationId: get_dataset_api_v1_finetuning_datasets__dataset_id__get
+      parameters:
+      - in: path
+        name: dataset_id
+        required: true
+        schema:
+          format: uuid
+          title: Dataset Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Dataset
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/datasets/{dataset_id}/examples:
+    get:
+      operationId: list_examples_api_v1_finetuning_datasets__dataset_id__examples_get
+      parameters:
+      - in: path
+        name: dataset_id
+        required: true
+        schema:
+          format: uuid
+          title: Dataset Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ExampleResponse'
+                title: Response List Examples Api V1 Finetuning Datasets  Dataset Id  Examples Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Examples
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+    post:
+      operationId: add_examples_api_v1_finetuning_datasets__dataset_id__examples_post
+      parameters:
+      - in: path
+        name: dataset_id
+        required: true
+        schema:
+          format: uuid
+          title: Dataset Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamplesCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ExampleResponse'
+                title: Response Add Examples Api V1 Finetuning Datasets  Dataset Id  Examples Post
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Add Examples
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/datasets/{dataset_id}/export:
+    post:
+      operationId: export_dataset_api_v1_finetuning_datasets__dataset_id__export_post
+      parameters:
+      - in: path
+        name: dataset_id
+        required: true
+        schema:
+          format: uuid
+          title: Dataset Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatasetExportRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetExportResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Export Dataset
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/eval/runs/{candidate_run_id}/compare:
+    post:
+      operationId: compare_eval_runs_api_v1_finetuning_eval_runs__candidate_run_id__compare_post
+      parameters:
+      - in: path
+        name: candidate_run_id
+        required: true
+        schema:
+          format: uuid
+          title: Candidate Run Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvalCompareRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvalComparisonResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Compare Eval Runs
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/eval/suites:
+    get:
+      operationId: list_eval_suites_api_v1_finetuning_eval_suites_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/EvalSuiteResponse'
+                title: Response List Eval Suites Api V1 Finetuning Eval Suites Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Eval Suites
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+    post:
+      operationId: create_eval_suite_api_v1_finetuning_eval_suites_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvalSuiteCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvalSuiteResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Eval Suite
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/eval/suites/{suite_id}/cases:
+    get:
+      operationId: list_eval_cases_api_v1_finetuning_eval_suites__suite_id__cases_get
+      parameters:
+      - in: path
+        name: suite_id
+        required: true
+        schema:
+          format: uuid
+          title: Suite Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/EvalCaseResponse'
+                title: Response List Eval Cases Api V1 Finetuning Eval Suites  Suite Id  Cases Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Eval Cases
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+    post:
+      operationId: add_eval_case_api_v1_finetuning_eval_suites__suite_id__cases_post
+      parameters:
+      - in: path
+        name: suite_id
+        required: true
+        schema:
+          format: uuid
+          title: Suite Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvalCaseCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvalCaseResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Add Eval Case
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/eval/suites/{suite_id}/runs:
+    get:
+      operationId: list_eval_runs_api_v1_finetuning_eval_suites__suite_id__runs_get
+      parameters:
+      - in: path
+        name: suite_id
+        required: true
+        schema:
+          format: uuid
+          title: Suite Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/EvalRunResponse'
+                title: Response List Eval Runs Api V1 Finetuning Eval Suites  Suite Id  Runs Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Eval Runs
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+    post:
+      operationId: create_eval_run_api_v1_finetuning_eval_suites__suite_id__runs_post
+      parameters:
+      - in: path
+        name: suite_id
+        required: true
+        schema:
+          format: uuid
+          title: Suite Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvalRunCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvalRunResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Eval Run
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/training-jobs:
+    get:
+      operationId: list_training_jobs_api_v1_finetuning_training_jobs_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TrainingJobResponse'
+                title: Response List Training Jobs Api V1 Finetuning Training Jobs Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Training Jobs
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+    post:
+      operationId: create_training_job_api_v1_finetuning_training_jobs_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainingJobCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Training Job
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/training-jobs/{job_id}:
+    get:
+      operationId: get_training_job_api_v1_finetuning_training_jobs__job_id__get
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
+          format: uuid
+          title: Job Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Training Job
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/training-jobs/{job_id}/approve:
+    post:
+      operationId: approve_training_job_api_v1_finetuning_training_jobs__job_id__approve_post
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
+          format: uuid
+          title: Job Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Approve Training Job
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/training-jobs/{job_id}/cancel:
+    post:
+      operationId: cancel_training_job_api_v1_finetuning_training_jobs__job_id__cancel_post
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
+          format: uuid
+          title: Job Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Cancel Training Job
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/training-jobs/{job_id}/start:
+    post:
+      operationId: start_training_job_api_v1_finetuning_training_jobs__job_id__start_post
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
+          format: uuid
+          title: Job Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Start Training Job
+      tags:
+      - Fine-tuning
+      - Fine-tuning
+  /api/v1/finetuning/training-jobs/{job_id}/submit:
+    post:
+      operationId: submit_training_job_api_v1_finetuning_training_jobs__job_id__submit_post
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
+          format: uuid
+          title: Job Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Submit Training Job
+      tags:
+      - Fine-tuning
+      - Fine-tuning
   /api/v1/gateway/chat:
     post:
       description: Send a chat completion request through the gateway.

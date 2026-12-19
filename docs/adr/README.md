@@ -52,6 +52,9 @@ diverged from them; instead, a new ADR records the corrected or superseding deci
 | [ADR-0018](ADR-0018-no-unapproved-large-downloads.md) | No large model, dataset or weight file is downloaded without explicit approval | Accepted — M0 |
 | [ADR-0019](ADR-0019-postgresql-backed-worker.md) | PostgreSQL-backed integration worker | Accepted — P16 |
 | [ADR-0020](ADR-0020-provider-neutral-container-deployment.md) | Provider-neutral container release pipeline and immutable image promotion | Accepted — P33 |
+| [ADR-0021](ADR-0021-multi-agent-delegation-through-single-runtime.md) | Multi-agent delegation through the single agent runtime | Accepted — P14 |
+| [ADR-0022](ADR-0022-isolated-browser-runtime.md) | Browser automation in an isolated runner process, disabled by default | Accepted — P15 |
+| [ADR-0023](ADR-0023-finetuning-interfaces-hardware-gate.md) | Fine-tuning interfaces first, training hardware-gated | Accepted — P27 |
 
 ---
 

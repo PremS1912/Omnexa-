@@ -131,19 +131,23 @@ target hardware.
 
 ---
 
-## 8. Fine-tuning (Phase 27) — deferred
+## 8. Fine-tuning (Phase 27) — interfaces implemented, training blocked
+
+Implemented 19 December 2026 on owner approval, pending owner sign-off
+(ADR-0023): the feasible slice only. **No training has run, and none can
+run on the recorded hardware.**
 
 | Aspect | Position |
 |---|---|
-| Current capability | None |
-| Hardware | Insufficient |
-| Deliverable when started | Dataset format, evaluation harness, model registry schema, experiment tracking approach |
-| Prohibition | No training run is started automatically or by default |
-| Data | Production user data is never used for training without an explicit, separate, approved decision |
-| Evaluation | A model is not adopted without measured comparison against the current baseline on a defined task |
+| Current capability | Dataset domain with consent provenance + validated JSONL export, deterministic eval harness (supplied outputs, no live model call), adapter registry metadata with promotion gate, training-job records/state machine |
+| Hardware | Insufficient — RTX 2060, 6 GB VRAM; LoRA/QLoRA not feasible |
+| Gate | `TRAINING_ENABLED` defaults to `false`; starting an approved job lands in `blocked_hardware` with a clear reason (also when `required_vram_gb` exceeds `TRAINING_AVAILABLE_VRAM_GB`, default 6). No fake training success |
+| Prohibition | No training run is started automatically or by default; no model/dataset downloads |
+| Data | Production/memory data is never training data without an explicit, separate, approved decision — enforced by consent fields on every dataset |
+| Evaluation | Adapter promotion requires a winning eval comparison against the baseline plus explicit approval — enforced in code |
 
-Starting training without an evaluation harness produces a model that cannot be shown to be better than
-what it replaced.
+Actual training remains blocked pending target GPU hardware, an executor
+design isolated from the API process, and explicit owner approval.
 
 ---
 

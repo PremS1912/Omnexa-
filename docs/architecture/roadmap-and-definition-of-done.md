@@ -25,8 +25,14 @@ for explicit approval before the next begins.
 | **M9** | P24, P25, P26, P35 | Automation, routing, local AI, administration |
 | **M10** | P29 (close), P30, P33, P34 (complete), P36 | Hardening, scale, deployment, convergence |
 
-**Explicitly deferred beyond M10:** P14 (multi-agent orchestration), P15 (browser and computer use
-may land earlier only if a milestone requires it), P27 (fine-tuning).
+**Beyond M10:** P14 (multi-agent orchestration) and P15 (browser and computer use,
+core vertical slice: isolated runner, disabled by default, real Chromium not yet
+exercised — see ADR-0022) implemented 19 December 2026 on owner approval, pending
+owner sign-off. P27 (fine-tuning) interfaces slice — datasets with consent
+provenance, eval harness, adapter registry, hardware-gated training jobs —
+implemented 19 December 2026 on owner approval, pending owner sign-off;
+actual training remains blocked pending target GPU hardware and explicit
+owner approval (see ADR-0023).
 
 ---
 

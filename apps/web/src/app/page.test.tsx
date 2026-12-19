@@ -20,6 +20,10 @@ vi.mock('@/components/JobsList', () => ({
   ),
 }));
 
+vi.mock('@/components/AgentRuns', () => ({
+  AgentRuns: () => <div data-testid="agent-runs">Agent Runs Component</div>,
+}));
+
 vi.mock('@/lib/api-client', () => ({
   apiClient: {
     getStoredAccessToken: vi.fn(),

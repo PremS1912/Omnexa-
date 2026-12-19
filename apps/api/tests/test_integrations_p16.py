@@ -253,7 +253,11 @@ def test_credential_cipher_production_key_validation() -> None:
     settings.app_env = "development"
 
 
-def test_safe_http_client_redirect_allowlist() -> None:
+def test_safe_http_client_redirect_allowlist(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "omnexa.domains.integrations.executor._resolve_public_addresses",
+        lambda host, port: ["141.163.216.236"],
+    )
     request = httpx.Request("GET", "https://api.github.com")
     response = httpx.Response(302, headers={"location": "https://evil.com/login"}, request=request)
 
@@ -274,7 +278,13 @@ def test_safe_http_client_redirect_allowlist() -> None:
     asyncio.run(run())
 
 
-def test_safe_http_client_redirect_allowlist_allows_githubusercontent() -> None:
+def test_safe_http_client_redirect_allowlist_allows_githubusercontent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "omnexa.domains.integrations.executor._resolve_public_addresses",
+        lambda host, port: ["141.163.216.236"],
+    )
     request = httpx.Request("GET", "https://api.github.com")
     response = httpx.Response(
         302, headers={"location": "https://githubusercontent.com/file"}, request=request

@@ -22,12 +22,14 @@ from omnexa.domains.auth.exceptions import (
     InvalidCredentials,
     UserAlreadyExists,
 )
+from omnexa.domains.browser.exceptions import BrowserError
 from omnexa.domains.converged.exceptions import (
     ConvergedIntelligenceError,
     RecommendationAlreadyDecided,
     RecommendationNotFound,
     RunNotFound,
 )
+from omnexa.domains.finetuning.exceptions import FineTuningError
 from omnexa.domains.integrations.exceptions import IntegrationError
 from omnexa.domains.integrations.providers import register_proof_providers
 from omnexa.domains.tools.exceptions import (
@@ -270,6 +272,22 @@ def create_app() -> FastAPI:
                 "code": exc.code,
                 "detail": exc.message,
             },
+        )
+
+    @app.exception_handler(BrowserError)
+    async def browser_error_handler(request: Request, exc: BrowserError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.as_problem(),
+            media_type="application/problem+json",
+        )
+
+    @app.exception_handler(FineTuningError)
+    async def finetuning_error_handler(request: Request, exc: FineTuningError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.as_problem(),
+            media_type="application/problem+json",
         )
 
     @app.exception_handler(DomainError)

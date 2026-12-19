@@ -60,7 +60,11 @@ def test_definitions_registered() -> None:
         assert action.requires_approval is False
 
 
-def test_salesforce_oauth_flow_and_pkce() -> None:
+def test_salesforce_oauth_flow_and_pkce(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "omnexa.domains.integrations.executor._resolve_public_addresses",
+        lambda host, port: ["141.163.216.236"],
+    )
     settings.salesforce_client_id = "test-sf-client-id"
     settings.salesforce_client_secret = "test-sf-secret"
     try:
@@ -264,7 +268,11 @@ def test_salesforce_soql_security_validation() -> None:
         )
 
 
-def test_certinia_oauth_flow_and_refresh() -> None:
+def test_certinia_oauth_flow_and_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "omnexa.domains.integrations.executor._resolve_public_addresses",
+        lambda host, port: ["141.163.216.236"],
+    )
     settings.certinia_client_id = "test-cert-id"
     settings.certinia_client_secret = "test-cert-secret"
     try:

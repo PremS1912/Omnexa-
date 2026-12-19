@@ -82,6 +82,22 @@ export type paths = {
     /** Cancel Run */
     post: operations["cancel_run_api_v1_agents_runs__run_id__cancel_post"];
   };
+  "/api/v1/agents/runs/{run_id}/children": {
+    /** List Children */
+    get: operations["list_children_api_v1_agents_runs__run_id__children_get"];
+  };
+  "/api/v1/agents/runs/{run_id}/delegate": {
+    /** Delegate Run */
+    post: operations["delegate_run_api_v1_agents_runs__run_id__delegate_post"];
+  };
+  "/api/v1/agents/runs/{run_id}/delegations": {
+    /** List Delegations */
+    get: operations["list_delegations_api_v1_agents_runs__run_id__delegations_get"];
+  };
+  "/api/v1/agents/runs/{run_id}/orchestrate": {
+    /** Orchestrate Run */
+    post: operations["orchestrate_run_api_v1_agents_runs__run_id__orchestrate_post"];
+  };
   "/api/v1/agents/runs/{run_id}/resume": {
     /** Resume Run */
     post: operations["resume_run_api_v1_agents_runs__run_id__resume_post"];
@@ -115,6 +131,45 @@ export type paths = {
   "/api/v1/auth/register": {
     /** Register */
     post: operations["register_api_v1_auth_register_post"];
+  };
+  "/api/v1/browser/sessions": {
+    /** List Sessions */
+    get: operations["list_sessions_api_v1_browser_sessions_get"];
+    /** Create Session */
+    post: operations["create_session_api_v1_browser_sessions_post"];
+  };
+  "/api/v1/browser/sessions/{session_id}": {
+    /** Get Session Route */
+    get: operations["get_session_route_api_v1_browser_sessions__session_id__get"];
+  };
+  "/api/v1/browser/sessions/{session_id}/actions": {
+    /** List Actions */
+    get: operations["list_actions_api_v1_browser_sessions__session_id__actions_get"];
+    /** Request Action */
+    post: operations["request_action_api_v1_browser_sessions__session_id__actions_post"];
+  };
+  "/api/v1/browser/sessions/{session_id}/actions/{action_id}/approve": {
+    /** Approve Action */
+    post: operations["approve_action_api_v1_browser_sessions__session_id__actions__action_id__approve_post"];
+  };
+  "/api/v1/browser/sessions/{session_id}/actions/{action_id}/deny": {
+    /** Deny Action */
+    post: operations["deny_action_api_v1_browser_sessions__session_id__actions__action_id__deny_post"];
+  };
+  "/api/v1/browser/sessions/{session_id}/close": {
+    /** Close Session */
+    post: operations["close_session_api_v1_browser_sessions__session_id__close_post"];
+  };
+  "/api/v1/browser/tools": {
+    /** List Browser Tools */
+    get: operations["list_browser_tools_api_v1_browser_tools_get"];
+  };
+  "/api/v1/browser/tools/register": {
+    /**
+     * Register Browser Tools
+     * @description Register the browser.* definitions in the existing tool registry.
+     */
+    post: operations["register_browser_tools_api_v1_browser_tools_register_post"];
   };
   "/api/v1/competitors": {
     /**
@@ -299,6 +354,96 @@ export type paths = {
   "/api/v1/conversations/{conversation_id}": {
     /** Get Conversation */
     get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
+  };
+  "/api/v1/finetuning/adapters": {
+    /** List Adapters */
+    get: operations["list_adapters_api_v1_finetuning_adapters_get"];
+    /** Create Adapter */
+    post: operations["create_adapter_api_v1_finetuning_adapters_post"];
+  };
+  "/api/v1/finetuning/adapters/{adapter_id}": {
+    /** Get Adapter */
+    get: operations["get_adapter_api_v1_finetuning_adapters__adapter_id__get"];
+  };
+  "/api/v1/finetuning/adapters/{adapter_id}/approve": {
+    /** Approve Adapter */
+    post: operations["approve_adapter_api_v1_finetuning_adapters__adapter_id__approve_post"];
+  };
+  "/api/v1/finetuning/adapters/{adapter_id}/promote": {
+    /** Promote Adapter */
+    post: operations["promote_adapter_api_v1_finetuning_adapters__adapter_id__promote_post"];
+  };
+  "/api/v1/finetuning/adapters/{adapter_id}/reject": {
+    /** Reject Adapter */
+    post: operations["reject_adapter_api_v1_finetuning_adapters__adapter_id__reject_post"];
+  };
+  "/api/v1/finetuning/datasets": {
+    /** List Datasets */
+    get: operations["list_datasets_api_v1_finetuning_datasets_get"];
+    /** Create Dataset */
+    post: operations["create_dataset_api_v1_finetuning_datasets_post"];
+  };
+  "/api/v1/finetuning/datasets/{dataset_id}": {
+    /** Get Dataset */
+    get: operations["get_dataset_api_v1_finetuning_datasets__dataset_id__get"];
+  };
+  "/api/v1/finetuning/datasets/{dataset_id}/examples": {
+    /** List Examples */
+    get: operations["list_examples_api_v1_finetuning_datasets__dataset_id__examples_get"];
+    /** Add Examples */
+    post: operations["add_examples_api_v1_finetuning_datasets__dataset_id__examples_post"];
+  };
+  "/api/v1/finetuning/datasets/{dataset_id}/export": {
+    /** Export Dataset */
+    post: operations["export_dataset_api_v1_finetuning_datasets__dataset_id__export_post"];
+  };
+  "/api/v1/finetuning/eval/runs/{candidate_run_id}/compare": {
+    /** Compare Eval Runs */
+    post: operations["compare_eval_runs_api_v1_finetuning_eval_runs__candidate_run_id__compare_post"];
+  };
+  "/api/v1/finetuning/eval/suites": {
+    /** List Eval Suites */
+    get: operations["list_eval_suites_api_v1_finetuning_eval_suites_get"];
+    /** Create Eval Suite */
+    post: operations["create_eval_suite_api_v1_finetuning_eval_suites_post"];
+  };
+  "/api/v1/finetuning/eval/suites/{suite_id}/cases": {
+    /** List Eval Cases */
+    get: operations["list_eval_cases_api_v1_finetuning_eval_suites__suite_id__cases_get"];
+    /** Add Eval Case */
+    post: operations["add_eval_case_api_v1_finetuning_eval_suites__suite_id__cases_post"];
+  };
+  "/api/v1/finetuning/eval/suites/{suite_id}/runs": {
+    /** List Eval Runs */
+    get: operations["list_eval_runs_api_v1_finetuning_eval_suites__suite_id__runs_get"];
+    /** Create Eval Run */
+    post: operations["create_eval_run_api_v1_finetuning_eval_suites__suite_id__runs_post"];
+  };
+  "/api/v1/finetuning/training-jobs": {
+    /** List Training Jobs */
+    get: operations["list_training_jobs_api_v1_finetuning_training_jobs_get"];
+    /** Create Training Job */
+    post: operations["create_training_job_api_v1_finetuning_training_jobs_post"];
+  };
+  "/api/v1/finetuning/training-jobs/{job_id}": {
+    /** Get Training Job */
+    get: operations["get_training_job_api_v1_finetuning_training_jobs__job_id__get"];
+  };
+  "/api/v1/finetuning/training-jobs/{job_id}/approve": {
+    /** Approve Training Job */
+    post: operations["approve_training_job_api_v1_finetuning_training_jobs__job_id__approve_post"];
+  };
+  "/api/v1/finetuning/training-jobs/{job_id}/cancel": {
+    /** Cancel Training Job */
+    post: operations["cancel_training_job_api_v1_finetuning_training_jobs__job_id__cancel_post"];
+  };
+  "/api/v1/finetuning/training-jobs/{job_id}/start": {
+    /** Start Training Job */
+    post: operations["start_training_job_api_v1_finetuning_training_jobs__job_id__start_post"];
+  };
+  "/api/v1/finetuning/training-jobs/{job_id}/submit": {
+    /** Submit Training Job */
+    post: operations["submit_training_job_api_v1_finetuning_training_jobs__job_id__submit_post"];
   };
   "/api/v1/gateway/chat": {
     /**
@@ -1082,6 +1227,73 @@ export type components = {
       /** Idempotency Key */
       idempotency_key?: string | null;
     };
+    /** AdapterCreate */
+    AdapterCreate: {
+      /** Artifact Reference */
+      artifact_reference?: string | null;
+      /** Base Model Canonical Id */
+      base_model_canonical_id: string;
+      /** Dataset Id */
+      dataset_id?: string | null;
+      /** Eval Comparison Id */
+      eval_comparison_id?: string | null;
+      /** Eval Run Id */
+      eval_run_id?: string | null;
+      /** Name */
+      name: string;
+      /**
+       * Version
+       * @default 1
+       */
+      version?: string;
+    };
+    /** AdapterResponse */
+    AdapterResponse: {
+      /** Approval Reference */
+      approval_reference?: string | null;
+      /** Approved By User Id */
+      approved_by_user_id?: string | null;
+      /** Artifact Reference */
+      artifact_reference?: string | null;
+      /** Base Model Canonical Id */
+      base_model_canonical_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By User Id */
+      created_by_user_id?: string | null;
+      /** Dataset Id */
+      dataset_id?: string | null;
+      /** Eval Comparison Id */
+      eval_comparison_id?: string | null;
+      /** Eval Run Id */
+      eval_run_id?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Promoted At */
+      promoted_at?: string | null;
+      /** Status */
+      status: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Version */
+      version: string;
+    };
     /** AdminAuditLogListResponse */
     AdminAuditLogListResponse: {
       /** Items */
@@ -1204,6 +1416,11 @@ export type components = {
        * @default []
        */
       allowed_tools?: string[];
+      /**
+       * Can Delegate
+       * @default false
+       */
+      can_delegate?: boolean;
       /** Completion Criteria */
       completion_criteria?: string | null;
       /**
@@ -1242,6 +1459,11 @@ export type components = {
     AgentDefinitionResponse: {
       /** Allowed Tools */
       allowed_tools: string[];
+      /**
+       * Can Delegate
+       * @default false
+       */
+      can_delegate?: boolean;
       /** Completion Criteria */
       completion_criteria?: string | null;
       /**
@@ -1287,6 +1509,8 @@ export type components = {
     AgentDefinitionUpdate: {
       /** Allowed Tools */
       allowed_tools?: string[] | null;
+      /** Can Delegate */
+      can_delegate?: boolean | null;
       /** Completion Criteria */
       completion_criteria?: string | null;
       /** Max Cost */
@@ -1327,6 +1551,13 @@ export type components = {
       created_at: string;
       /** Current Step */
       current_step: number;
+      /**
+       * Depth
+       * @default 0
+       */
+      depth?: number;
+      /** Error */
+      error?: string | null;
       /** Finished At */
       finished_at?: string | null;
       /** Goal */
@@ -1341,6 +1572,14 @@ export type components = {
        * Format: uuid
        */
       organization_id: string;
+      /** Parent Run Id */
+      parent_run_id?: string | null;
+      /** Result */
+      result?: {
+        [key: string]: unknown;
+      } | null;
+      /** Root Run Id */
+      root_run_id?: string | null;
       /** Started At */
       started_at?: string | null;
       /** Status */
@@ -1425,6 +1664,18 @@ export type components = {
       /** Approved */
       approved: boolean;
     };
+    /** ApprovalRequest */
+    ApprovalRequest: {
+      /** Approval Reference */
+      approval_reference?: string | null;
+      /**
+       * Approved
+       * @default false
+       */
+      approved?: boolean;
+      /** Eval Comparison Id */
+      eval_comparison_id?: string | null;
+    };
     /** ApprovalResponse */
     ApprovalResponse: {
       /** Action Key */
@@ -1506,6 +1757,134 @@ export type components = {
      * @enum {string}
      */
     AuthenticationType: "oauth2" | "api_key" | "basic" | "custom";
+    /** BrowserActionRequest */
+    BrowserActionRequest: {
+      /** Action Type */
+      action_type: string;
+      /** Arguments */
+      arguments?: {
+        [key: string]: unknown;
+      };
+    };
+    /** BrowserActionResponse */
+    BrowserActionResponse: {
+      /** Action Type */
+      action_type: string;
+      /** Actor User Id */
+      actor_user_id?: string | null;
+      /** Approved At */
+      approved_at?: string | null;
+      /** Approved By */
+      approved_by?: string | null;
+      /** Arguments */
+      arguments: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Duration Ms */
+      duration_ms?: number | null;
+      /** Error */
+      error?: string | null;
+      /** Finished At */
+      finished_at?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Result */
+      result?: {
+        [key: string]: unknown;
+      } | null;
+      /** Risk Class */
+      risk_class: string;
+      /**
+       * Session Id
+       * Format: uuid
+       */
+      session_id: string;
+      /** Status */
+      status: string;
+      /** Tool Name */
+      tool_name: string;
+    };
+    /** BrowserSessionCreate */
+    BrowserSessionCreate: {
+      /** Allowed Hosts */
+      allowed_hosts: string[];
+    };
+    /** BrowserSessionResponse */
+    BrowserSessionResponse: {
+      /** Allowed Hosts */
+      allowed_hosts: string[];
+      /** Closed At */
+      closed_at?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By User Id */
+      created_by_user_id?: string | null;
+      /** Current Url */
+      current_url?: string | null;
+      /** Driver */
+      driver: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Status */
+      status: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** BrowserToolResponse */
+    BrowserToolResponse: {
+      /** Action Type */
+      action_type: string;
+      /** Description */
+      description: string;
+      /** Input Schema */
+      input_schema: {
+        [key: string]: unknown;
+      };
+      /** Name */
+      name: string;
+      /** Output Schema */
+      output_schema: {
+        [key: string]: unknown;
+      };
+      /** Requires Approval */
+      requires_approval: boolean;
+      /** Risk Class */
+      risk_class: string;
+    };
+    /** BrowserToolsRegisterResponse */
+    BrowserToolsRegisterResponse: {
+      /** Already Registered */
+      already_registered: string[];
+      /** Registered */
+      registered: string[];
+    };
     /**
      * ClaimGroundingResult
      * @description Grounding verification result for a single claim.
@@ -2739,6 +3118,192 @@ export type components = {
       /** Total Candidates Evaluated */
       total_candidates_evaluated: number;
     };
+    /** DatasetCreate */
+    DatasetCreate: {
+      /**
+       * Consent Approved
+       * @default false
+       */
+      consent_approved?: boolean;
+      /** Consent Reference */
+      consent_reference?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Name */
+      name: string;
+      /**
+       * Separate Consent Approved
+       * @default false
+       */
+      separate_consent_approved?: boolean;
+      /** Source Type */
+      source_type: string;
+      /**
+       * Version
+       * @default 1
+       */
+      version?: string;
+    };
+    /** DatasetExportRequest */
+    DatasetExportRequest: {
+      /**
+       * Validation Ratio
+       * @default 0.1
+       */
+      validation_ratio?: number;
+    };
+    /** DatasetExportResponse */
+    DatasetExportResponse: {
+      /** Checksum Sha256 */
+      checksum_sha256: string;
+      /** Content */
+      content: string;
+      /**
+       * Dataset Id
+       * Format: uuid
+       */
+      dataset_id: string;
+      /** Example Count */
+      example_count: number;
+      /**
+       * Format
+       * @default jsonl
+       */
+      format?: string;
+      /** Train Count */
+      train_count: number;
+      /** Validation Count */
+      validation_count: number;
+      /** Warnings */
+      warnings: string[];
+    };
+    /** DatasetResponse */
+    DatasetResponse: {
+      /** Consent Approved */
+      consent_approved: boolean;
+      /** Consent Reference */
+      consent_reference: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By User Id */
+      created_by_user_id?: string | null;
+      /** Description */
+      description?: string | null;
+      /**
+       * Example Count
+       * @default 0
+       */
+      example_count?: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Separate Consent Approved */
+      separate_consent_approved: boolean;
+      /** Source Type */
+      source_type: string;
+      /** Status */
+      status: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Version */
+      version: string;
+    };
+    /**
+     * DelegateRequest
+     * @description P14: delegate one subtask from a parent run to a child agent.
+     */
+    DelegateRequest: {
+      /**
+       * Child Agent Id
+       * Format: uuid
+       */
+      child_agent_id: string;
+      /**
+       * Execute
+       * @default true
+       */
+      execute?: boolean;
+      /** Goal */
+      goal: string;
+      /** Max Cost */
+      max_cost?: number | null;
+      /** Max Steps */
+      max_steps?: number | null;
+      /** Max Tokens */
+      max_tokens?: number | null;
+      /** Max Tool Calls */
+      max_tool_calls?: number | null;
+      /** Scoped Tools */
+      scoped_tools?: string[] | null;
+      /** Timeout Seconds */
+      timeout_seconds?: number | null;
+    };
+    /** DelegationResponse */
+    DelegationResponse: {
+      /** Budget Caps */
+      budget_caps: {
+        [key: string]: unknown;
+      };
+      /**
+       * Child Definition Id
+       * Format: uuid
+       */
+      child_definition_id: string;
+      /**
+       * Child Run Id
+       * Format: uuid
+       */
+      child_run_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error */
+      error?: string | null;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Goal */
+      goal?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /**
+       * Parent Run Id
+       * Format: uuid
+       */
+      parent_run_id: string;
+      /** Result */
+      result?: {
+        [key: string]: unknown;
+      } | null;
+      /** Scoped Tools */
+      scoped_tools: string[];
+      /** Status */
+      status: string;
+    };
     /**
      * DetectSignalsRequest
      * @description Request to trigger automated signal detection.
@@ -2746,6 +3311,191 @@ export type components = {
     DetectSignalsRequest: {
       /** Market Id */
       market_id?: string | null;
+    };
+    /** EvalCaseCreate */
+    EvalCaseCreate: {
+      /** Expected */
+      expected: string;
+      /** Prompt */
+      prompt: string;
+      /**
+       * Scoring Type
+       * @default exact
+       */
+      scoring_type?: string;
+    };
+    /** EvalCaseResponse */
+    EvalCaseResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Expected */
+      expected: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Prompt */
+      prompt: string;
+      /** Scoring Type */
+      scoring_type: string;
+      /**
+       * Suite Id
+       * Format: uuid
+       */
+      suite_id: string;
+    };
+    /** EvalCompareRequest */
+    EvalCompareRequest: {
+      /**
+       * Baseline Run Id
+       * Format: uuid
+       */
+      baseline_run_id: string;
+    };
+    /** EvalComparisonResponse */
+    EvalComparisonResponse: {
+      /** Baseline Pass Rate */
+      baseline_pass_rate: number;
+      /**
+       * Baseline Run Id
+       * Format: uuid
+       */
+      baseline_run_id: string;
+      /** Candidate Pass Rate */
+      candidate_pass_rate: number;
+      /**
+       * Candidate Run Id
+       * Format: uuid
+       */
+      candidate_run_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Delta */
+      delta: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /**
+       * Suite Id
+       * Format: uuid
+       */
+      suite_id: string;
+      /** Verdict */
+      verdict: string;
+    };
+    /** EvalRunCreate */
+    EvalRunCreate: {
+      /** Candidate Model Id */
+      candidate_model_id?: string | null;
+      /** Label */
+      label: string;
+      /** Outputs */
+      outputs?: {
+        [key: string]: string;
+      };
+    };
+    /** EvalRunResponse */
+    EvalRunResponse: {
+      /** Candidate Model Id */
+      candidate_model_id?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By User Id */
+      created_by_user_id?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Label */
+      label: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Pass Rate */
+      pass_rate: number;
+      /** Passed Cases */
+      passed_cases: number;
+      /** Results */
+      results: {
+          [key: string]: unknown;
+        }[];
+      /** Status */
+      status: string;
+      /**
+       * Suite Id
+       * Format: uuid
+       */
+      suite_id: string;
+      /** Total Cases */
+      total_cases: number;
+    };
+    /** EvalSuiteCreate */
+    EvalSuiteCreate: {
+      /** Cases */
+      cases?: components["schemas"]["EvalCaseCreate"][];
+      /** Description */
+      description?: string | null;
+      /** Name */
+      name: string;
+    };
+    /** EvalSuiteResponse */
+    EvalSuiteResponse: {
+      /**
+       * Case Count
+       * @default 0
+       */
+      case_count?: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By User Id */
+      created_by_user_id?: string | null;
+      /** Description */
+      description?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
     };
     /**
      * EvidenceItemCreate
@@ -2827,6 +3577,53 @@ export type components = {
       source_id?: string | null;
       /** Time Bucket */
       time_bucket?: string | null;
+    };
+    /** ExampleCreate */
+    ExampleCreate: {
+      /** Instruction */
+      instruction?: string | null;
+      /** Messages */
+      messages?: {
+          [key: string]: string;
+        }[] | null;
+      /** Response */
+      response?: string | null;
+    };
+    /** ExampleResponse */
+    ExampleResponse: {
+      /** Content Hash */
+      content_hash: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Dataset Id
+       * Format: uuid
+       */
+      dataset_id: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Payload */
+      payload: {
+        [key: string]: unknown;
+      };
+      /** Warnings */
+      warnings: string[];
+    };
+    /** ExamplesCreate */
+    ExamplesCreate: {
+      /** Examples */
+      examples: components["schemas"]["ExampleCreate"][];
     };
     /** ExecuteByNameRequest */
     ExecuteByNameRequest: {
@@ -4138,6 +4935,32 @@ export type components = {
       title?: string | null;
       /** Urgency Score */
       urgency_score?: number | null;
+    };
+    /** OrchestrateRequest */
+    OrchestrateRequest: {
+      /** Delegations */
+      delegations: components["schemas"]["DelegateRequest"][];
+      /**
+       * Mode
+       * @default sequential
+       */
+      mode?: string;
+    };
+    /** OrchestrationResponse */
+    OrchestrationResponse: {
+      /** Completed */
+      completed: number;
+      /** Delegations */
+      delegations: components["schemas"]["DelegationResponse"][];
+      /** Failed */
+      failed: number;
+      /** Mode */
+      mode: string;
+      /**
+       * Parent Run Id
+       * Format: uuid
+       */
+      parent_run_id: string;
     };
     /** OrganizationCreateRequest */
     OrganizationCreateRequest: {
@@ -5659,6 +6482,83 @@ export type components = {
       /** Tool Category */
       tool_category?: string | null;
     };
+    /** TrainingJobCreate */
+    TrainingJobCreate: {
+      /** Adapter Id */
+      adapter_id?: string | null;
+      /** Base Model Canonical Id */
+      base_model_canonical_id: string;
+      /**
+       * Dataset Id
+       * Format: uuid
+       */
+      dataset_id: string;
+      /** Hyperparameters */
+      hyperparameters?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Method
+       * @default qlora
+       */
+      method?: string;
+      /** Name */
+      name: string;
+      /** Required Vram Gb */
+      required_vram_gb: number;
+    };
+    /** TrainingJobResponse */
+    TrainingJobResponse: {
+      /** Adapter Id */
+      adapter_id?: string | null;
+      /** Approval Reference */
+      approval_reference?: string | null;
+      /** Approved By User Id */
+      approved_by_user_id?: string | null;
+      /** Base Model Canonical Id */
+      base_model_canonical_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By User Id */
+      created_by_user_id?: string | null;
+      /**
+       * Dataset Id
+       * Format: uuid
+       */
+      dataset_id: string;
+      /** Hyperparameters */
+      hyperparameters: {
+        [key: string]: unknown;
+      };
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Method */
+      method: string;
+      /** Name */
+      name: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Required Vram Gb */
+      required_vram_gb: number;
+      /** Status */
+      status: string;
+      /** Status Reason */
+      status_reason?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
     /**
      * TrendClusterAndScoreRequest
      * @description Payload to trigger background or synchronous trend clustering & scoring.
@@ -7013,6 +7913,104 @@ export type operations = {
       };
     };
   };
+  /** List Children */
+  list_children_api_v1_agents_runs__run_id__children_get: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AgentRunResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delegate Run */
+  delegate_run_api_v1_agents_runs__run_id__delegate_post: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DelegateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["DelegationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Delegations */
+  list_delegations_api_v1_agents_runs__run_id__delegations_get: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["DelegationResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Orchestrate Run */
+  orchestrate_run_api_v1_agents_runs__run_id__orchestrate_post: {
+    parameters: {
+      path: {
+        run_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrchestrateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OrchestrationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Resume Run */
   resume_run_api_v1_agents_runs__run_id__resume_post: {
     parameters: {
@@ -7208,6 +8206,217 @@ export type operations = {
       422: {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Sessions */
+  list_sessions_api_v1_browser_sessions_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserSessionResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Session */
+  create_session_api_v1_browser_sessions_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BrowserSessionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["BrowserSessionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Session Route */
+  get_session_route_api_v1_browser_sessions__session_id__get: {
+    parameters: {
+      path: {
+        session_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserSessionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Actions */
+  list_actions_api_v1_browser_sessions__session_id__actions_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      path: {
+        session_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserActionResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Request Action */
+  request_action_api_v1_browser_sessions__session_id__actions_post: {
+    parameters: {
+      path: {
+        session_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BrowserActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserActionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Approve Action */
+  approve_action_api_v1_browser_sessions__session_id__actions__action_id__approve_post: {
+    parameters: {
+      path: {
+        session_id: string;
+        action_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserActionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Deny Action */
+  deny_action_api_v1_browser_sessions__session_id__actions__action_id__deny_post: {
+    parameters: {
+      path: {
+        session_id: string;
+        action_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserActionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Close Session */
+  close_session_api_v1_browser_sessions__session_id__close_post: {
+    parameters: {
+      path: {
+        session_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserSessionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Browser Tools */
+  list_browser_tools_api_v1_browser_tools_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserToolResponse"][];
+        };
+      };
+    };
+  };
+  /**
+   * Register Browser Tools
+   * @description Register the browser.* definitions in the existing tool registry.
+   */
+  register_browser_tools_api_v1_browser_tools_register_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BrowserToolsRegisterResponse"];
         };
       };
     };
@@ -8021,6 +9230,623 @@ export type operations = {
       200: {
         content: {
           "application/json": components["schemas"]["ConversationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Adapters */
+  list_adapters_api_v1_finetuning_adapters_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AdapterResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Adapter */
+  create_adapter_api_v1_finetuning_adapters_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdapterCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["AdapterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Adapter */
+  get_adapter_api_v1_finetuning_adapters__adapter_id__get: {
+    parameters: {
+      path: {
+        adapter_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AdapterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Approve Adapter */
+  approve_adapter_api_v1_finetuning_adapters__adapter_id__approve_post: {
+    parameters: {
+      path: {
+        adapter_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApprovalRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AdapterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Promote Adapter */
+  promote_adapter_api_v1_finetuning_adapters__adapter_id__promote_post: {
+    parameters: {
+      path: {
+        adapter_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApprovalRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AdapterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reject Adapter */
+  reject_adapter_api_v1_finetuning_adapters__adapter_id__reject_post: {
+    parameters: {
+      path: {
+        adapter_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApprovalRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AdapterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Datasets */
+  list_datasets_api_v1_finetuning_datasets_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["DatasetResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Dataset */
+  create_dataset_api_v1_finetuning_datasets_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DatasetCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["DatasetResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Dataset */
+  get_dataset_api_v1_finetuning_datasets__dataset_id__get: {
+    parameters: {
+      path: {
+        dataset_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["DatasetResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Examples */
+  list_examples_api_v1_finetuning_datasets__dataset_id__examples_get: {
+    parameters: {
+      path: {
+        dataset_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExampleResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Add Examples */
+  add_examples_api_v1_finetuning_datasets__dataset_id__examples_post: {
+    parameters: {
+      path: {
+        dataset_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExamplesCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ExampleResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Export Dataset */
+  export_dataset_api_v1_finetuning_datasets__dataset_id__export_post: {
+    parameters: {
+      path: {
+        dataset_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DatasetExportRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["DatasetExportResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Compare Eval Runs */
+  compare_eval_runs_api_v1_finetuning_eval_runs__candidate_run_id__compare_post: {
+    parameters: {
+      path: {
+        candidate_run_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EvalCompareRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["EvalComparisonResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Eval Suites */
+  list_eval_suites_api_v1_finetuning_eval_suites_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EvalSuiteResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Eval Suite */
+  create_eval_suite_api_v1_finetuning_eval_suites_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EvalSuiteCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["EvalSuiteResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Eval Cases */
+  list_eval_cases_api_v1_finetuning_eval_suites__suite_id__cases_get: {
+    parameters: {
+      path: {
+        suite_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EvalCaseResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Add Eval Case */
+  add_eval_case_api_v1_finetuning_eval_suites__suite_id__cases_post: {
+    parameters: {
+      path: {
+        suite_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EvalCaseCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["EvalCaseResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Eval Runs */
+  list_eval_runs_api_v1_finetuning_eval_suites__suite_id__runs_get: {
+    parameters: {
+      path: {
+        suite_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EvalRunResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Eval Run */
+  create_eval_run_api_v1_finetuning_eval_suites__suite_id__runs_post: {
+    parameters: {
+      path: {
+        suite_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EvalRunCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["EvalRunResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Training Jobs */
+  list_training_jobs_api_v1_finetuning_training_jobs_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrainingJobResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Training Job */
+  create_training_job_api_v1_finetuning_training_jobs_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrainingJobCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["TrainingJobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Training Job */
+  get_training_job_api_v1_finetuning_training_jobs__job_id__get: {
+    parameters: {
+      path: {
+        job_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrainingJobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Approve Training Job */
+  approve_training_job_api_v1_finetuning_training_jobs__job_id__approve_post: {
+    parameters: {
+      path: {
+        job_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApprovalRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrainingJobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Cancel Training Job */
+  cancel_training_job_api_v1_finetuning_training_jobs__job_id__cancel_post: {
+    parameters: {
+      path: {
+        job_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrainingJobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Start Training Job */
+  start_training_job_api_v1_finetuning_training_jobs__job_id__start_post: {
+    parameters: {
+      path: {
+        job_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrainingJobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Submit Training Job */
+  submit_training_job_api_v1_finetuning_training_jobs__job_id__submit_post: {
+    parameters: {
+      path: {
+        job_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrainingJobResponse"];
         };
       };
       /** @description Validation Error */
@@ -11507,6 +13333,8 @@ export type operations = {
 
 // Re-export schemas for direct import
 export type ActionExecuteRequest = components['schemas']['ActionExecuteRequest'];
+export type AdapterCreate = components['schemas']['AdapterCreate'];
+export type AdapterResponse = components['schemas']['AdapterResponse'];
 export type AdminAuditLogListResponse = components['schemas']['AdminAuditLogListResponse'];
 export type AdminAuditLogRead = components['schemas']['AdminAuditLogRead'];
 export type AdminOrganizationListResponse = components['schemas']['AdminOrganizationListResponse'];
@@ -11523,10 +13351,17 @@ export type AgentRunResponse = components['schemas']['AgentRunResponse'];
 export type AgentStepResponse = components['schemas']['AgentStepResponse'];
 export type ApprovalCreate = components['schemas']['ApprovalCreate'];
 export type ApprovalDecision = components['schemas']['ApprovalDecision'];
+export type ApprovalRequest = components['schemas']['ApprovalRequest'];
 export type ApprovalResponse = components['schemas']['ApprovalResponse'];
 export type ApprovalStatus = components['schemas']['ApprovalStatus'];
 export type AuditRecordResponse = components['schemas']['AuditRecordResponse'];
 export type AuthenticationType = components['schemas']['AuthenticationType'];
+export type BrowserActionRequest = components['schemas']['BrowserActionRequest'];
+export type BrowserActionResponse = components['schemas']['BrowserActionResponse'];
+export type BrowserSessionCreate = components['schemas']['BrowserSessionCreate'];
+export type BrowserSessionResponse = components['schemas']['BrowserSessionResponse'];
+export type BrowserToolResponse = components['schemas']['BrowserToolResponse'];
+export type BrowserToolsRegisterResponse = components['schemas']['BrowserToolsRegisterResponse'];
 export type ClaimGroundingResult = components['schemas']['ClaimGroundingResult'];
 export type CompetitorBenchmarkItem = components['schemas']['CompetitorBenchmarkItem'];
 export type CompetitorBenchmarkResponse = components['schemas']['CompetitorBenchmarkResponse'];
@@ -11571,9 +13406,26 @@ export type CrawlComparisonResponse = components['schemas']['CrawlComparisonResp
 export type CrawlCreateRequest = components['schemas']['CrawlCreateRequest'];
 export type DailyBriefItem = components['schemas']['DailyBriefItem'];
 export type DailyBriefResponse = components['schemas']['DailyBriefResponse'];
+export type DatasetCreate = components['schemas']['DatasetCreate'];
+export type DatasetExportRequest = components['schemas']['DatasetExportRequest'];
+export type DatasetExportResponse = components['schemas']['DatasetExportResponse'];
+export type DatasetResponse = components['schemas']['DatasetResponse'];
+export type DelegateRequest = components['schemas']['DelegateRequest'];
+export type DelegationResponse = components['schemas']['DelegationResponse'];
 export type DetectSignalsRequest = components['schemas']['DetectSignalsRequest'];
+export type EvalCaseCreate = components['schemas']['EvalCaseCreate'];
+export type EvalCaseResponse = components['schemas']['EvalCaseResponse'];
+export type EvalCompareRequest = components['schemas']['EvalCompareRequest'];
+export type EvalComparisonResponse = components['schemas']['EvalComparisonResponse'];
+export type EvalRunCreate = components['schemas']['EvalRunCreate'];
+export type EvalRunResponse = components['schemas']['EvalRunResponse'];
+export type EvalSuiteCreate = components['schemas']['EvalSuiteCreate'];
+export type EvalSuiteResponse = components['schemas']['EvalSuiteResponse'];
 export type EvidenceItemCreate = components['schemas']['EvidenceItemCreate'];
 export type EvidenceItemResponse = components['schemas']['EvidenceItemResponse'];
+export type ExampleCreate = components['schemas']['ExampleCreate'];
+export type ExampleResponse = components['schemas']['ExampleResponse'];
+export type ExamplesCreate = components['schemas']['ExamplesCreate'];
 export type ExecuteByNameRequest = components['schemas']['ExecuteByNameRequest'];
 export type ExecuteToolRequest = components['schemas']['ExecuteToolRequest'];
 export type ExecuteToolResponse = components['schemas']['ExecuteToolResponse'];
@@ -11627,6 +13479,8 @@ export type OpportunityOutcomeCreate = components['schemas']['OpportunityOutcome
 export type OpportunityOutcomeResponse = components['schemas']['OpportunityOutcomeResponse'];
 export type OpportunityResponse = components['schemas']['OpportunityResponse'];
 export type OpportunityUpdate = components['schemas']['OpportunityUpdate'];
+export type OrchestrateRequest = components['schemas']['OrchestrateRequest'];
+export type OrchestrationResponse = components['schemas']['OrchestrationResponse'];
 export type OrganizationCreateRequest = components['schemas']['OrganizationCreateRequest'];
 export type PaginatedResponse_SEOCrawlResponse_ = components['schemas']['PaginatedResponse_SEOCrawlResponse_'];
 export type PaginatedResponse_SEOIssueResponse_ = components['schemas']['PaginatedResponse_SEOIssueResponse_'];
@@ -11684,6 +13538,8 @@ export type SystemSettingRead = components['schemas']['SystemSettingRead'];
 export type ToolCreate = components['schemas']['ToolCreate'];
 export type ToolResponse = components['schemas']['ToolResponse'];
 export type ToolUpdate = components['schemas']['ToolUpdate'];
+export type TrainingJobCreate = components['schemas']['TrainingJobCreate'];
+export type TrainingJobResponse = components['schemas']['TrainingJobResponse'];
 export type TrendClusterAndScoreRequest = components['schemas']['TrendClusterAndScoreRequest'];
 export type TrendClusterAndScoreResponse = components['schemas']['TrendClusterAndScoreResponse'];
 export type TrendClusterCreateRequest = components['schemas']['TrendClusterCreateRequest'];

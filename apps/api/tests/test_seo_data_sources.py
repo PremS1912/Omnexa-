@@ -1,5 +1,6 @@
 """Tests for Phase 19: Google Search Console, Google Analytics, normalized observations, and SEO intelligence."""
 
+from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
@@ -51,7 +52,12 @@ def test_gsc_adapter_auth_url() -> None:
 
 
 @pytest.mark.asyncio
-async def test_gsc_adapter_exchange_and_refresh() -> None:
+async def test_gsc_adapter_exchange_and_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "omnexa.domains.integrations.executor._resolve_public_addresses",
+        lambda host, port: ["141.163.216.236"],
+    )
+
     async def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/token":
             return httpx.Response(
@@ -83,7 +89,12 @@ async def test_gsc_adapter_exchange_and_refresh() -> None:
 
 
 @pytest.mark.asyncio
-async def test_gsc_adapter_execute_actions() -> None:
+async def test_gsc_adapter_execute_actions(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "omnexa.domains.integrations.executor._resolve_public_addresses",
+        lambda host, port: ["141.163.216.236"],
+    )
+
     async def handler(request: httpx.Request) -> httpx.Response:
         url_str = str(request.url)
         if (
@@ -187,7 +198,12 @@ def test_ga_adapter_auth_url() -> None:
 
 
 @pytest.mark.asyncio
-async def test_ga_adapter_execute_actions() -> None:
+async def test_ga_adapter_execute_actions(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "omnexa.domains.integrations.executor._resolve_public_addresses",
+        lambda host, port: ["141.163.216.236"],
+    )
+
     async def handler(request: httpx.Request) -> httpx.Response:
         url_str = str(request.url)
         if "accountSummaries" in url_str:
@@ -389,7 +405,7 @@ async def test_page_intelligence_service(session: Any) -> None:
         entity_id="https://example.com/shoes",
         metric="sessions",
         value=500.0,
-        time_bucket="2026-09-18",
+        time_bucket=datetime.now(UTC).strftime("%Y-%m-%d"),
         source="google_analytics",
     )
     session.add(obs)

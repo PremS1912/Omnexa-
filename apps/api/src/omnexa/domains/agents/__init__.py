@@ -11,9 +11,13 @@ from .exceptions import (
     AgentRunNotFound,
     AgentStepFailed,
     BudgetExhausted,
+    DelegationLimitExceeded,
+    DelegationNotAllowed,
+    DelegationScopeError,
     MemoryPortMissing,
 )
-from .models import AgentDefinition, AgentRun, AgentStep, MemoryPort
+from .models import AgentDefinition, AgentDelegation, AgentRun, AgentStep, MemoryPort
+from .orchestrator import AgentOrchestrator
 from .repository import AgentRepository
 from .schemas import (
     AgentDefinitionCreate,
@@ -23,12 +27,18 @@ from .schemas import (
     AgentRunResponse,
     AgentStepResponse,
     CancelRunRequest,
+    DelegateRequest,
+    DelegationResponse,
+    OrchestrateRequest,
+    OrchestrationResponse,
     ResumeRunRequest,
 )
 from .service import AgentsService
 
 __all__ = [
     "AgentDefinition",
+    "AgentDelegation",
+    "AgentOrchestrator",
     "AgentRun",
     "AgentStep",
     "MemoryPort",
@@ -40,6 +50,10 @@ __all__ = [
     "AgentRunCreate",
     "AgentRunResponse",
     "AgentStepResponse",
+    "DelegateRequest",
+    "DelegationResponse",
+    "OrchestrateRequest",
+    "OrchestrationResponse",
     "ResumeRunRequest",
     "CancelRunRequest",
     "assemble_context",
@@ -53,4 +67,7 @@ __all__ = [
     "AgentCompleted",
     "AgentFailed",
     "MemoryPortMissing",
+    "DelegationNotAllowed",
+    "DelegationScopeError",
+    "DelegationLimitExceeded",
 ]

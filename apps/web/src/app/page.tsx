@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { AgentRuns } from '@/components/AgentRuns';
 import { AuthForm } from '@/components/AuthForm';
 import { HealthStatus } from '@/components/HealthStatus';
 import { JobsList } from '@/components/JobsList';
@@ -102,6 +103,10 @@ export default function HomePage() {
               </h2>
             </div>
             <JobsList onUnauthorized={handleUnauthorized} />
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 pt-4">
+              Agent runs
+            </h2>
+            <AgentRuns onUnauthorized={handleUnauthorized} />
           </section>
         ) : (
           <section aria-labelledby="auth-heading" className="py-4">
