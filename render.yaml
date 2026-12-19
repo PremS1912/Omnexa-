@@ -1,0 +1,110 @@
+# OMNEXA — Render Blueprint (one-click deploy)
+#
+# Creates: free PostgreSQL + API web service + Web (Next.js PWA) service.
+# Guide: docs/operations/deploy-render.md
+#
+# Service names decide the public URLs:
+#   https://omnexa-api.onrender.com   (API)
+#   https://omnexa-web.onrender.com   (Web app / installable PWA)
+# If a name is already taken on Render, Render adds a suffix — then update
+# NEXT_PUBLIC_API_URL (web) and CORS_ORIGINS (api) to the real URLs and
+# redeploy both services. See the guide, step 5.
+
+databases:
+  - name: omnexa-db
+    databaseName: omnexa
+    user: omnexa
+    plan: free
+
+services:
+  # ---------------------------------------------------------------- API ---
+  - type: web
+    name: omnexa-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/docker/api/Dockerfile
+    dockerContext: .
+    # Free tier has no pre-deploy job, so migrations run before uvicorn
+    # starts. Render injects $PORT; the app must bind it.
+    dockerCommand: >-
+      sh -c "alembic upgrade head &&
+      uvicorn omnexa.main:app --host 0.0.0.0 --port ${PORT:-8000}"
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # Render supplies postgresql://…; the app normalizes it to the
+      # psycopg driver URL in omnexa/core/config.py.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: omnexa-db
+          property: connectionString
+      # Secrets: Render generates strong random values automatically.
+      # They are stored in Render only, never in this repo.
+      - key: AUTH_ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: INTEGRATION_ENCRYPTION_KEY
+        generateValue: true
+      - key: INTEGRATION_ENCRYPTION_KEY_VERSION
+        value: v1
+      # JSON list. Must match the real web URL (see header note).
+      - key: CORS_ORIGINS
+        value: '["https://omnexa-web.onrender.com"]'
+      # Phase 15 browser use and Phase 27 fine-tuning stay off online:
+      # no Chromium runner / no GPU on the free tier (ADR-0022, ADR-0023).
+      - key: BROWSER_ENABLED
+        value: "false"
+      - key: TRAINING_ENABLED
+        value: "false"
+
+  # ---------------------------------------------------------------- Web ---
+  - type: web
+    name: omnexa-web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/docker/web/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Baked into the Next.js build (NEXT_PUBLIC_*), so changing it
+      # requires a redeploy. Must match the real API URL (see header).
+      - key: NEXT_PUBLIC_API_URL
+        value: https://omnexa-api.onrender.com
+
+  # ------------------------------------------------------------- Worker ---
+  # Background workers are a PAID service type on Render (no free tier),
+  # so the worker is intentionally not created by this Blueprint.
+  # The web app and API work without it; background jobs (scheduled
+  # analysis, integration sync) simply will not run until it is added.
+  # To enable later: uncomment below, pick a paid plan, and redeploy.
+  #
+  # - type: worker
+  #   name: omnexa-worker
+  #   runtime: docker
+  #   plan: starter
+  #   dockerfilePath: ./infra/docker/api/Dockerfile
+  #   dockerContext: .
+  #   dockerCommand: python /app/worker.py
+  #   envVars:
+  #     - key: APP_ENV
+  #       value: production
+  #     - key: DATABASE_URL
+  #       fromDatabase:
+  #         name: omnexa-db
+  #         property: connectionString
+  #     - key: AUTH_ACCESS_TOKEN_SECRET
+  #       fromService:
+  #         name: omnexa-api
+  #         type: web
+  #         envVarKey: AUTH_ACCESS_TOKEN_SECRET
+  #     - key: INTEGRATION_ENCRYPTION_KEY
+  #       fromService:
+  #         name: omnexa-api
+  #         type: web
+  #         envVarKey: INTEGRATION_ENCRYPTION_KEY
+  #     - key: WORKER_ID
+  #       value: omnexa-worker
