@@ -301,6 +301,11 @@ class AuthService:
         return await self.create_token_pair(user, org)
 
     async def _get_personal_organization(self, user_id: UUID) -> Organization | None:
+        # The personal organization is the earliest owned one (created
+        # at registration). A user may own further organizations, so
+        # select deterministically instead of scalar_one_or_none(),
+        # which raised MultipleResultsFound (login 500) for multi-org
+        # owners. id (UUIDv7, time-ordered) breaks created_at ties.
         result = await self.session.execute(
             select(Organization)
             .join(OrganizationMembership)
@@ -308,8 +313,10 @@ class AuthService:
                 OrganizationMembership.user_id == user_id,
                 OrganizationMembership.role == "owner",
             )
+            .order_by(Organization.created_at, Organization.id)
+            .limit(1)
         )
-        return result.scalar_one_or_none()
+        return result.scalars().first()
 
     async def create_token_pair(
         self,
