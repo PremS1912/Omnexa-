@@ -7,10 +7,12 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from omnexa.core.config import Settings, get_settings
 from omnexa.core.uuid7 import uuid7
 from omnexa.domains.sandbox.exceptions import (
+    SandboxDisabled,
     SandboxError,
-    SandboxNotRunning,
+    SandboxSessionNotFound,
     SandboxTimeout,
 )
 from omnexa.domains.sandbox.models import SandboxSession
@@ -39,14 +41,34 @@ class SandboxService:
         session: AsyncSession,
         repo: SandboxRepository,
         runtime: SandboxRuntime | None = None,
+        settings: Settings | None = None,
     ):
         self.session = session
         self.repo = repo
         self._runtime = runtime or LocalProcessSandboxRuntime()
+        self._settings = settings or get_settings()
+
+    def _require_execution_enabled(self) -> None:
+        """Fail closed: no subprocess code execution in production unless the
+        operator opted in with SANDBOX_ENABLED + SANDBOX_UNSAFE_SUBPROCESS_ACK."""
+        if not self._settings.sandbox_execution_allowed():
+            raise SandboxDisabled()
+
+    async def _get_owned_session(self, session_id: UUID, organization_id: UUID) -> SandboxSession:
+        """Fetch a session only if it belongs to *organization_id*.
+
+        Missing and foreign sessions are indistinguishable (404), matching
+        the existing cross-organization behaviour of GET /sessions/{id}.
+        """
+        session = await self.repo.get_session(session_id)
+        if session is None or session.organization_id != organization_id:
+            raise SandboxSessionNotFound()
+        return session
 
     async def create_session(
         self, organization_id: UUID, data: SandboxSessionCreate
     ) -> SandboxSession:
+        self._require_execution_enabled()
         session = SandboxSession(
             id=uuid7(),
             organization_id=organization_id,
@@ -61,18 +83,22 @@ class SandboxService:
         )
         return await self.repo.create_session(session)
 
-    async def get_session(self, session_id: UUID) -> SandboxSession | None:
-        return await self.repo.get_session(session_id)
+    async def get_session(self, session_id: UUID, organization_id: UUID) -> SandboxSession:
+        return await self._get_owned_session(session_id, organization_id)
 
     async def list_sessions(
         self, organization_id: UUID, *, limit: int = 20
     ) -> list[SandboxSession]:
         return await self.repo.list_sessions(organization_id, limit=limit)
 
-    async def execute(self, session_id: UUID, request: SandboxExecuteRequest) -> dict[str, Any]:
-        session = await self.repo.get_session(session_id)
-        if session is None:
-            raise SandboxNotRunning(session_id=str(session_id))
+    async def execute(
+        self,
+        session_id: UUID,
+        request: SandboxExecuteRequest,
+        organization_id: UUID,
+    ) -> dict[str, Any]:
+        self._require_execution_enabled()
+        session = await self._get_owned_session(session_id, organization_id)
         if session.status not in ("creating", "running"):
             raise SandboxError(
                 code="sandbox.bad_state",
@@ -108,20 +134,16 @@ class SandboxService:
             await self.repo.update_session(session)
             raise SandboxError(code="sandbox.execution_error", message=str(exc)) from exc
 
-    async def cancel(self, session_id: UUID) -> bool:
-        session = await self.repo.get_session(session_id)
-        if session is None:
-            return False
+    async def cancel(self, session_id: UUID, organization_id: UUID) -> bool:
+        session = await self._get_owned_session(session_id, organization_id)
         result = await self._runtime.cancel(str(session_id))
         session.status = "cancelled"
         session.finished_at = datetime.now(UTC)
         await self.repo.update_session(session)
         return result
 
-    async def destroy(self, session_id: UUID) -> bool:
-        session = await self.repo.get_session(session_id)
-        if session is None:
-            return False
+    async def destroy(self, session_id: UUID, organization_id: UUID) -> bool:
+        session = await self._get_owned_session(session_id, organization_id)
         result = await self._runtime.destroy(str(session_id))
         if result:
             session.status = "destroyed"

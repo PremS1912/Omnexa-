@@ -1,9 +1,12 @@
 """Configuration settings."""
 
+import json
+from collections.abc import Sequence
 from functools import lru_cache
+from typing import Annotated
 
 from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -140,6 +143,22 @@ class Settings(BaseSettings):
     training_enabled: bool = Field(default=False, alias="TRAINING_ENABLED")
     training_available_vram_gb: float = Field(default=6.0, ge=0, alias="TRAINING_AVAILABLE_VRAM_GB")
 
+    # Platform admin (Phase 35). Comma-separated or JSON list of emails that
+    # may use the global /admin endpoints. Empty (default) = nobody: owning
+    # an organization never grants platform-admin access by itself.
+    platform_admin_emails: str = Field(default="", alias="PLATFORM_ADMIN_EMAILS")
+
+    # Sandbox code execution (Phase 12). The only runtime is an unisolated
+    # subprocess (NOT a secure sandbox), so production fails closed: it runs
+    # there only when SANDBOX_ENABLED=true AND the operator explicitly
+    # acknowledges the unsafe runtime. Unset keeps the legacy dev/test
+    # behaviour (enabled outside production); explicit false disables it
+    # everywhere.
+    sandbox_enabled: bool | None = Field(default=None, alias="SANDBOX_ENABLED")
+    sandbox_unsafe_subprocess_ack: bool = Field(
+        default=False, alias="SANDBOX_UNSAFE_SUBPROCESS_ACK"
+    )
+
     # Logging
     log_level: str = Field(default="info", alias="LOG_LEVEL")
 
@@ -147,6 +166,20 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(
         default=["http://localhost:3000"],
         alias="CORS_ORIGINS",
+    )
+
+    # Trusted hosts (Host-header allowlist, enforced by
+    # HealthExemptTrustedHostMiddleware). Like CORS_ORIGINS this is a JSON
+    # list in the environment, e.g. TRUSTED_HOSTS=["omnexa-api.onrender.com"];
+    # a comma-separated value is also accepted. Entries are bare hostnames
+    # (optionally "*.example.com" for subdomains) — no scheme or port.
+    # Empty means: no check outside production, and in production every
+    # non-health request is rejected (fail closed) until hosts are set.
+    # /healthz and /readyz are always exempt so platform health checks
+    # (e.g. Render) work regardless of the Host they arrive with.
+    trusted_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+        alias="TRUSTED_HOSTS",
     )
 
     # Authentication
@@ -172,6 +205,34 @@ class Settings(BaseSettings):
         alias="AUTH_RATE_LIMIT_LOCKOUT_SECONDS",
     )
 
+    def platform_admin_email_set(self) -> frozenset[str]:
+        """Parse PLATFORM_ADMIN_EMAILS (comma-separated or JSON list)."""
+        raw = self.platform_admin_emails.strip()
+        if not raw:
+            return frozenset()
+        values: Sequence[object]
+        if raw.startswith("["):
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                return frozenset()
+            values = parsed if isinstance(parsed, list) else []
+        else:
+            values = raw.split(",")
+        return frozenset(str(value).strip().lower() for value in values if str(value).strip())
+
+    def is_platform_admin(self, email: str) -> bool:
+        """True only when *email* is on the explicit platform-admin allowlist."""
+        return email.strip().lower() in self.platform_admin_email_set()
+
+    def sandbox_execution_allowed(self) -> bool:
+        """Fail-closed sandbox gate (see SANDBOX_ENABLED above)."""
+        if self.sandbox_enabled is False:
+            return False
+        if self.app_env.lower() == "production":
+            return self.sandbox_enabled is True and self.sandbox_unsafe_subprocess_ack
+        return True
+
     @field_validator("database_url", mode="after")
     @classmethod
     def normalize_database_url(cls, value: str) -> str:
@@ -186,6 +247,57 @@ class Settings(BaseSettings):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value[len(prefix) :]
         return value
+
+    @field_validator("trusted_hosts", mode="before")
+    @classmethod
+    def parse_trusted_hosts(cls, value: object) -> list[str]:
+        """Accept a JSON list (like CORS_ORIGINS) or comma-separated hosts.
+
+        Entries are normalized to the bare lowercase hostname the
+        TrustedHost middleware compares against: scheme, port, and any
+        trailing path are stripped, blanks dropped, duplicates removed.
+        """
+        raw: Sequence[object]
+        if value is None:
+            raw = []
+        elif isinstance(value, str):
+            text = value.strip()
+            if not text:
+                raw = []
+            elif text.startswith("["):
+                try:
+                    parsed = json.loads(text)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        'TRUSTED_HOSTS must be a JSON list, e.g. ["api.example.com"], '
+                        "or a comma-separated list of hostnames"
+                    ) from exc
+                if not isinstance(parsed, list):
+                    raise ValueError("TRUSTED_HOSTS JSON value must be a list of hostnames")
+                raw = list(parsed)
+            else:
+                raw = text.split(",")
+        elif isinstance(value, (list, tuple)):
+            raw = list(value)
+        else:
+            raise ValueError("TRUSTED_HOSTS must be a list of hostnames")
+
+        hosts: list[str] = []
+        for entry in raw:
+            host = str(entry).strip().lower()
+            for scheme in ("https://", "http://"):
+                if host.startswith(scheme):
+                    host = host[len(scheme) :]
+                    break
+            host = host.split("/", 1)[0]
+            # Strip a trailing :port (the middleware compares hostnames
+            # without ports). "*.example.com" has no port to strip.
+            name, sep, port = host.rpartition(":")
+            if sep and name and port.isdigit():
+                host = name
+            if host and host not in hosts:
+                hosts.append(host)
+        return hosts
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":

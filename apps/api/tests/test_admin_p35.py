@@ -179,10 +179,15 @@ async def test_platform_usage_tracking(session: AsyncSession) -> None:
 
 @pytest.mark.asyncio
 async def test_admin_api_endpoints_role_enforcement(
-    session: AsyncSession, async_client: AsyncClient
+    session: AsyncSession, async_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # 1. Admin user
-    _, org_admin, token_admin = await _create_test_user_and_org(session, role="admin")
+    # 1. Admin user. Platform-admin access additionally requires the
+    # PLATFORM_ADMIN_EMAILS allowlist (must-fix #3); org role alone is
+    # not enough, so allowlist this user explicitly.
+    admin_user, org_admin, token_admin = await _create_test_user_and_org(session, role="admin")
+    from omnexa.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "platform_admin_emails", admin_user.email)
 
     # 2. Regular member user
     _, _, token_member = await _create_test_user_and_org(session, role="member")

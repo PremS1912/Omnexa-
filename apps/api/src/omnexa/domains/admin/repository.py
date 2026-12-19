@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, null, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.domains.admin.models import (
@@ -344,7 +344,7 @@ class AdminRepository:
                 .where(OrganizationMembership.organization_id == organization_id)
             )
         else:
-            base_query = select(User, func.null().label("role"))
+            base_query = select(User, null().label("role"))
             count_query = select(func.count(User.id))
 
         total = (await self.session.execute(count_query)).scalar_one()

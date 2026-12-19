@@ -67,13 +67,18 @@ service's **Environment** tab; names are from `.env.example`):
 
 Service names are unique across all of Render. If `omnexa-api` or
 `omnexa-web` was taken, Render adds a suffix (e.g.
-`omnexa-web-x7k2.onrender.com`). Then two values must be corrected,
-because the web app has the API address baked in at build time:
+`omnexa-web-x7k2.onrender.com`). Then three values must be corrected,
+because the web app has the API address baked in at build time and the
+API only answers to its configured hostname:
 
 1. **omnexa-web → Environment**: set `NEXT_PUBLIC_API_URL` to the real
    API URL (e.g. `https://omnexa-api-x7k2.onrender.com`).
 2. **omnexa-api → Environment**: set `CORS_ORIGINS` to the real web URL
-   as a JSON list, e.g. `["https://omnexa-web-x7k2.onrender.com"]`.
+   as a JSON list, e.g. `["https://omnexa-web-x7k2.onrender.com"]`, and
+   `TRUSTED_HOSTS` to the real API hostname as a JSON list, e.g.
+   `["omnexa-api-x7k2.onrender.com"]`. (Until `TRUSTED_HOSTS` matches,
+   `/healthz` still answers — it is exempt — but API routes return
+   HTTP 400 "Invalid host header".)
 3. Redeploy **both** services (**Manual Deploy → Deploy latest commit**;
    for the web service choose **Clear build cache & deploy** so the new
    API URL is baked in).
