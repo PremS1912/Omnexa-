@@ -28,9 +28,9 @@ services:
     dockerContext: .
     # Free tier has no pre-deploy job, so migrations run before uvicorn
     # starts. Render injects $PORT; the app must bind it.
-    dockerCommand: >-
-      sh -c "alembic upgrade head &&
-      uvicorn omnexa.main:app --host 0.0.0.0 --port ${PORT:-8000}"
+    # Render already runs dockerCommand through a shell; nesting sh -c
+    # makes the shell treat the whole string as one command name.
+    dockerCommand: alembic upgrade head && uvicorn omnexa.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
     envVars:
       - key: APP_ENV
