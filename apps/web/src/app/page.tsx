@@ -6,6 +6,7 @@ import { AgentRuns } from '@/components/AgentRuns';
 import { AuthForm } from '@/components/AuthForm';
 import { HealthStatus } from '@/components/HealthStatus';
 import { JobsList } from '@/components/JobsList';
+import { PwaInstall } from '@/components/PwaInstall';
 import { apiClient } from '@/lib/api-client';
 
 export default function HomePage() {
@@ -63,21 +64,24 @@ export default function HomePage() {
             </p>
           </div>
 
-          {isAuthenticated && (
-            <div className="flex items-center gap-4">
-              {userEmail && (
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                  {userEmail}
-                </span>
-              )}
-              <button
-                onClick={() => void handleLogout()}
-                className="px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 border border-slate-300 dark:border-slate-600 rounded-lg hover:border-red-300 dark:hover:border-red-800 transition-colors"
-              >
-                Logout
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-4">
+            <PwaInstall />
+            {isAuthenticated && (
+              <>
+                {userEmail && (
+                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                    {userEmail}
+                  </span>
+                )}
+                <button
+                  onClick={() => void handleLogout()}
+                  className="px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 border border-slate-300 dark:border-slate-600 rounded-lg hover:border-red-300 dark:hover:border-red-800 transition-colors"
+                >
+                  Logout
+                </button>
+              </>
+            )}
+          </div>
         </header>
 
         <section aria-labelledby="health-heading">
