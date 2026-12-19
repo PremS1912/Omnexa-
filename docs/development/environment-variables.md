@@ -68,7 +68,7 @@ authoritative list — not duplicated here where they would drift.
 | Files | Storage location, size limits, allowed types, retention | Phase 7 |
 | Embeddings | Embedding role, batch size, dimension | Phase 8 |
 | Tools | Timeouts, concurrency limits, approval defaults | Phase 10 |
-| Sandbox | Image reference, CPU, memory, time and output limits, network policy | Phase 12 |
+| Sandbox | Enable/acknowledge gate, CPU/memory/disk/wall-clock/process/file/output limits, jail dir, kernel-isolation requirement (`SANDBOX_*`; see docs/security/sandbox-isolation.md) | Phase 12 |
 | Agents | Default budgets per dimension | Phase 13 |
 | Integrations | Per-integration client credentials, callback URLs, execution limits, encryption key | P16 |
 | Worker | Poll interval, lease duration, retry limit, instance identifier | P16 |

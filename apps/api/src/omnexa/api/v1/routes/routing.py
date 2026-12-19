@@ -11,6 +11,7 @@ from omnexa.domains.routing.deps import get_organization_id, get_routing_service
 from omnexa.domains.routing.exceptions import (
     NoEligibleModelError,
     PrivacyViolationError,
+    RoutingNotConfigured,
     RoutingPolicyAlreadyExists,
     RoutingPolicyNotFound,
     RoutingRuleNotFound,
@@ -210,6 +211,11 @@ async def resolve_route(
     """Resolve the target model and provider for a logical role and constraints."""
     try:
         return await service.resolve_route(organization_id, payload, user_id=user.id)
+    except RoutingNotConfigured as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
     except PrivacyViolationError as exc:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

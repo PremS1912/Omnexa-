@@ -39,7 +39,9 @@ class TestHealthEndpoints:
         response = await async_client.get("/readyz")
         assert response.status_code == 200
         data = response.json()
-        assert data["status"] == "ready"
+        # Database is up in this fixture; optional AI provider may be
+        # unconfigured in dev, which reports degraded, not not_ready.
+        assert data["status"] in ("ready", "degraded")
         assert "timestamp" in data
         assert "checks" in data
         assert isinstance(data["checks"], list)

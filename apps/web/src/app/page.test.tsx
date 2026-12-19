@@ -1,120 +1,87 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '@/lib/api-client';
 
 import HomePage from './page';
 
+// The home route is now the protected Dashboard inside the app shell;
+// unauthenticated redirect behaviour is covered in AppShell.test.tsx.
+vi.mock('@/components/AppShell', () => ({
+  AppShell: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="app-shell">{children}</div>
+  ),
+}));
+
 vi.mock('@/components/HealthStatus', () => ({
   HealthStatus: () => <div data-testid="health-status">Health Status Component</div>,
 }));
 
 vi.mock('@/components/JobsList', () => ({
-  JobsList: ({ onUnauthorized }: { onUnauthorized?: () => void }) => (
-    <div data-testid="jobs-list">
-      Jobs List Component
-      <button onClick={onUnauthorized} data-testid="trigger-unauthorized">
-        Trigger 401
-      </button>
-    </div>
-  ),
+  JobsList: () => <div data-testid="jobs-list">Jobs List Component</div>,
 }));
 
 vi.mock('@/components/AgentRuns', () => ({
   AgentRuns: () => <div data-testid="agent-runs">Agent Runs Component</div>,
 }));
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+
 vi.mock('@/lib/api-client', () => ({
   apiClient: {
-    getStoredAccessToken: vi.fn(),
-    getMe: vi.fn(),
-    logout: vi.fn(),
+    getJobs: vi.fn(),
+    getAgentRuns: vi.fn(),
+    listFiles: vi.fn(),
+    listMemory: vi.fn(),
+    listConversations: vi.fn(),
   },
 }));
 
 const mockApiClient = vi.mocked(apiClient);
 
-describe('HomePage Authentication integration', () => {
+describe('Dashboard home page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockApiClient.getJobs.mockResolvedValue({ items: [], has_more: false });
+    mockApiClient.getAgentRuns.mockResolvedValue([]);
+    mockApiClient.listFiles.mockResolvedValue([]);
+    mockApiClient.listMemory.mockResolvedValue({ items: [], total: 0, limit: 1, offset: 0 });
+    mockApiClient.listConversations.mockResolvedValue({ items: [], has_more: false });
   });
 
-  it('renders unauthenticated state and does not show JobsList when no token exists', async () => {
-    mockApiClient.getStoredAccessToken.mockReturnValue(null);
-
+  it('renders inside the app shell with health, jobs and agent runs', async () => {
     render(<HomePage />);
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /sign in to omnexa/i })).toBeInTheDocument();
-    });
-
+    expect(screen.getByTestId('app-shell')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /dashboard/i })).toBeInTheDocument();
     expect(screen.getByTestId('health-status')).toBeInTheDocument();
-    expect(screen.queryByTestId('jobs-list')).not.toBeInTheDocument();
+    expect(screen.getByTestId('jobs-list')).toBeInTheDocument();
+    expect(screen.getByTestId('agent-runs')).toBeInTheDocument();
+    await waitFor(() => expect(mockApiClient.listMemory).toHaveBeenCalled());
   });
 
-  it('renders authenticated dashboard with JobsList and logout button when token exists', async () => {
-    mockApiClient.getStoredAccessToken.mockReturnValue('valid-token');
-    mockApiClient.getMe.mockResolvedValue({
-      id: 'user-id',
-      email: 'alex@example.com',
-      organizations: [],
-    });
-
+  it('shows real summary counts from the API', async () => {
+    mockApiClient.listFiles.mockResolvedValue([{ id: 'f1' }, { id: 'f2' }] as never);
+    mockApiClient.listMemory.mockResolvedValue({ items: [], total: 7, limit: 1, offset: 0 });
     render(<HomePage />);
-
     await waitFor(() => {
-      expect(screen.getByTestId('jobs-list')).toBeInTheDocument();
-      expect(screen.getByText('alex@example.com')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /logout/i })).toBeInTheDocument();
+      expect(screen.getByText('7')).toBeInTheDocument();
+      expect(screen.getByText('2')).toBeInTheDocument();
     });
-
-    expect(screen.getByTestId('health-status')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /sign in to omnexa/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Memory records')).toBeInTheDocument();
   });
 
-  it('transitions back to unauthenticated when logout is clicked', async () => {
-    mockApiClient.getStoredAccessToken.mockReturnValue('valid-token');
-    mockApiClient.getMe.mockResolvedValue({
-      id: 'user-id',
-      email: 'alex@example.com',
-      organizations: [],
-    });
-    mockApiClient.logout.mockResolvedValue(undefined);
-
+  it('marks a failed summary endpoint unavailable instead of inventing a count', async () => {
+    mockApiClient.listFiles.mockRejectedValue(new Error('boom'));
     render(<HomePage />);
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /logout/i })).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /logout/i }));
-
-    await waitFor(() => {
-      expect(mockApiClient.logout).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole('heading', { name: /sign in to omnexa/i })).toBeInTheDocument();
-      expect(screen.queryByTestId('jobs-list')).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(screen.getByText('Unavailable')).toBeInTheDocument());
   });
 
-  it('transitions back to unauthenticated when JobsList triggers onUnauthorized', async () => {
-    mockApiClient.getStoredAccessToken.mockReturnValue('valid-token');
-    mockApiClient.getMe.mockResolvedValue({
-      id: 'user-id',
-      email: 'alex@example.com',
-      organizations: [],
-    });
-
+  it('links summary cards to their sections', async () => {
     render(<HomePage />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('jobs-list')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId('trigger-unauthorized'));
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /sign in to omnexa/i })).toBeInTheDocument();
-      expect(screen.queryByTestId('jobs-list')).not.toBeInTheDocument();
-    });
+    expect(screen.getByRole('link', { name: /agent runs/i })).toHaveAttribute('href', '/agents');
+    expect(screen.getByRole('link', { name: /conversations/i })).toHaveAttribute('href', '/chat');
+    await waitFor(() => expect(mockApiClient.getJobs).toHaveBeenCalled());
   });
 });

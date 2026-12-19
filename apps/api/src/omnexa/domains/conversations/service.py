@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.domains.conversations.exceptions import (
+    ConversationNotFound,
     InvalidMessageRole,
 )
 from omnexa.domains.conversations.models import (
@@ -107,6 +108,11 @@ class MessageService:
         valid_roles = {"user", "assistant", "system", "tool"}
         if message_create.role not in valid_roles:
             raise InvalidMessageRole()
+        conversation = await ConversationRepository(self.repository.session).get_by_id(
+            message_create.conversation_id
+        )
+        if conversation is None or conversation.organization_id != organization_id:
+            raise ConversationNotFound()
 
         message = Message(
             conversation_id=message_create.conversation_id,
@@ -120,9 +126,7 @@ class MessageService:
             usage_total_tokens=message_create.usage_total_tokens,
         )
         if message_create.metadata:
-            import json as json_mod
-
-            message.metadata_json = json_mod.dumps(message_create.metadata)
+            message.metadata_json = dict(message_create.metadata)
 
         created = await self.repository.create(message)
         return MessageResponse.model_validate(created)

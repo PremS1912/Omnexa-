@@ -67,9 +67,10 @@ class TestProductionTrustedHosts:
             assert health.status_code == 200
             assert health.json()["status"] == "healthy"
             # /readyz reports DB state in the body; it must not be the
-            # 400 host rejection either.
+            # 400 host rejection either. (503 when the DB is down is
+            # correct readiness behaviour, distinct from host rejection.)
             ready = await client.get("/readyz")
-            assert ready.status_code == 200
+            assert ready.status_code in (200, 503)
             assert "checks" in ready.json()
 
     @pytest.mark.asyncio

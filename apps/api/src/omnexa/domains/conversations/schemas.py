@@ -1,10 +1,11 @@
 """Conversation domain schemas."""
 
+import json
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from omnexa.domains.conversations.models import Message
 
@@ -51,6 +52,9 @@ class MessageCreate(BaseModel):
     usage_completion_tokens: int | None = None
     usage_total_tokens: int | None = None
     metadata: dict[str, Any] | None = None
+    # P4: a user message generates a real gateway reply by default.
+    # Set False only for imports/seeding where no reply is wanted.
+    generate_reply: bool = True
 
 
 class MessageResponse(BaseModel):
@@ -69,6 +73,24 @@ class MessageResponse(BaseModel):
     metadata: dict[str, Any] | None = Field(default=None, alias="metadata_json")
     created_at: datetime
     updated_at: datetime
+    # Populated only on message-create responses that generated a reply:
+    # reply_status is "complete" | "unavailable" | "failed" (honest state,
+    # never a fabricated reply); reply is the persisted assistant message.
+    reply_status: str | None = None
+    reply_error: str | None = None
+    reply: "MessageResponse | None" = None
+
+    @field_validator("metadata", mode="before")
+    @classmethod
+    def _coerce_metadata(cls, value: Any) -> Any:
+        # Legacy rows stored metadata_json as a JSON string.
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except ValueError:
+                return None
+            return parsed if isinstance(parsed, dict) else None
+        return value
 
 
 class MessageStreamEvent(BaseModel):

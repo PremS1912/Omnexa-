@@ -1,6 +1,6 @@
 # ADR-0013 — Dangerous Code Execution Happens Outside the API Process
 
-**Status:** Accepted — M0
+**Status:** Accepted — M0; amended 2026-12-19 (subprocess isolation stack, see Amendment)
 
 ---
 
@@ -61,3 +61,32 @@ The same isolation principle extends to all untrusted execution surfaces:
   exhaust host resources; limits are mandatory.
 - **Run sandboxes on the host (not in containers).** Rejected — host-level isolation is weaker;
   a container with dropped capabilities is the baseline.
+
+
+## Amendment (2026-12-19) — subprocess isolation stack
+
+The container runtime this ADR assumes does not exist yet (ADR-0016), and the
+original subprocess runtime was unisolated. Until a container/VM runtime
+lands, `LocalProcessSandboxRuntime` implements the strongest isolation
+achievable without Docker, layered so each mechanism covers the absence of
+another: separate `python -I -S` interpreter (stdlib only), network/mount/
+pid namespaces + chroot with read-only system binds where permitted (root,
+or a usable user namespace), per-session uid drop + capability bounding-set
+drop when the API runs as root, Landlock filesystem/network confinement,
+seccomp-bpf syscall denylist (including `execve`, so no subprocesses),
+rlimits (address space, CPU, file size, open files, process count),
+scrubbed environment, per-session cwd jail, capped output, and
+process-group kill on timeout/cancel.
+
+Every execution reports which mechanisms were actually applied on that host
+(bootstrap-reported, surfaced in the execute response and
+`GET /api/v1/sandbox/status`); unavailable mechanisms are reported inactive
+with the reason, never claimed. `SANDBOX_REQUIRE_KERNEL_ISOLATION=true`
+refuses to run without kernel network + filesystem isolation.
+
+This does **not** satisfy the container baseline in the Decision table: the
+sandbox shares the host kernel, limits are per-process (no cgroups), and on
+hosts without namespaces/Landlock/seccomp it degrades to process separation
++ rlimits. Production therefore stays fail-closed behind `SANDBOX_ENABLED`
++ `SANDBOX_UNSAFE_SUBPROCESS_ACK`. Full mechanism table, fallback matrix and
+residual risk: [docs/security/sandbox-isolation.md](../security/sandbox-isolation.md).

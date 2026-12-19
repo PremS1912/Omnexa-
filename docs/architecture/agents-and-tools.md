@@ -1,9 +1,10 @@
 # Agents and Tools
 
-**Status:** Tools (Phase 10), agent engine (Phase 13), multi-agent orchestration
-(Phase 14) and browser tools (Phase 15 core vertical slice, ADR-0022) exist —
-P14/P15 implemented 19 December 2026, pending owner approval. Browser automation
-is disabled by default and real Chromium has not yet been exercised.
+**Status:** Tools (Phase 10), agent engine (Phase 13 — real gateway loop, see
+§8), multi-agent orchestration (Phase 14) and browser tools (Phase 15 core
+vertical slice, ADR-0022) exist — P14/P15 implemented 19 December 2026,
+pending owner approval. Browser automation is disabled by default and real
+Chromium has not yet been exercised.
 
 ---
 
@@ -221,6 +222,54 @@ AgentRun created (definition + goal + acting context + budgets)
 | **Runs are isolated per organisation** | Agent memory and tool access never cross tenants |
 | **Bounded delegation** | An agent may spawn child agents only under Phase 14 rules (§11): opt-in, scoped, depth/fan-out capped |
 | **No self-modification** | An agent cannot change its own instructions, tools or budgets |
+
+**Implemented loop (P13, `domains/agents/service.py` + `tool_protocol.py`):**
+each iteration assembles system instructions (definition + protocol) +
+optional memory/RAG context + goal + prior persisted steps, calls the AI
+gateway chat completion with the whitelisted tools as OpenAI-style function
+specs (dotted names encoded `calc.evaluate` → `calc__evaluate`, since
+function names cannot contain dots), persists the real model output as a
+`plan` step, and either finishes with the model's final answer or executes
+requested tools through the tool registry (whitelist and delegation scope
+checked in the agent service; schema, permission — `_check_permission` — and
+approval checks in `ToolsService.execute_tool`). Tool denials/errors return
+to the model as `role="tool"` observations; a tool requiring approval pauses
+the run in `awaiting_approval` and is never executed without approval
+(resuming continues without executing it). Budgets (steps, tokens, tool
+calls, reported cost, wall clock) are checked every iteration and before
+any tool side effect; exhaustion is `budget_exhausted`, never a fake
+success.
+
+**Tool-call protocol:** native gateway `tool_calls` where the adapter
+supports them (OpenAI-compatible, Ollama); otherwise the model replies with
+one structured JSON object — `{"tool_call": {"name": ..., "arguments":
+{...}}}`, `{"tool_calls": [...]}`, or `{"action": "final", "answer": ...}`.
+Any other text is the final answer; unparseable protocol-looking text is fed
+back as an observation within budget.
+
+**Provider configuration / fail-closed:** one configuration for every AI
+caller (gateway, content, routing, agent loop): `AI_PROVIDER`,
+`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, wired by the single
+`build_gateway_service` builder; `select_gateway` is a thin agent-loop
+selection over it. Real providers are `ollama` (needs `AI_BASE_URL` in
+production), `openai_compatible`, `vllm` and `cloud` — `cloud` is a real
+OpenAI-compatible HTTP endpoint, not a fake (the former canned cloud
+adapter was deleted). The `test` adapter is the only deterministic fake
+and is development/test only. In production with no fully configured real
+provider (or no `AI_MODEL` for the loop) the run ends `failed` with
+`agent.provider_not_configured` instead of returning a fabricated
+completion. P14 child runs use this same loop with scoped tools and
+narrowed caps.
+
+**Context injection:** wired to the real services in
+`domains/agents/context.py` — `MemoryService.recall_for_context(
+organization_id, user_id, query, limit)` (org+user scoped; skipped and
+recorded when the run has no user context) and
+`RagService.retrieve(organization_id, query=goal, top_k=...)`
+(org-scoped, cited chunks). A failing provider (e.g. dev embeddings
+rejected in production) is recorded in the step's `context_errors` and
+contributes no context; injected context is delimited as untrusted data
+with source labels (`memory:...`, `rag:<filename>#chunk-<n>@<range>`).
 
 ---
 

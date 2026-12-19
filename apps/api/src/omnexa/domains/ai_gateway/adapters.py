@@ -105,32 +105,6 @@ def _map_http_status_to_gateway_error(
     )
 
 
-class CloudProviderAdapter(BaseProviderAdapter):
-    """Adapter for cloud AI providers (OpenAI-compatible default fake)."""
-
-    provider_name = "cloud"
-
-    def __init__(self, config: dict[str, Any] | None = None) -> None:
-        self.config = config or {}
-        self._base_url = self.config.get("base_url", "https://api.openai.com/v1")
-        self._api_key = self.config.get("api_key", "")
-
-    async def chat(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
-        return ChatCompletionResponse(
-            content="Cloud response for " + request.model,
-            model=request.model,
-            finish_reason="stop",
-            usage={"prompt_tokens": 10, "completion_tokens": 20},
-        )
-
-    async def stream(self, request: ChatCompletionRequest) -> AsyncGenerator[CompletionChunk, None]:
-        yield CompletionChunk(content="Cloud", role="assistant")
-        yield CompletionChunk(done=True)
-
-    async def embed(self, texts: list[str], model: str = "") -> list[list[float]]:
-        return [[0.0] * 8 for _ in texts]
-
-
 class OllamaAdapter(BaseProviderAdapter):
     """Adapter for local Ollama runtime supporting /api/chat native API."""
 
@@ -167,6 +141,8 @@ class OllamaAdapter(BaseProviderAdapter):
             options["num_predict"] = request.max_tokens
         if options:
             payload["options"] = options
+        if request.tools:
+            payload["tools"] = request.tools
 
         client = self._get_client(timeout)
         should_close = self._custom_client is None
@@ -215,6 +191,7 @@ class OllamaAdapter(BaseProviderAdapter):
                 model=data.get("model", request.model),
                 finish_reason=done_reason or "stop",
                 usage=usage,
+                tool_calls=msg.get("tool_calls", []) or [],
             )
         finally:
             if should_close:

@@ -8,11 +8,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
-COPY apps/api/pyproject.toml apps/api/uv.lock* ./
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir uv && \
-    uv pip install --system --no-cache -r pyproject.toml
+# Install Python dependencies exactly as locked in apps/api/uv.lock
+# (the root uv.lock is an empty stub; the real lockfile lives with the
+# API project). --frozen fails the build if pyproject and lock drift.
+COPY apps/api/pyproject.toml apps/api/uv.lock ./
+RUN pip install --no-cache-dir "uv==0.14.0" && \
+    uv sync --frozen --no-dev --no-cache
 
 # Production stage
 FROM python:3.12-slim AS runner
@@ -28,9 +29,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN addgroup --system --gid 1001 appgroup && \
     adduser --system --uid 1001 --gid 1001 appuser
 
-# Copy Python dependencies from builder
-COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
+# Copy the locked virtualenv from builder (same python:3.12-slim base,
+# so the interpreter symlink resolves identically).
+COPY --from=builder /app/.venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Copy application code
 COPY --chown=appuser:appgroup apps/api/src ./src

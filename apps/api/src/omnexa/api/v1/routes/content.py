@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from omnexa.domains.ai_gateway.exceptions import ProviderNotConfigured
 from omnexa.domains.auth.deps import get_current_user
 from omnexa.domains.auth.models import User
 from omnexa.domains.content.deps import get_content_service, get_organization_id
@@ -199,6 +200,11 @@ async def generate_grounded_draft(
     """Generate a grounded content draft via AI Gateway adhering to the brief."""
     try:
         return await service.generate_grounded_draft(organization_id, payload)
+    except ProviderNotConfigured as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

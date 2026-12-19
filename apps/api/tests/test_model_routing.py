@@ -365,3 +365,40 @@ async def test_policy_default_switch_and_audit_filtering(
     )
     assert audit_filter.status_code == 200
     assert audit_filter.json()["total"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_routing_production_without_config_fails_closed(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Production must not route to the dev test-model default."""
+    from omnexa.core.config import settings
+    from omnexa.domains.routing.exceptions import RoutingNotConfigured
+    from omnexa.domains.routing.schemas import RoutingDecisionRequest
+    from omnexa.domains.routing.service import RoutingService
+
+    org = await _create_test_org(session)
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "ai_provider", "")
+    monkeypatch.setattr(settings, "ai_model", "")
+    service = RoutingService(session)
+    with pytest.raises(RoutingNotConfigured):
+        await service.resolve_route(org.id, RoutingDecisionRequest(role="fast"))
+
+
+@pytest.mark.asyncio
+async def test_routing_production_uses_configured_default(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from omnexa.core.config import settings
+    from omnexa.domains.routing.schemas import RoutingDecisionRequest
+    from omnexa.domains.routing.service import RoutingService
+
+    org = await _create_test_org(session)
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "ai_provider", "ollama")
+    monkeypatch.setattr(settings, "ai_model", "llama3:3b")
+    service = RoutingService(session)
+    decision = await service.resolve_route(org.id, RoutingDecisionRequest(role="reasoning"))
+    assert decision.selected_model_id == "ollama/llama3:3b"
+    assert decision.selected_provider == "ollama"

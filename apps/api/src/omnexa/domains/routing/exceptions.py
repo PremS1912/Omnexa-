@@ -50,3 +50,17 @@ class NoEligibleModelError(RoutingError):
 
     code = "routing.no_eligible_model"
     message = "No model eligible for the specified routing criteria."
+
+
+class RoutingNotConfigured(RoutingError):
+    """No default model is configured for production routing.
+
+    Raised instead of silently routing to the development
+    "test-model" default. Maps to HTTP 503.
+    """
+
+    code = "routing.not_configured"
+    message = (
+        "No AI provider/model is configured. Set AI_PROVIDER and "
+        "AI_MODEL, or create a routing policy rule for this role."
+    )

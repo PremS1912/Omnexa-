@@ -73,6 +73,16 @@ class ToolNotInDelegationScope(AgentError):
     message = "Tool is outside this delegated run's scope."
 
 
+class AgentProviderNotConfigured(AgentError):
+    code = "agent.provider_not_configured"
+    message = "No real AI provider is configured for agent runs."
+
+
+class AgentToolNotAllowed(AgentError):
+    code = "agent.tool_not_allowed"
+    message = "Tool is not in this agent's allowed_tools whitelist."
+
+
 class MemoryPortMissing(AgentError):
     code = "agent.memory_port_missing"
     message = "Memory port not configured."

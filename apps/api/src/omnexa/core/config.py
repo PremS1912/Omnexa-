@@ -143,20 +143,109 @@ class Settings(BaseSettings):
     training_enabled: bool = Field(default=False, alias="TRAINING_ENABLED")
     training_available_vram_gb: float = Field(default=6.0, ge=0, alias="TRAINING_AVAILABLE_VRAM_GB")
 
+    # Web search (Phase 11). Fail closed: with no provider configured —
+    # or a real provider without its key, or the explicit fake provider
+    # in production — search returns 503, never fabricated results.
+    # SEARCH_PROVIDER: "" (disabled) | "brave" | "fake" (non-prod only).
+    search_provider: str = Field(default="", alias="SEARCH_PROVIDER")
+    search_api_key: str = Field(default="", alias="SEARCH_API_KEY")
+    search_timeout_seconds: float = Field(default=10.0, gt=0, le=60, alias="SEARCH_TIMEOUT_SECONDS")
+
     # Platform admin (Phase 35). Comma-separated or JSON list of emails that
     # may use the global /admin endpoints. Empty (default) = nobody: owning
     # an organization never grants platform-admin access by itself.
     platform_admin_emails: str = Field(default="", alias="PLATFORM_ADMIN_EMAILS")
 
-    # Sandbox code execution (Phase 12). The only runtime is an unisolated
-    # subprocess (NOT a secure sandbox), so production fails closed: it runs
-    # there only when SANDBOX_ENABLED=true AND the operator explicitly
-    # acknowledges the unsafe runtime. Unset keeps the legacy dev/test
-    # behaviour (enabled outside production); explicit false disables it
-    # everywhere.
+    # Sandbox code execution (Phase 12). The runtime is a subprocess
+    # with layered kernel isolation (namespaces/chroot where permitted,
+    # Landlock, seccomp, rlimits, uid drop; see
+    # docs/security/sandbox-isolation.md) but it is NOT a container, so
+    # production still fails closed: it runs there only when
+    # SANDBOX_ENABLED=true AND the operator explicitly acknowledges the
+    # subprocess runtime. Unset keeps the legacy dev/test behaviour
+    # (enabled outside production); explicit false disables it
+    # everywhere. The SANDBOX_* limit fields are the defaults every
+    # session inherits; per-session limits are clamped to hard ceilings
+    # in SandboxLimits.from_mapping.
     sandbox_enabled: bool | None = Field(default=None, alias="SANDBOX_ENABLED")
     sandbox_unsafe_subprocess_ack: bool = Field(
         default=False, alias="SANDBOX_UNSAFE_SUBPROCESS_ACK"
+    )
+    sandbox_cpu_seconds: int = Field(default=30, gt=0, alias="SANDBOX_CPU_SECONDS")
+    sandbox_memory_mb: int = Field(default=256, gt=0, alias="SANDBOX_MEMORY_MB")
+    sandbox_disk_mb: int = Field(default=64, gt=0, alias="SANDBOX_DISK_MB")
+    sandbox_wall_clock_seconds: int = Field(default=60, gt=0, alias="SANDBOX_WALL_CLOCK_SECONDS")
+    sandbox_max_processes: int = Field(default=4, gt=0, alias="SANDBOX_MAX_PROCESSES")
+    sandbox_max_files: int = Field(default=256, gt=0, alias="SANDBOX_MAX_FILES")
+    sandbox_max_output_bytes: int = Field(default=1_000_000, gt=0, alias="SANDBOX_MAX_OUTPUT_BYTES")
+    # Parent directory for per-session jail dirs; empty = system temp.
+    sandbox_jail_dir: str = Field(default="", alias="SANDBOX_JAIL_DIR")
+    # When true, execution refuses to run unless kernel network AND
+    # filesystem isolation (namespace/Landlock/seccomp) are available.
+    sandbox_require_kernel_isolation: bool = Field(
+        default=False, alias="SANDBOX_REQUIRE_KERNEL_ISOLATION"
+    )
+
+    # Files & documents (Phase 7). Bytes live outside the database behind a
+    # storage abstraction: "local" (disk under FILES_LOCAL_DIR) or "s3"
+    # (S3-compatible HTTP API). The S3 backend fails closed (503) unless
+    # bucket + credentials are configured; it never silently falls back to
+    # local disk.
+    files_storage_backend: str = Field(default="local", alias="FILES_STORAGE_BACKEND")
+    files_local_dir: str = Field(default=".omnexa/files", alias="FILES_LOCAL_DIR")
+    files_max_upload_bytes: int = Field(
+        default=10 * 1024 * 1024, gt=0, alias="FILES_MAX_UPLOAD_BYTES"
+    )
+    files_s3_bucket: str = Field(default="", alias="FILES_S3_BUCKET")
+    files_s3_endpoint: str = Field(default="", alias="FILES_S3_ENDPOINT")
+    files_s3_region: str = Field(default="us-east-1", alias="FILES_S3_REGION")
+    files_s3_access_key: str = Field(default="", alias="FILES_S3_ACCESS_KEY")
+    files_s3_secret_key: str = Field(default="", alias="FILES_S3_SECRET_KEY")
+
+    # RAG & knowledge (Phase 8). Embeddings come from the AI gateway
+    # adapters (Ollama / OpenAI-compatible) when RAG_EMBEDDING_PROVIDER=
+    # gateway and a base URL + model are configured; that path fails
+    # closed when unconfigured. The default "local_hash" provider is a
+    # deterministic hash embedding for development/tests only — it is
+    # labelled as such in every response and is rejected in production
+    # unless RAG_ALLOW_DEV_EMBEDDINGS=true is set explicitly.
+    rag_embedding_provider: str = Field(default="local_hash", alias="RAG_EMBEDDING_PROVIDER")
+    rag_embedding_gateway_provider: str = Field(
+        default="ollama", alias="RAG_EMBEDDING_GATEWAY_PROVIDER"
+    )
+    rag_embedding_base_url: str = Field(default="", alias="RAG_EMBEDDING_BASE_URL")
+    rag_embedding_api_key: str = Field(default="", alias="RAG_EMBEDDING_API_KEY")
+    rag_embedding_model: str = Field(default="", alias="RAG_EMBEDDING_MODEL")
+    rag_embedding_dimension: int = Field(default=384, gt=0, alias="RAG_EMBEDDING_DIMENSION")
+    rag_allow_dev_embeddings: bool = Field(default=False, alias="RAG_ALLOW_DEV_EMBEDDINGS")
+    rag_chunk_size_chars: int = Field(default=1200, gt=0, alias="RAG_CHUNK_SIZE_CHARS")
+    rag_chunk_overlap_chars: int = Field(default=200, ge=0, alias="RAG_CHUNK_OVERLAP_CHARS")
+
+    # AI provider (Phases 5/6/13/23/25 — one config for gateway, content,
+    # routing and the P13 agent loop). Empty AI_PROVIDER means no real
+    # provider is configured: production then fails closed with a 503
+    # config error instead of answering from the deterministic test
+    # adapter. Outside production the test adapter stays available for
+    # local development and tests. AI_PROVIDER=test is honoured only
+    # outside production. Real providers: "ollama" (needs AI_BASE_URL in
+    # production), "openai_compatible"/"vllm"/"cloud" (OpenAI-compatible
+    # HTTP; needs AI_BASE_URL and AI_API_KEY in production). AI_MODEL is
+    # the default model for content/streaming/routing defaults and is
+    # required for agent-loop runs on a real provider.
+    ai_provider: str = Field(default="", alias="AI_PROVIDER")
+    ai_base_url: str = Field(default="", alias="AI_BASE_URL")
+    ai_api_key: str = Field(default="", alias="AI_API_KEY")
+    ai_model: str = Field(default="", alias="AI_MODEL")
+
+    # Core platform middleware (Phase 2). REQUEST_TIMEOUT_SECONDS bounds
+    # a whole request (health probes and the SSE chat stream are exempt;
+    # 0 disables). Default aligns with the agent loop's 300s wall clock
+    # so a synchronous agent/workflow run is not cut off early.
+    # MAX_REQUEST_BODY_BYTES is enforced on actual received bytes,
+    # including chunked encoding (see middleware/body_limit.py).
+    request_timeout_seconds: float = Field(default=300.0, ge=0, alias="REQUEST_TIMEOUT_SECONDS")
+    max_request_body_bytes: int = Field(
+        default=10 * 1024 * 1024, gt=0, alias="MAX_REQUEST_BODY_BYTES"
     )
 
     # Logging
@@ -204,6 +293,17 @@ class Settings(BaseSettings):
         default=900,
         alias="AUTH_RATE_LIMIT_LOCKOUT_SECONDS",
     )
+    # Refresh-token cookie (P3/P29): login/register/refresh also set the
+    # refresh token as an httpOnly cookie scoped to the auth routes, so
+    # a web client can stop persisting it in JS-readable storage. The
+    # token pair is still returned in the body for existing clients
+    # (additive; removing it is a frontend-coordinated change).
+    # AUTH_COOKIE_SECURE unset = Secure in production only.
+    auth_refresh_cookie_name: str = Field(
+        default="omnexa_refresh_token", alias="AUTH_REFRESH_COOKIE_NAME"
+    )
+    auth_cookie_secure: bool | None = Field(default=None, alias="AUTH_COOKIE_SECURE")
+    auth_cookie_samesite: str = Field(default="lax", alias="AUTH_COOKIE_SAMESITE")
 
     def platform_admin_email_set(self) -> frozenset[str]:
         """Parse PLATFORM_ADMIN_EMAILS (comma-separated or JSON list)."""
@@ -224,6 +324,10 @@ class Settings(BaseSettings):
     def is_platform_admin(self, email: str) -> bool:
         """True only when *email* is on the explicit platform-admin allowlist."""
         return email.strip().lower() in self.platform_admin_email_set()
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.lower() == "production"
 
     def sandbox_execution_allowed(self) -> bool:
         """Fail-closed sandbox gate (see SANDBOX_ENABLED above)."""

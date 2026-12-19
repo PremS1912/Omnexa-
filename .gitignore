@@ -265,3 +265,7 @@ Desktop.ini
 .kilo/
 kilo.json
 AGENTS.md
+
+# Playwright artifacts
+apps/web/test-results/
+apps/web/playwright-report/

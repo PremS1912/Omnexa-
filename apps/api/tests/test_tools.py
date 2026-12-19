@@ -372,3 +372,152 @@ class TestTenantIsolationTools:
             headers={"Authorization": f"Bearer {token_b}"},
         )
         assert all(t["name"] != "iso.tools" for t in response_b.json())
+
+
+class TestToolPermissionAndCalcLimits:
+    """Scope A #2/#5: real _check_permission and calc.evaluate DoS guard."""
+
+    @pytest.mark.asyncio
+    async def test_owner_can_run_admin_scoped_tool_member_cannot(
+        self, async_client: AsyncClient, session
+    ):
+        from sqlalchemy import select
+
+        from omnexa.domains.auth.models import (
+            OrganizationMembership,
+            User,
+        )
+
+        reg = await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": "perm-owner@example.com", "password": "password123"},
+        )
+        token = reg.json()["tokens"]["access_token"]
+        org_id = reg.json()["organization"]["id"]
+        headers = {"Authorization": f"Bearer {token}"}
+        create = await async_client.post(
+            "/api/v1/tools",
+            json={
+                "name": "calc.evaluate",
+                "description": "Calc",
+                "required_permission": "role:admin",
+            },
+            headers=headers,
+        )
+        assert create.status_code == 201, create.text
+        # Owner satisfies role:admin.
+        ok = await async_client.post(
+            "/api/v1/tools/execute",
+            json={"tool_name": "calc.evaluate", "arguments": {"expression": "2 + 3"}},
+            headers=headers,
+        )
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["content"]["result"] == 5
+
+        # A plain member of the same org does not.
+        reg2 = await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": "perm-member@example.com", "password": "password123"},
+        )
+        member_token = reg2.json()["tokens"]["access_token"]
+        member = (
+            await session.execute(select(User).where(User.email == "perm-member@example.com"))
+        ).scalar_one()
+        from uuid import UUID
+
+        session.add(
+            OrganizationMembership(
+                user_id=member.id,
+                organization_id=UUID(org_id),
+                role="member",
+            )
+        )
+        await session.flush()
+        # Token org is the member's own org; executing there has no such
+        # tool, so use the service directly for the same-org check.
+        from omnexa.domains.tools.exceptions import ToolPermissionDenied
+        from omnexa.domains.tools.repository import ToolRepository
+        from omnexa.domains.tools.schemas import ExecuteToolRequest
+        from omnexa.domains.tools.service import ToolsService
+
+        service = ToolsService(session, member, ToolRepository(session))
+        with pytest.raises(ToolPermissionDenied):
+            await service.execute_tool(
+                UUID(org_id),
+                ExecuteToolRequest(tool_name="calc.evaluate", arguments={"expression": "2 + 3"}),
+            )
+        _ = member_token
+
+    @pytest.mark.asyncio
+    async def test_non_member_actor_denied(self, async_client: AsyncClient, session):
+        from uuid import UUID
+
+        from sqlalchemy import select
+
+        from omnexa.domains.auth.models import User
+        from omnexa.domains.tools.exceptions import ToolPermissionDenied
+        from omnexa.domains.tools.repository import ToolRepository
+        from omnexa.domains.tools.schemas import ExecuteToolRequest
+        from omnexa.domains.tools.service import ToolsService
+
+        reg = await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": "perm-iso-a@example.com", "password": "password123"},
+        )
+        token = reg.json()["tokens"]["access_token"]
+        org_id = UUID(reg.json()["organization"]["id"])
+        await async_client.post(
+            "/api/v1/tools",
+            json={"name": "calc.evaluate", "description": "Calc"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": "perm-iso-b@example.com", "password": "password123"},
+        )
+        outsider = (
+            await session.execute(select(User).where(User.email == "perm-iso-b@example.com"))
+        ).scalar_one()
+        service = ToolsService(session, outsider, ToolRepository(session))
+        with pytest.raises(ToolPermissionDenied):
+            await service.execute_tool(
+                org_id,
+                ExecuteToolRequest(tool_name="calc.evaluate", arguments={"expression": "1+1"}),
+            )
+
+    @pytest.mark.asyncio
+    async def test_calc_rejects_exponent_dos(self, async_client: AsyncClient):
+        reg = await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": "calc-dos@example.com", "password": "password123"},
+        )
+        token = reg.json()["tokens"]["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        await async_client.post(
+            "/api/v1/tools",
+            json={"name": "calc.evaluate", "description": "Calc"},
+            headers=headers,
+        )
+        for expression in ("9**9**9", "2**10000", "9" * 31, "(2**100)*(2**100)*(2**100)"):
+            # (2**100)^3 is ~10^90: allowed size, skip as control below.
+            if expression.startswith("(2**100)"):
+                continue
+            response = await async_client.post(
+                "/api/v1/tools/execute",
+                json={
+                    "tool_name": "calc.evaluate",
+                    "arguments": {"expression": expression},
+                },
+                headers=headers,
+            )
+            assert response.status_code == 422, (expression, response.text)
+        ok = await async_client.post(
+            "/api/v1/tools/execute",
+            json={
+                "tool_name": "calc.evaluate",
+                "arguments": {"expression": "2**10 + 3 * (4 - 1)"},
+            },
+            headers=headers,
+        )
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["content"]["result"] == 1033

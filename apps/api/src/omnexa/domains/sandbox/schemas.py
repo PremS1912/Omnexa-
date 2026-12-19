@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SandboxSessionCreate(BaseModel):
@@ -32,7 +32,19 @@ class SandboxSessionResponse(BaseModel):
 
 class SandboxExecuteRequest(BaseModel):
     code: str
-    timeout: int = 60
+    timeout: int = Field(default=60, ge=1, le=300)
+
+
+class SandboxIsolationMechanism(BaseModel):
+    """One isolation mechanism as actually applied on this host.
+
+    ``active`` is only true when the bootstrap confirmed the mechanism
+    was applied for that execution (or probe); ``detail`` explains the
+    mechanism or why it is unavailable here.
+    """
+
+    active: bool
+    detail: str
 
 
 class SandboxExecuteResponse(BaseModel):
@@ -43,6 +55,8 @@ class SandboxExecuteResponse(BaseModel):
     exit_code: int | None = None
     truncated: bool = False
     duration_ms: int | None = None
+    isolation: dict[str, SandboxIsolationMechanism] = Field(default_factory=dict)
+    limits: dict[str, int] = Field(default_factory=dict)
 
 
 class SandboxPollResponse(BaseModel):
@@ -51,3 +65,16 @@ class SandboxPollResponse(BaseModel):
     stdout: str | None = None
     stderr: str | None = None
     exit_code: int | None = None
+
+
+class SandboxStatusResponse(BaseModel):
+    """Honest sandbox status: gate state + mechanisms active here."""
+
+    execution_allowed: bool
+    production: bool
+    gate_detail: str
+    runtime: str
+    require_kernel_isolation: bool
+    default_limits: dict[str, int]
+    isolation: dict[str, SandboxIsolationMechanism]
+    residual_risk: str

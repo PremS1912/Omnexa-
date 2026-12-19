@@ -54,6 +54,8 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
             path=str(request.url.path),
             status_code=response.status_code,
             duration_ms=round(duration * 1000, 2),
+            user_id=getattr(request.state, "user_id", None),
+            organization_id=getattr(request.state, "organization_id", None),
         )
         log.info("request")
 

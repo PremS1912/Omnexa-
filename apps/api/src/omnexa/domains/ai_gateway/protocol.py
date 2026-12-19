@@ -96,7 +96,7 @@ class ChatCompletionRequest:
         self,
         *,
         model: str,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],  # tool/assistant turns carry tool_calls, not just str
         temperature: float | None = None,
         max_tokens: int | None = None,
         stream: bool = False,
@@ -138,6 +138,10 @@ class BaseProviderAdapter(ABC):
     """Base class for provider adapters."""
 
     provider_name: str = ""
+    # True for deterministic fakes that must never serve production traffic
+    # (P13 agent loop fails closed on these in production). Real adapters
+    # leave this False; injecting a custom adapter is a trust decision.
+    is_test_double: bool = False
 
     @abstractmethod
     async def chat(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
@@ -160,6 +164,7 @@ class TestProviderAdapter(BaseProviderAdapter):
     """Deterministic test adapter that returns predictable responses."""
 
     provider_name = "test"
+    is_test_double = True
 
     def __init__(self, response_text: str = "Test response") -> None:
         self.response_text = response_text

@@ -275,13 +275,17 @@ class CompetitorService:
                 )
                 for item in payload.rankings
             )
-            comp.metrics_summary = {
+            # Only metrics derived from the supplied rankings (plus any
+            # previously recorded authority_score) -- no invented values.
+            summary: dict[str, Any] = {
                 "organic_keywords_count": kw_count,
                 "average_position": avg_pos,
                 "estimated_monthly_traffic": est_traffic,
-                "authority_score": comp.metrics_summary.get("authority_score", 50.0),
                 "last_updated_at": datetime.now(UTC).isoformat(),
             }
+            if comp.metrics_summary and comp.metrics_summary.get("authority_score") is not None:
+                summary["authority_score"] = comp.metrics_summary["authority_score"]
+            comp.metrics_summary = summary
             await self.session.flush()
 
         return [CompetitorKeywordRankingResponse.model_validate(r) for r in saved]
@@ -333,6 +337,19 @@ class CompetitorService:
             kw = o.entity_id.strip().lower()
             org_rankings[kw] = o.value
 
+        # Real GSC impressions per query: the only honest "volume" we
+        # have for org-only keywords (difficulty stays unknown).
+        org_impressions: dict[str, float] = {}
+        imp_obs, _ = await self.seo_repository.list_metric_observations(
+            organization_id=organization_id,
+            entity_type="query",
+            metric="impressions",
+            limit=500,
+        )
+        for o in imp_obs:
+            kw = o.entity_id.strip().lower()
+            org_impressions[kw] = org_impressions.get(kw, 0.0) + o.value
+
         # 4. Group all keywords
         keyword_data: dict[str, dict[str, Any]] = {}
 
@@ -344,6 +361,7 @@ class CompetitorService:
                 keyword_data[kw] = {
                     "search_volume": r.search_volume,
                     "difficulty": r.difficulty,
+                    "volume_source": "competitor_rankings",
                     "competitor_positions": {},
                 }
             keyword_data[kw]["competitor_positions"][
@@ -352,12 +370,17 @@ class CompetitorService:
             if r.search_volume > keyword_data[kw]["search_volume"]:
                 keyword_data[kw]["search_volume"] = r.search_volume
 
-        # Include org keywords that competitors might not rank for
+        # Include org keywords that competitors might not rank for.
+        # Volume = real GSC impressions when synced, else unknown (None);
+        # difficulty is unknown without a keyword data source. No
+        # fabricated baseline values.
         for kw, _pos in org_rankings.items():
             if kw not in keyword_data:
+                impressions = org_impressions.get(kw)
                 keyword_data[kw] = {
-                    "search_volume": 100,  # default baseline
-                    "difficulty": 30.0,
+                    "search_volume": int(impressions) if impressions is not None else None,
+                    "difficulty": None,
+                    "volume_source": "gsc_impressions" if impressions is not None else None,
                     "competitor_positions": {},
                 }
 
@@ -400,8 +423,12 @@ class CompetitorService:
 
             vol = d["search_volume"]
             diff = d["difficulty"]
-            opp_score = round((vol / 100.0) * (1.0 - (diff / 100.0)) * pos_factor, 2)
-            if opp_score >= 10.0:
+            opp_score = (
+                round((vol / 100.0) * (1.0 - (diff / 100.0)) * pos_factor, 2)
+                if vol is not None and diff is not None
+                else None
+            )
+            if opp_score is not None and opp_score >= 10.0:
                 top_opps += 1
 
             gap_items.append(
@@ -409,6 +436,7 @@ class CompetitorService:
                     keyword=kw,
                     search_volume=vol,
                     difficulty=diff,
+                    volume_source=d.get("volume_source"),
                     org_position=org_pos,
                     competitor_positions=comp_positions,
                     best_competitor_position=best_comp_pos,
@@ -417,7 +445,7 @@ class CompetitorService:
                 )
             )
 
-        gap_items.sort(key=lambda x: x.opportunity_score, reverse=True)
+        gap_items.sort(key=lambda x: x.opportunity_score or 0.0, reverse=True)
 
         return KeywordGapAnalysisResponse(
             summary=KeywordGapSummary(
@@ -482,7 +510,7 @@ class CompetitorService:
                             topic=topic_title,
                             competitor_domains=[comp.domain],
                             competitor_sample_urls=[p.url],
-                            estimated_search_potential=250,
+                            estimated_search_potential=None,  # unknown without keyword data
                             gap_severity="high" if p.status_code == 200 else "medium",
                             recommended_action=f"Create a high-quality guide on '{topic_title}' targeting competitor topic cluster",
                         )
@@ -498,9 +526,8 @@ class CompetitorService:
                         ContentGapItem(
                             topic=r.keyword.title(),
                             competitor_domains=[comp.domain],
-                            competitor_sample_urls=[
-                                r.url or f"https://{comp.domain}/{r.keyword.replace(' ', '-')}"
-                            ],
+                            # Only real recorded URLs; never a guessed slug URL.
+                            competitor_sample_urls=[r.url] if r.url else [],
                             estimated_search_potential=r.search_volume,
                             gap_severity="critical" if r.position <= 3.0 else "high",
                             recommended_action=f"Publish target landing page targeting '{r.keyword}' (Competitor ranks #{int(r.position)})",
@@ -547,12 +574,24 @@ class CompetitorService:
             limit=500,
         )
         org_positions = {o.entity_id.strip().lower(): o.value for o in org_obs}
+        imp_obs, _ = await self.seo_repository.list_metric_observations(
+            organization_id=organization_id,
+            entity_type="query",
+            metric="impressions",
+            limit=500,
+        )
+        org_impressions: dict[str, float] = {}
+        for o in imp_obs:
+            kw = o.entity_id.strip().lower()
+            org_impressions[kw] = org_impressions.get(kw, 0.0) + o.value
 
         org_vis = 0.0
         org_ranked_kws = 0
         for kw in target_kws:
             if kw in org_positions:
-                org_vis += _ctr_weight(org_positions[kw]) * 100.0
+                # Visibility weighted by real GSC impressions; unknown
+                # impressions contribute 0, not an invented volume.
+                org_vis += _ctr_weight(org_positions[kw]) * org_impressions.get(kw, 0.0)
                 org_ranked_kws += 1
 
         all_comp_rankings = await self.repository.get_rankings_for_competitors(organization_id)
@@ -563,8 +602,9 @@ class CompetitorService:
             cid = str(r.competitor_id)
             kw = r.keyword.strip().lower()
             if kw in target_kws or not target_kws:
+                # Unknown search volume contributes 0, not an invented 100.
                 comp_vis_map[cid] = comp_vis_map.get(cid, 0.0) + _ctr_weight(r.position) * (
-                    r.search_volume or 100
+                    r.search_volume or 0
                 )
                 comp_ranked_kws[cid] = comp_ranked_kws.get(cid, 0) + 1
 
@@ -574,7 +614,7 @@ class CompetitorService:
 
         domains: list[ShareOfVoiceItem] = [
             ShareOfVoiceItem(
-                domain="your-domain.com",
+                domain=None,
                 is_organization=True,
                 competitor_id=None,
                 total_keywords_ranked=org_ranked_kws,
@@ -609,7 +649,7 @@ class CompetitorService:
     async def get_competitor_benchmark(
         self, organization_id: UUID, site_id: UUID | None = None
     ) -> CompetitorBenchmarkResponse:
-        org_domain = "your-domain.com"
+        org_domain: str | None = None
         org_perf = None
         org_crawl = None
 
@@ -623,40 +663,44 @@ class CompetitorService:
                     )
                 org_perf = await self.seo_service.get_site_performance(organization_id, site_id)
 
+        # Unmeasured metrics stay None (unavailable); nothing here is
+        # filled in with a plausible-looking default.
+        org_traffic = None
+        if org_perf is not None and org_perf.summary.get("total_clicks") is not None:
+            org_traffic = float(org_perf.summary["total_clicks"])
         items: list[CompetitorBenchmarkItem] = [
             CompetitorBenchmarkItem(
                 domain=org_domain,
                 name="Your Site",
                 is_organization=True,
                 competitor_id=None,
-                seo_technical_score=org_crawl.seo_score if org_crawl else 92.0,
-                average_response_time_ms=180.0,
-                total_indexed_pages=org_crawl.total_pages_indexable if org_crawl else 45,
-                total_organic_keywords=25,
-                estimated_monthly_traffic=(
-                    float(org_perf.summary.get("total_clicks", 500.0)) if org_perf else 500.0
-                ),
-                average_position=12.4,
-                authority_score=60.0,
+                seo_technical_score=org_crawl.seo_score if org_crawl else None,
+                average_response_time_ms=None,
+                total_indexed_pages=org_crawl.total_pages_indexable if org_crawl else None,
+                total_organic_keywords=None,
+                estimated_monthly_traffic=org_traffic,
+                average_position=None,
+                authority_score=None,
             )
         ]
 
         comps, _ = await self.repository.list_competitors(organization_id, limit=50)
         for c in comps:
             summary = c.metrics_summary or {}
+            traffic = summary.get("estimated_monthly_traffic")
             items.append(
                 CompetitorBenchmarkItem(
                     domain=c.domain,
                     name=c.name,
                     is_organization=False,
                     competitor_id=c.id,
-                    seo_technical_score=summary.get("seo_technical_score", 85.0),
-                    average_response_time_ms=summary.get("average_response_time_ms", 240.0),
-                    total_indexed_pages=summary.get("total_indexed_pages", 120),
-                    total_organic_keywords=summary.get("organic_keywords_count", 0),
-                    estimated_monthly_traffic=float(summary.get("estimated_monthly_traffic", 0.0)),
-                    average_position=summary.get("average_position", 18.5),
-                    authority_score=summary.get("authority_score", 55.0),
+                    seo_technical_score=summary.get("seo_technical_score"),
+                    average_response_time_ms=summary.get("average_response_time_ms"),
+                    total_indexed_pages=summary.get("total_indexed_pages"),
+                    total_organic_keywords=summary.get("organic_keywords_count"),
+                    estimated_monthly_traffic=(float(traffic) if traffic is not None else None),
+                    average_position=summary.get("average_position"),
+                    authority_score=summary.get("authority_score"),
                 )
             )
 
@@ -678,7 +722,7 @@ class CompetitorService:
         # 1. Analyze keyword gaps for high-opportunity threats
         gaps_resp = await self.analyze_keyword_gaps(organization_id)
         for gap in gaps_resp.gaps[:5]:
-            if gap.gap_type == "missing_keywords" and gap.opportunity_score >= 10.0:
+            if gap.gap_type == "missing_keywords" and (gap.opportunity_score or 0.0) >= 10.0:
                 sig = MarketSignalModel(
                     organization_id=organization_id,
                     market_id=payload.market_id if payload else None,
@@ -686,7 +730,12 @@ class CompetitorService:
                     title=f"High Opportunity Keyword Missing: '{gap.keyword}'",
                     description=(
                         f"Competitors hold strong rankings (best #{int(gap.best_competitor_position or 1)}) "
-                        f"for '{gap.keyword}' with search volume {gap.search_volume}."
+                        f"for '{gap.keyword}'"
+                        + (
+                            f" with search volume {gap.search_volume}."
+                            if gap.search_volume is not None
+                            else " (search volume unknown)."
+                        )
                     ),
                     severity="high",
                     entity_type="keyword",
@@ -715,8 +764,12 @@ class CompetitorService:
                     signal_type="competitor_tech_shift",
                     title=f"Competitor Keyword Surge: {c.name}",
                     description=(
-                        f"{c.name} ({c.domain}) now ranks for {kw_count} organic search terms "
-                        f"with estimated traffic of {summary.get('estimated_monthly_traffic', 0)}."
+                        f"{c.name} ({c.domain}) now ranks for {kw_count} organic search terms"
+                        + (
+                            f" with estimated traffic of {summary['estimated_monthly_traffic']}."
+                            if summary.get("estimated_monthly_traffic") is not None
+                            else "."
+                        )
                     ),
                     severity="medium",
                     entity_type="competitor",

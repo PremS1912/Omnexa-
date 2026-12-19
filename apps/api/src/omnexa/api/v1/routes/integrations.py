@@ -20,7 +20,7 @@ from omnexa.domains.integrations.schemas import (
     OAuthStartResponse,
     WebhookResponse,
 )
-from omnexa.domains.integrations.service import IntegrationService
+from omnexa.domains.integrations.service import IntegrationService, provider_availability
 from omnexa.domains.integrations.webhooks import WebhookProcessor
 from omnexa.domains.jobs.schemas import JobCreate, JobResponse
 
@@ -31,8 +31,16 @@ webhook_router = APIRouter(tags=["Webhooks"])
 @router.get("/integrations", response_model=list[IntegrationDefinitionResponse])
 async def list_integrations(
     service: Annotated[IntegrationService, Depends(get_integration_service)],
-) -> list[Any]:
-    return await service.list_definitions()
+) -> list[IntegrationDefinitionResponse]:
+    definitions = await service.list_definitions()
+    responses: list[IntegrationDefinitionResponse] = []
+    for definition in definitions:
+        configured, reason = provider_availability(definition.key)
+        response = IntegrationDefinitionResponse.model_validate(definition)
+        response.configured = configured
+        response.unavailable_reason = reason
+        responses.append(response)
+    return responses
 
 
 @router.post(

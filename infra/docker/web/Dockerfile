@@ -1,10 +1,11 @@
-# Build stage
-FROM node:20.12-alpine AS builder
+# Build stage. Node 22 LTS (20.12 was EOL); dependencies install with
+# npm ci from the committed package-lock.json, never floating.
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
 # Install dependencies
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json ./
 COPY packages/config/package.json packages/config/
 COPY packages/contracts/package.json packages/contracts/
 COPY apps/web/package.json apps/web/
@@ -22,7 +23,7 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build --workspace=@omnexa/web
 
 # Production stage
-FROM node:20.12-alpine AS runner
+FROM node:22-alpine AS runner
 
 WORKDIR /app
 

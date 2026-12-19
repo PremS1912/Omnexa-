@@ -38,6 +38,16 @@ const nextConfig = {
         source: '/api/:path*',
         destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/:path*`,
       },
+      {
+        // Health probes live at the API root, not under /api; without
+        // these the web client /healthz + /readyz calls 404 on Next.
+        source: '/healthz',
+        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/healthz`,
+      },
+      {
+        source: '/readyz',
+        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/readyz`,
+      },
     ];
   },
 };

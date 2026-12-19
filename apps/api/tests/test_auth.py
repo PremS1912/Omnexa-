@@ -1,5 +1,7 @@
 """Auth endpoint tests."""
 
+import uuid
+
 import pytest
 from httpx import AsyncClient
 
@@ -147,3 +149,71 @@ class TestAuthMe:
     async def test_me_no_token(self, async_client: AsyncClient):
         response = await async_client.get("/api/v1/auth/me")
         assert response.status_code == 401
+
+
+class TestLoginLockout:
+    """Scope A #5: AUTH_RATE_LIMIT_* lockout is wired, not just config."""
+
+    @pytest.mark.asyncio
+    async def test_lockout_after_max_failures_blocks_correct_password(
+        self, async_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    ):
+        from omnexa.core.config import settings
+        from omnexa.domains.auth.service import login_attempt_tracker
+
+        login_attempt_tracker.reset()
+        # DB-backed lockout commits: unique emails keep reruns green.
+        suffix = uuid.uuid4().hex[:10]
+        email = f"lockout-{suffix}@example.com"
+        other_email = f"lockout-other-{suffix}@example.com"
+        monkeypatch.setattr(settings, "auth_rate_limit_login_max", 3)
+        monkeypatch.setattr(settings, "auth_rate_limit_login_window_seconds", 900)
+        monkeypatch.setattr(settings, "auth_rate_limit_lockout_seconds", 900)
+        try:
+            reg = await async_client.post(
+                "/api/v1/auth/register",
+                json={"email": email, "password": "password123"},
+            )
+            assert reg.status_code == 201
+            for _ in range(3):
+                bad = await async_client.post(
+                    "/api/v1/auth/login",
+                    json={"email": email, "password": "wrong-password"},
+                )
+                assert bad.status_code == 401
+            # Locked: even the correct password is refused.
+            locked = await async_client.post(
+                "/api/v1/auth/login",
+                json={"email": email, "password": "password123"},
+            )
+            assert locked.status_code == 401
+            # A different account from the same client is unaffected.
+            other = await async_client.post(
+                "/api/v1/auth/register",
+                json={"email": other_email, "password": "password123"},
+            )
+            assert other.status_code == 201
+            ok = await async_client.post(
+                "/api/v1/auth/login",
+                json={"email": other_email, "password": "password123"},
+            )
+            assert ok.status_code == 200
+        finally:
+            login_attempt_tracker.reset()
+
+    def test_tracker_window_and_success_reset(self, monkeypatch: pytest.MonkeyPatch):
+        from omnexa.core.config import settings
+        from omnexa.domains.auth.service import LoginAttemptTracker
+
+        monkeypatch.setattr(settings, "auth_rate_limit_login_max", 2)
+        monkeypatch.setattr(settings, "auth_rate_limit_login_window_seconds", 900)
+        monkeypatch.setattr(settings, "auth_rate_limit_lockout_seconds", 900)
+        tracker = LoginAttemptTracker()
+        assert tracker.record_failure("a@example.com", "1.2.3.4") is False
+        tracker.record_success("a@example.com", "1.2.3.4")
+        assert tracker.record_failure("a@example.com", "1.2.3.4") is False
+        assert tracker.is_locked("a@example.com", "1.2.3.4") is False
+        assert tracker.record_failure("a@example.com", "1.2.3.4") is True
+        assert tracker.is_locked("a@example.com", "1.2.3.4") is True
+        # Lock is scoped to the attacking IP.
+        assert tracker.is_locked("a@example.com", "5.6.7.8") is False

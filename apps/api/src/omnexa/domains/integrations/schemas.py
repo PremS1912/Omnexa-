@@ -49,6 +49,12 @@ class IntegrationDefinitionResponse(BaseModel):
     webhook_support: bool
     documentation_url: str
     is_active: bool
+    # Honest availability (P17/P19): False when the operator has not
+    # configured this provider's OAuth client; live data then cannot
+    # be fetched and start_oauth fails closed. Reason names the env
+    # vars to set, never their values.
+    configured: bool = False
+    unavailable_reason: str | None = None
 
 
 class ConnectionCreate(BaseModel):

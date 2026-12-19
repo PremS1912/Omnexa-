@@ -227,3 +227,33 @@ class TestMessages:
             headers={"Authorization": f"Bearer {token_b}"},
         )
         assert response.status_code == 404
+
+
+class TestProjectTenantIsolation:
+    """Scope A #5: GET /projects/{id} must not leak across tenants."""
+
+    @pytest.mark.asyncio
+    async def test_get_project_from_other_org_is_404(self, async_client: AsyncClient):
+        reg_a = await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": "proj-iso-a@example.com", "password": "password123"},
+        )
+        token_a = reg_a.json()["tokens"]["access_token"]
+        create = await async_client.post(
+            "/api/v1/projects",
+            json={"name": "Org A Secret Project"},
+            headers={"Authorization": f"Bearer {token_a}"},
+        )
+        project_id = create.json()["id"]
+
+        reg_b = await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": "proj-iso-b@example.com", "password": "password123"},
+        )
+        token_b = reg_b.json()["tokens"]["access_token"]
+        response = await async_client.get(
+            f"/api/v1/projects/{project_id}",
+            headers={"Authorization": f"Bearer {token_b}"},
+        )
+        assert response.status_code == 404
+        assert "Org A Secret Project" not in response.text

@@ -41,6 +41,10 @@ def _resolve_test_database_url() -> str:
 
 if "AUTH_ACCESS_TOKEN_SECRET" not in os.environ:
     os.environ["AUTH_ACCESS_TOKEN_SECRET"] = "dev-only-not-real"
+if "FILES_LOCAL_DIR" not in os.environ:
+    import tempfile
+
+    os.environ["FILES_LOCAL_DIR"] = tempfile.mkdtemp(prefix="omnexa-test-files-")
 if "INTEGRATION_ENCRYPTION_KEY" not in os.environ:
     os.environ["INTEGRATION_ENCRYPTION_KEY"] = "012345678901234567890123456789012345678901"
 
@@ -144,6 +148,9 @@ def _reset_database() -> None:
             "feature_flags",
         ):
             conn.execute(text(f"DROP TABLE IF EXISTS {table} CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS document_chunks CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS stored_files CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS memory_records CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS alembic_version CASCADE"))
         conn.commit()
     sync_engine.dispose()

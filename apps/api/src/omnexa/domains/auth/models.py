@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -99,3 +99,21 @@ class RefreshToken(Base):
 
     user: Mapped["User"] = relationship(back_populates="refresh_tokens")
     organization: Mapped["Organization"] = relationship(back_populates="refresh_tokens")
+
+
+class LoginLockout(Base):
+    """DB-backed failed-login lockout (P3/P29, migration 0024).
+
+    One row per (email, client IP) key, stored only as a SHA-256 hash
+    so the table is not a list of attacked emails/IPs. Shared across
+    API replicas, unlike the former in-memory tracker.
+    """
+
+    __tablename__ = "login_lockouts"
+
+    id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
+    key_hash = mapped_column(String(64), nullable=False, unique=True, index=True)
+    failure_count = mapped_column(Integer(), nullable=False, default=0)
+    window_started_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    locked_until = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)

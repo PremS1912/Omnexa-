@@ -1,6 +1,20 @@
 # Memory Architecture
 
-**Status:** M0 — governance. Memory is introduced in Phase 9. Nothing here exists yet.
+**Status:** Phase 9 core implemented 19 December 2026 (explicit-write slice).
+
+Implemented: one `memory_records` table scoped by organisation **and** user;
+explicit writes only (no implicit/model/document memorisation — there is no
+such `source`); kinds (`fact`/`preference`/`decision`/`note`/`summary`);
+provenance (`source` + optional `source_ref`); confidence; optional expiry
+(expired records are invisible to every read); user-visible list/get/patch,
+idempotent hard delete; keyword search ranked by matched terms; and
+`MemoryService.recall_for_context(org, user, query, limit)` with scope-first
+filtering and a bounded limit for context assembly.
+
+Not yet implemented (honest limits): semantic/vector retrieval (no embeddings
+are stored), conversation compaction, project/agent-scoped layers, automatic
+distillation (off by design), export, and purge scheduling for expired rows.
+The design below remains the target for those layers.
 
 ---
 

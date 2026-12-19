@@ -12,5 +12,4 @@ regexes = [
   '''ci-test-secret''',
   '''ci-integration-secret''',
   '''01234567890123456789012345678901''',
-  '''BEGIN \(?:RSA \|EC \|OPENSSH \)?PRIVATE KEY''',
 ]

@@ -358,7 +358,8 @@ async def test_grounded_draft_generation_with_citations_and_approval(session: As
     )
     cit = await service.add_citation(org.id, draft.id, cit_create)
     assert cit.source_domain == "seo"
-    assert cit.is_verified is True
+    # Citations are unverified by default until checked against source.
+    assert cit.is_verified is False
 
     # 4. Record Approval Decision
     user = User(

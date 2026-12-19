@@ -7,9 +7,7 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnexa.db.session import get_session
-from omnexa.domains.ai_gateway.adapters import CloudProviderAdapter
-from omnexa.domains.ai_gateway.protocol import TestProviderAdapter
-from omnexa.domains.ai_gateway.service import GatewayService
+from omnexa.domains.ai_gateway.service import GatewayService, build_gateway_service
 from omnexa.domains.auth.deps import get_current_user, resolve_member_organization_id
 from omnexa.domains.auth.models import User
 from omnexa.domains.content.service import ContentService
@@ -29,13 +27,8 @@ async def get_organization_id(
 
 
 def get_gateway_service() -> GatewayService:
-    """Dependency provider for GatewayService."""
-    service = GatewayService()
-    test_adapter = TestProviderAdapter()
-    service.register(test_adapter)
-    cloud_adapter = CloudProviderAdapter()
-    service.register(cloud_adapter)
-    return service
+    """Gateway wired from settings (production fails closed, no fakes)."""
+    return build_gateway_service()
 
 
 async def get_content_service(

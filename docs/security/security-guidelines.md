@@ -154,6 +154,14 @@ query = f"SELECT * FROM users WHERE name = '{model_output}'"
   - CPU, memory, process count, file size, and wall-clock limits
   - Output captured with size limits and treated as untrusted
   - Ephemeral lifecycle — destroyed after the run
+- Until the container runtime exists, the subprocess runtime implements
+  these controls with layered kernel isolation (namespaces/chroot where
+  permitted, Landlock, seccomp, rlimits, uid drop) and reports per-execution
+  which mechanisms were actually active; production stays fail-closed behind
+  `SANDBOX_ENABLED` + `SANDBOX_UNSAFE_SUBPROCESS_ACK`. See
+  [sandbox-isolation.md](sandbox-isolation.md) for the mechanism table,
+  fallback matrix, and residual risk — a container/VM is still recommended
+  for untrusted multi-tenant execution.
 - Execution is a `write`-class action subject to normal permission checks and approval.
 - Crawler fetchers and browser sessions also run outside the API process, with the same isolation
   principles.

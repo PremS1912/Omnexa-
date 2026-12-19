@@ -1,6 +1,5 @@
 """Conversation domain repositories."""
 
-import json
 from typing import Any
 from uuid import UUID
 
@@ -119,6 +118,6 @@ class MessageRepository:
         message = await self.get_by_id(message_id)
         if message is None:
             return None
-        message.metadata_json = json.dumps(metadata) if metadata else None
+        message.metadata_json = dict(metadata) if metadata else None
         await self.session.flush()
         return message

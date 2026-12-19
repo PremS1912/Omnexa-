@@ -28,9 +28,10 @@ class ContentCitationCreate(BaseModel):
         default=None, description="Section heading or paragraph anchor"
     )
     is_verified: bool = Field(
-        default=True, description="Whether citation is verified against source"
+        default=False,
+        description="Whether citation is verified against source (default: not verified)",
     )
-    confidence_score: float = Field(default=1.0, ge=0.0, le=1.0)
+    confidence_score: float = Field(default=0.0, ge=0.0, le=1.0, description="0 = unknown/unscored")
 
 
 class ContentCitationResponse(BaseModel):

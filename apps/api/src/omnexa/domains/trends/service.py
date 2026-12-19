@@ -28,6 +28,7 @@ from omnexa.domains.trends.schemas import (
     TrendSignalCreateRequest,
     TrendSignalListResponse,
     TrendSignalResponse,
+    TrendSignalSyncResponse,
     TrendWatchlistCreateRequest,
     TrendWatchlistListResponse,
     TrendWatchlistResponse,
@@ -138,6 +139,126 @@ class TrendService:
             res = await self.ingest_signal(organization_id, s)
             results.append(res)
         return results
+
+    async def sync_signals_from_gsc(
+        self,
+        organization_id: UUID,
+        *,
+        region: str = "GLOBAL",
+        language: str = "en",
+        limit: int = 500,
+    ) -> TrendSignalSyncResponse:
+        """Ingest trend signals from real Google Search Console data (P21).
+
+        Source: ``seo_metric_observations`` query/impressions rows written
+        by the GSC sync (P19, via the integrations executor with the
+        org's own Google credentials). Each (query, ISO week) becomes one
+        signal with raw_volume = summed impressions. Without a GSC
+        connection or synced observations this returns an honest
+        ``unavailable`` state and creates nothing — signals are never
+        fabricated. Re-running is idempotent (existing signals skipped).
+        """
+        from sqlalchemy import select
+
+        from omnexa.domains.seo.models import SEOMetricObservationModel
+        from omnexa.domains.seo.repository import SEORepository
+        from omnexa.domains.trends.models import TrendSignalModel
+
+        sites, _ = await SEORepository(self.session).list_sites(organization_id)
+        if not any(site.gsc_connection_id for site in sites):
+            return TrendSignalSyncResponse(
+                status="unavailable",
+                source="google_search_console",
+                created_count=0,
+                skipped_existing_count=0,
+                observations_seen=0,
+                reason=(
+                    "No Google Search Console connection for this "
+                    "organization; connect GSC and sync SEO data first."
+                ),
+            )
+
+        result = await self.session.execute(
+            select(SEOMetricObservationModel)
+            .where(
+                SEOMetricObservationModel.organization_id == organization_id,
+                SEOMetricObservationModel.entity_type == "query",
+                SEOMetricObservationModel.metric == "impressions",
+                SEOMetricObservationModel.source == "google_search_console",
+            )
+            .order_by(SEOMetricObservationModel.time_bucket.asc())
+            .limit(limit)
+        )
+        observations = list(result.scalars().all())
+        if not observations:
+            return TrendSignalSyncResponse(
+                status="unavailable",
+                source="google_search_console",
+                created_count=0,
+                skipped_existing_count=0,
+                observations_seen=0,
+                reason="GSC connected but no query impressions synced yet; run an SEO GSC sync first.",
+            )
+
+        # Aggregate impressions per (query, ISO week).
+        aggregated: dict[tuple[str, str], dict[str, object]] = {}
+        for obs in observations:
+            try:
+                day = datetime.strptime(obs.time_bucket[:10], "%Y-%m-%d")
+            except ValueError:
+                continue
+            year, week, _ = day.isocalendar()
+            bucket = f"{year}-W{week:02d}"
+            key = (_slugify(obs.entity_id), bucket)
+            entry = aggregated.setdefault(
+                key,
+                {"topic": obs.entity_id, "volume": 0.0, "observed_at": day},
+            )
+            entry["volume"] = float(entry["volume"]) + float(obs.value)  # type: ignore[arg-type]
+            if day > entry["observed_at"]:  # type: ignore[operator]
+                entry["observed_at"] = day
+
+        existing_result = await self.session.execute(
+            select(TrendSignalModel.topic_key, TrendSignalModel.time_bucket).where(
+                TrendSignalModel.organization_id == organization_id,
+                TrendSignalModel.source == "google_search_console",
+            )
+        )
+        existing = {(row[0], row[1]) for row in existing_result.all()}
+
+        created = 0
+        skipped = 0
+        for (topic_key, bucket), entry in sorted(aggregated.items()):
+            if (topic_key, bucket) in existing:
+                skipped += 1
+                continue
+            cluster = await self.repo.get_cluster_by_key(organization_id, topic_key)
+            await self.repo.create_signal(
+                organization_id=organization_id,
+                topic=str(entry["topic"]),
+                topic_key=topic_key,
+                region=region,
+                language=language,
+                source="google_search_console",
+                raw_volume=float(entry["volume"]),  # type: ignore[arg-type]
+                audience=None,
+                time_bucket=bucket,
+                observed_at=entry["observed_at"],  # type: ignore[arg-type]
+                raw_metadata={
+                    "metric": "impressions",
+                    "derived_from": "seo_metric_observations",
+                },
+                cluster_id=cluster.id if cluster else None,
+            )
+            created += 1
+        await self.session.commit()
+        return TrendSignalSyncResponse(
+            status="completed",
+            source="google_search_console",
+            created_count=created,
+            skipped_existing_count=skipped,
+            observations_seen=len(observations),
+        )
 
     async def list_signals(
         self,
