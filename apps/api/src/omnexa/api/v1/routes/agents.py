@@ -6,8 +6,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from starlette.requests import Request
 
-from omnexa.domains.agents.deps import get_agents_service, get_organization_id
-from omnexa.domains.agents.models import AgentDefinition, AgentRun, AgentStep
+from omnexa.domains.agents.deps import (
+    get_agent_orchestrator,
+    get_agents_service,
+    get_organization_id,
+)
+from omnexa.domains.agents.models import AgentDefinition, AgentDelegation, AgentRun, AgentStep
+from omnexa.domains.agents.orchestrator import AgentOrchestrator
 from omnexa.domains.agents.schemas import (
     AgentDefinitionCreate,
     AgentDefinitionResponse,
@@ -15,6 +20,10 @@ from omnexa.domains.agents.schemas import (
     AgentRunCreate,
     AgentRunResponse,
     AgentStepResponse,
+    DelegateRequest,
+    DelegationResponse,
+    OrchestrateRequest,
+    OrchestrationResponse,
     ResumeRunRequest,
 )
 from omnexa.domains.agents.service import AgentsService
@@ -102,6 +111,60 @@ async def get_steps(
 ) -> list[AgentStep]:
     steps = await service.get_steps(run_id)
     return steps
+
+
+@router.post("/runs/{run_id}/delegate", response_model=DelegationResponse, status_code=201)
+async def delegate_run(
+    run_id: uuid.UUID,
+    request: Request,
+    data: DelegateRequest,
+    user: User = Depends(get_current_user),
+    orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
+) -> AgentDelegation:
+    org_id = await get_organization_id(request)
+    return await orchestrator.delegate(org_id, run_id, data)
+
+
+@router.post("/runs/{run_id}/orchestrate", response_model=OrchestrationResponse)
+async def orchestrate_run(
+    run_id: uuid.UUID,
+    request: Request,
+    data: OrchestrateRequest,
+    user: User = Depends(get_current_user),
+    orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
+) -> OrchestrationResponse:
+    org_id = await get_organization_id(request)
+    delegations = await orchestrator.orchestrate(org_id, run_id, data.delegations, data.mode)
+    completed = sum(1 for d in delegations if d.status == "completed")
+    return OrchestrationResponse(
+        parent_run_id=run_id,
+        mode=data.mode,
+        delegations=[DelegationResponse.model_validate(d) for d in delegations],
+        completed=completed,
+        failed=len(delegations) - completed,
+    )
+
+
+@router.get("/runs/{run_id}/delegations", response_model=list[DelegationResponse])
+async def list_delegations(
+    run_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(get_current_user),
+    orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
+) -> list[AgentDelegation]:
+    org_id = await get_organization_id(request)
+    return await orchestrator.list_delegations(org_id, run_id)
+
+
+@router.get("/runs/{run_id}/children", response_model=list[AgentRunResponse])
+async def list_children(
+    run_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(get_current_user),
+    orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
+) -> list[AgentRun]:
+    org_id = await get_organization_id(request)
+    return await orchestrator.list_children(org_id, run_id)
 
 
 @router.get("/{agent_id}", response_model=AgentDefinitionResponse)

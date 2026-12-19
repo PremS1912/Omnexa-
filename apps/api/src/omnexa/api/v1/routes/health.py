@@ -1,8 +1,8 @@
 """Health check routes."""
 
-import re
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
 
 import psycopg
 from fastapi import APIRouter
@@ -43,21 +43,19 @@ async def readyz() -> dict[str, Any]:
 
 def _check_database_connection() -> None:
     """Check database connectivity using sync psycopg (avoids event loop issues on Windows)."""
-    url = settings.database_url
-    match = re.match(
-        r"postgresql(?:\+psycopg)?://([^:]+):([^@]+)@([^:]+):(\d+)/(.+)",
-        url,
-    )
-    if not match:
-        raise ValueError(f"Cannot parse DATABASE_URL: {url}")
+    parsed = urlparse(settings.database_url)
+    # Unix-socket URLs carry the socket directory in ?host=, not the netloc.
+    socket_host = parse_qs(parsed.query).get("host", [None])[0]
+    host = parsed.hostname or socket_host
+    if parsed.scheme not in {"postgresql", "postgresql+psycopg"} or not host:
+        raise ValueError("Cannot parse DATABASE_URL")
 
-    user, password, host, port, dbname = match.groups()
     conn = psycopg.connect(
         host=host,
-        port=int(port),
-        user=user,
-        password=password,
-        dbname=dbname,
+        port=parsed.port or 5432,
+        user=unquote(parsed.username) if parsed.username else None,
+        password=unquote(parsed.password) if parsed.password else None,
+        dbname=parsed.path.lstrip("/") or None,
         connect_timeout=3,
     )
     conn.close()

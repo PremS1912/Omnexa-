@@ -149,7 +149,9 @@ class OllamaAdapter(BaseProviderAdapter):
     def _get_client(self, timeout: float) -> httpx.AsyncClient:
         if self._custom_client is not None:
             return self._custom_client
-        return httpx.AsyncClient(timeout=httpx.Timeout(timeout), follow_redirects=False)
+        return httpx.AsyncClient(
+            timeout=httpx.Timeout(timeout), follow_redirects=False, trust_env=False
+        )
 
     async def chat(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         timeout = request.timeout or self.default_timeout
@@ -344,7 +346,9 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
     def _get_client(self, timeout: float) -> httpx.AsyncClient:
         if self._custom_client is not None:
             return self._custom_client
-        return httpx.AsyncClient(timeout=httpx.Timeout(timeout), follow_redirects=False)
+        return httpx.AsyncClient(
+            timeout=httpx.Timeout(timeout), follow_redirects=False, trust_env=False
+        )
 
     def _get_headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}

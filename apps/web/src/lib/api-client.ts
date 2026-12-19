@@ -1,4 +1,5 @@
 import type {
+  AgentRunResponse,
   HealthResponse,
   JobListParams,
   JobListResponse,
@@ -188,6 +189,10 @@ export const apiClient = {
     const queryString = searchParams.toString();
     const url = `${API_BASE}/api/v1/jobs${queryString ? `?${queryString}` : ''}`;
     return fetchJson<JobListResponse>(url);
+  },
+
+  async getAgentRuns(): Promise<AgentRunResponse[]> {
+    return fetchJson<AgentRunResponse[]>(`${API_BASE}/api/v1/agents/runs`);
   },
 };
 

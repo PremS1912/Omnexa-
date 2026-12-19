@@ -53,6 +53,26 @@ class AgentCompleted(AgentError):
     message = "Agent run completed."
 
 
+class DelegationNotAllowed(AgentError):
+    code = "agent.delegation_not_allowed"
+    message = "This agent run is not allowed to delegate."
+
+
+class DelegationScopeError(AgentError):
+    code = "agent.delegation_scope"
+    message = "Delegated scope exceeds the parent agent's permissions."
+
+
+class DelegationLimitExceeded(AgentError):
+    code = "agent.delegation_limit"
+    message = "Delegation depth or fan-out limit exceeded."
+
+
+class ToolNotInDelegationScope(AgentError):
+    code = "agent.tool_not_in_delegation_scope"
+    message = "Tool is outside this delegated run's scope."
+
+
 class MemoryPortMissing(AgentError):
     code = "agent.memory_port_missing"
     message = "Memory port not configured."

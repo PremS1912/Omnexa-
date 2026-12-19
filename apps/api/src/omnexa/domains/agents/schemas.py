@@ -18,6 +18,7 @@ class AgentDefinitionCreate(BaseModel):
     max_tool_calls: int = Field(default=20, ge=1)
     max_cost: float = Field(default=10.00, ge=0)
     completion_criteria: str | None = None
+    can_delegate: bool = False
 
 
 class AgentDefinitionUpdate(BaseModel):
@@ -31,6 +32,7 @@ class AgentDefinitionUpdate(BaseModel):
     max_tool_calls: int | None = None
     max_cost: float | None = None
     completion_criteria: str | None = None
+    can_delegate: bool | None = None
 
 
 class AgentDefinitionResponse(BaseModel):
@@ -48,6 +50,7 @@ class AgentDefinitionResponse(BaseModel):
     max_tool_calls: int
     max_cost: float
     completion_criteria: str | None = None
+    can_delegate: bool = False
     version: int
     created_at: datetime
     updated_at: datetime
@@ -63,7 +66,12 @@ class AgentRunResponse(BaseModel):
     id: UUID
     organization_id: UUID
     agent_definition_id: UUID
+    parent_run_id: UUID | None = None
+    root_run_id: UUID | None = None
+    depth: int = 0
     goal: str | None = None
+    result: dict[str, Any] | None = None
+    error: str | None = None
     status: str
     current_step: int
     total_steps: int
@@ -104,3 +112,48 @@ class AgentContextItem(BaseModel):
     role: str
     content: str
     source: str | None = None
+
+
+class DelegateRequest(BaseModel):
+    """P14: delegate one subtask from a parent run to a child agent."""
+
+    child_agent_id: UUID
+    goal: str = Field(min_length=1)
+    scoped_tools: list[str] | None = None
+    max_steps: int | None = Field(default=None, ge=1, le=50)
+    max_tokens: int | None = Field(default=None, ge=1)
+    max_tool_calls: int | None = Field(default=None, ge=1)
+    max_cost: float | None = Field(default=None, ge=0)
+    timeout_seconds: float | None = Field(default=None, ge=0, le=3600)
+    execute: bool = True
+
+
+class DelegationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    organization_id: UUID
+    parent_run_id: UUID
+    child_run_id: UUID
+    child_definition_id: UUID
+    goal: str | None = None
+    scoped_tools: list[str]
+    budget_caps: dict[str, Any]
+    status: str
+    result: dict[str, Any] | None = None
+    error: str | None = None
+    created_at: datetime
+    finished_at: datetime | None = None
+
+
+class OrchestrateRequest(BaseModel):
+    delegations: list[DelegateRequest] = Field(min_length=1, max_length=20)
+    mode: str = Field(default="sequential", pattern="^(sequential|parallel)$")
+
+
+class OrchestrationResponse(BaseModel):
+    parent_run_id: UUID
+    mode: str
+    delegations: list[DelegationResponse]
+    completed: int
+    failed: int

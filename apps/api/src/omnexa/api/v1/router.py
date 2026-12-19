@@ -7,10 +7,12 @@ from omnexa.api.v1.routes import (
     agents,
     ai_gateway,
     auth,
+    browser,
     competitors,
     content,
     converged,
     conversations,
+    finetuning,
     health,
     integrations,
     jobs,
@@ -42,6 +44,8 @@ api_router.include_router(providers.router, prefix="/providers", tags=["Provider
 api_router.include_router(models.router, prefix="/models", tags=["Models"])
 api_router.include_router(tools.router, prefix="/tools", tags=["Tools"])
 api_router.include_router(sandbox.router, prefix="/sandbox", tags=["Sandbox"])
+api_router.include_router(browser.router, prefix="/browser", tags=["Browser"])
+api_router.include_router(finetuning.router, prefix="/finetuning", tags=["Fine-tuning"])
 api_router.include_router(agents.router, prefix="/agents", tags=["Agents"])
 api_router.include_router(integrations.router, tags=["Integrations"])
 api_router.include_router(integrations.webhook_router, tags=["Webhooks"])

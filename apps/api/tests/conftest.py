@@ -86,10 +86,24 @@ def _reset_database() -> None:
             conn.execute(text(f"DROP TABLE IF EXISTS {table} CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS tools CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS tool_executions CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS agent_delegations CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS agent_definitions CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS agent_runs CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS agent_steps CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS sandbox_sessions CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS browser_actions CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS browser_sessions CASCADE"))
+        for table in (
+            "training_jobs",
+            "model_adapters",
+            "eval_comparisons",
+            "eval_runs",
+            "eval_cases",
+            "eval_suites",
+            "training_examples",
+            "training_datasets",
+        ):
+            conn.execute(text(f"DROP TABLE IF EXISTS {table} CASCADE"))
         for table in (
             "content_approvals",
             "content_citations",

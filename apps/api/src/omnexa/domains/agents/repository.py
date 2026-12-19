@@ -2,10 +2,10 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from omnexa.domains.agents.models import AgentDefinition, AgentRun, AgentStep
+from omnexa.domains.agents.models import AgentDefinition, AgentDelegation, AgentRun, AgentStep
 
 
 class AgentRepository:
@@ -93,3 +93,62 @@ class AgentRepository:
             .order_by(AgentStep.step_index)
         )
         return list(result.scalars().all())
+
+    async def get_run_in_org(self, organization_id: UUID, run_id: UUID) -> AgentRun | None:
+        result = await self.session.execute(
+            select(AgentRun).where(
+                AgentRun.id == run_id,
+                AgentRun.organization_id == organization_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def list_children(self, organization_id: UUID, parent_run_id: UUID) -> list[AgentRun]:
+        result = await self.session.execute(
+            select(AgentRun)
+            .where(
+                AgentRun.organization_id == organization_id,
+                AgentRun.parent_run_id == parent_run_id,
+            )
+            .order_by(AgentRun.created_at)
+        )
+        return list(result.scalars().all())
+
+    async def count_children(self, organization_id: UUID, parent_run_id: UUID) -> int:
+        result = await self.session.execute(
+            select(func.count())
+            .select_from(AgentRun)
+            .where(
+                AgentRun.organization_id == organization_id,
+                AgentRun.parent_run_id == parent_run_id,
+            )
+        )
+        return int(result.scalar_one())
+
+    async def create_delegation(self, delegation: AgentDelegation) -> AgentDelegation:
+        self.session.add(delegation)
+        await self.session.flush()
+        return delegation
+
+    async def update_delegation(self, delegation: AgentDelegation) -> AgentDelegation:
+        await self.session.flush()
+        return delegation
+
+    async def list_delegations(
+        self, organization_id: UUID, parent_run_id: UUID
+    ) -> list[AgentDelegation]:
+        result = await self.session.execute(
+            select(AgentDelegation)
+            .where(
+                AgentDelegation.organization_id == organization_id,
+                AgentDelegation.parent_run_id == parent_run_id,
+            )
+            .order_by(AgentDelegation.created_at)
+        )
+        return list(result.scalars().all())
+
+    async def get_delegation_by_child(self, child_run_id: UUID) -> AgentDelegation | None:
+        result = await self.session.execute(
+            select(AgentDelegation).where(AgentDelegation.child_run_id == child_run_id)
+        )
+        return result.scalar_one_or_none()

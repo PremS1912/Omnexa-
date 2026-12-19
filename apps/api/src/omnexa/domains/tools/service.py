@@ -14,6 +14,8 @@ from omnexa.domains.tools.exceptions import (
     ToolNotEnabled,
     ToolNotFound,
     ToolNotRegistered,
+    ToolRequiresBrowserSession,
+    ToolRequiresSandbox,
     ToolValidationFailed,
 )
 from omnexa.domains.tools.models import (
@@ -172,11 +174,12 @@ class ToolsService:
             return await self._execute_calc(arguments)
         if tool.name == "db.query_read":
             return await self._execute_db_read(arguments)
+        if tool.name.startswith("browser."):
+            # Browser actions need an allowlisted session + approval flow;
+            # they never execute through the generic tool path (ADR-0022).
+            raise ToolRequiresBrowserSession()
         if tool.name == "code.run_python":
-            raise ToolError(
-                code="tool.requires_sandbox",
-                message="code.run_python requires a sandbox session",
-            )
+            raise ToolRequiresSandbox()
         raise ToolNotRegistered(name=tool.name)
 
     async def _execute_calc(self, arguments: dict[str, Any]) -> dict[str, Any]:

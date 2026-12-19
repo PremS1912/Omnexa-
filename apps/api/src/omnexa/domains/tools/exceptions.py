@@ -58,6 +58,16 @@ class ToolExecutionTimeout(ToolError):
     message = "Tool execution timed out."
 
 
+class ToolRequiresSandbox(ToolError):
+    code = "tool.requires_sandbox"
+    message = "code.run_python requires a sandbox session."
+
+
+class ToolRequiresBrowserSession(ToolError):
+    code = "tool.requires_browser_session"
+    message = "browser.* tools require a browser session via /api/v1/browser."
+
+
 class ToolExecutionCancelled(ToolError):
     code = "tool.cancelled"
     message = "Tool execution cancelled."

@@ -1,7 +1,9 @@
 # Agents and Tools
 
-**Status:** M0 — governance. Tools are introduced in Phase 10; the agent engine in Phase 13;
-multi-agent orchestration is **deferred** (Phase 14). Nothing here exists yet.
+**Status:** Tools (Phase 10), agent engine (Phase 13), multi-agent orchestration
+(Phase 14) and browser tools (Phase 15 core vertical slice, ADR-0022) exist —
+P14/P15 implemented 19 December 2026, pending owner approval. Browser automation
+is disabled by default and real Chromium has not yet been exercised.
 
 ---
 
@@ -155,7 +157,7 @@ that needs it.
 | `web.search` | 11 | `read` | Web search |
 | `web.fetch` | 11 | `read` | Retrieve and extract a page (SSRF-controlled) |
 | `code.run_python` | 12 | `write` | Sandboxed execution |
-| `browser.*` | 15 | `external` | Navigation, interaction, extraction |
+| `browser.*` | 15 | `read` / `external` | Navigation/extraction/screenshot (`read`, allowlisted); click/type/submit/download (`external`, approval) |
 | `integration.*` | 16+ | `external` / `destructive` | Actions in external systems |
 
 ---
@@ -217,7 +219,7 @@ AgentRun created (definition + goal + acting context + budgets)
 | **Awaiting approval is a first-class state** | A run pauses and resumes; it does not poll or guess |
 | **Cancellation is immediate** | The in-flight model call and tool call are aborted |
 | **Runs are isolated per organisation** | Agent memory and tool access never cross tenants |
-| **No recursion** | An agent cannot spawn another agent. That is Phase 14, and it is deferred |
+| **Bounded delegation** | An agent may spawn child agents only under Phase 14 rules (§11): opt-in, scoped, depth/fan-out capped |
 | **No self-modification** | An agent cannot change its own instructions, tools or budgets |
 
 ---
@@ -259,23 +261,90 @@ The governing assumption: **any content the agent reads may be adversarial.**
 
 ---
 
-## 11. Multi-agent orchestration — deferred
+## 11. Multi-agent orchestration — Phase 14
 
-Phase 14 is **explicitly deferred** and must not be partially implemented.
+Implemented 19 December 2026 (pending owner approval), per ADR-0021. Delegation happens
+through **the same agent runtime**, with the same budgets and the same audit trail — never
+through a parallel execution path with weaker controls.
 
-Before it can start:
+**Model:** `agent_runs.parent_run_id` / `root_run_id` / `depth`, plus one
+`agent_delegations` record per delegation (scoped tools, budget caps, status, result, error).
+`agent_definitions.can_delegate` defaults to `false` — delegation is opt-in per definition.
 
-1. Single-agent runs are budget-safe, observable and fully auditable.
-2. Run resumption works reliably.
-3. Budget exhaustion and tool denial are proven, tested behaviours.
-4. Delegation, result aggregation and failure handling are designed as their own document.
+**Rules enforced in the service layer** (`domains/agents/orchestrator.py`):
 
-When it does start, delegation happens through **the same agent runtime**, with the same budgets and
-the same audit trail — never through a parallel execution path with weaker controls.
+1. Only a `running` run whose definition has `can_delegate=True` may delegate.
+2. Child tools = parent whitelist ∩ child whitelist ∩ requested scope. Requesting a tool
+   outside the parent's whitelist is rejected (`agent.delegation_scope`), never widened.
+   Tool execution re-checks the delegation scope for child runs.
+3. Child budget caps never exceed the child definition's caps or the parent's remaining
+   budget; child token/tool/cost usage rolls up into the parent (shared budget).
+4. Hard caps: maximum depth 3, maximum 5 children per run.
+5. Tenant isolation: parent run and child definition must belong to the caller's
+   organisation (query-layer scoping).
+6. Child failure and timeout are recorded on the delegation and returned to the parent as
+   data; they do not fail or hang the parent. Cancelling a run cancels its whole subtree.
+7. Every delegation writes audit steps (`delegate`, `delegate_done`) on the parent run and
+   structured log events (`agent.delegation.*`).
+
+**API:** `POST /agents/runs/{id}/delegate`, `POST /agents/runs/{id}/orchestrate`
+(`sequential` or `parallel`; parallel workers use separate sessions),
+`GET /agents/runs/{id}/delegations`, `GET /agents/runs/{id}/children`.
+
+**Not in P14:** inter-agent messaging beyond goal/result, dynamic agent selection by the
+model, and frontend visualisation — recorded as follow-ups, not stubs.
 
 ---
 
-## 12. Testing
+## 12. Browser tools — Phase 15
+
+Implemented 19 December 2026 (pending owner approval), per ADR-0022. The core
+vertical slice is deliberately narrow and honest about its limits:
+
+**Isolation:** no browser ever runs in the API process. The API holds a driver
+abstraction; the production driver spawns one isolated runner subprocess per
+session (`python -m omnexa.domains.browser.runner`, newline-JSON protocol,
+scrubbed environment, ephemeral profile). Playwright is imported lazily only
+inside the runner and is **not** an API dependency; Chromium is not downloaded
+by this phase (ADR-0018). `BROWSER_ENABLED=false` by default — disabled,
+missing-Playwright and missing-Chromium are explicit `503` gated errors, never
+fake success. A deterministic fake driver exists for tests / explicit
+non-production opt-in and is rejected in production. **Real Chromium has not
+been exercised yet**; a deployment must smoke-test the runner before enabling.
+
+**Tools:** `browser.navigate`, `browser.extract_text`, `browser.screenshot`
+(risk `read`) execute directly on an allowlisted session; `browser.click`,
+`browser.type`, `browser.submit`, `browser.download` (risk `external`) are
+recorded `pending_approval` and run only after an explicit per-invocation
+approve call (deny is recorded and blocks execution). Definitions follow the
+§2 contract and register into the tool registry
+(`POST /api/v1/browser/tools/register`); generic tool execution refuses
+`browser.*` so the session/approval flow cannot be bypassed. Typed text is
+never persisted or audited (redacted); extracted page content is untrusted
+data (ADR-0010).
+
+**SSRF/allowlist:** sessions carry an explicit host allowlist (empty = block
+all; optional `BROWSER_ALLOWED_HOSTS` deployment ceiling). Navigation reuses
+the integrations executor's post-DNS public-address checks (http/https,
+ports 80/443, no embedded credentials, loopback/private/link-local/metadata
+blocked); the runner aborts sub-requests outside the allowlist. Chromium
+resolves DNS itself, so deployments must also restrict runner egress.
+
+**API:** `POST/GET /browser/sessions`, `GET /browser/sessions/{id}`,
+`POST /browser/sessions/{id}/close`, `POST /browser/sessions/{id}/actions`
+(201 executed / 202 pending approval), `GET .../actions` (audit),
+`POST .../actions/{action_id}/approve|deny`, `GET /browser/tools`.
+Sessions/actions persist in `browser_sessions` / `browser_actions`
+(migration 0020), tenant-isolated at the query layer, with structured
+`browser.*` log events.
+
+**Not in P15 slice:** real-Chromium verification, session pooling/TTL reaping,
+screenshot blob storage, download content retrieval (metadata + hash only),
+standing approval grants, frontend visualisation — follow-ups, not stubs.
+
+---
+
+## 13. Testing
 
 | Level | What is verified |
 |---|---|
@@ -291,10 +360,10 @@ the same audit trail — never through a parallel execution path with weaker con
 
 ---
 
-## 13. What this document does not cover
+## 14. What this document does not cover
 
 - Model access, roles and error classes → [ai-gateway.md](ai-gateway.md)
-- Browser automation and computer use → Phase 15 (isolated runtime, same tool contract)
+- Browser runner deployment (Playwright/Chromium image, egress controls) → ADR-0022 follow-ups
 - Workflow orchestration → Phase 24
 - Sandbox runtime hardening → [security-architecture.md](security-architecture.md)
 - Memory scopes and retention → [memory.md](memory.md)

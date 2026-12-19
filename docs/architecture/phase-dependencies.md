@@ -61,7 +61,7 @@ L7  ACTION
     P11 Web search & research          ◄── P10, P7
     P12 Code execution                 ◄── P10, P29
     P13 Agent engine                   ◄── P10, P9, P5
-    P14 Multi-agent orchestration      ◄── P13 (DEFERRED)
+    P14 Multi-agent orchestration      ◄── P13 (implemented 2026-12-19, pending approval)
 
 L8  EXTERNAL SYSTEMS
     P15 Browser & computer use         ◄── P12, P10, P29

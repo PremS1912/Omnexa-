@@ -117,6 +117,29 @@ class Settings(BaseSettings):
     worker_lease_seconds: int = Field(default=30, gt=0, alias="WORKER_LEASE_SECONDS")
     worker_max_attempts: int = Field(default=3, gt=0, alias="WORKER_MAX_ATTEMPTS")
 
+    # Browser / computer use (Phase 15, ADR-0022). Disabled by default: no
+    # browser ever runs in the API process; when enabled, actions execute in
+    # a separate runner subprocess (Playwright/Chromium live only there).
+    browser_enabled: bool = Field(default=False, alias="BROWSER_ENABLED")
+    browser_driver: str = Field(default="playwright", alias="BROWSER_DRIVER")
+    browser_allowed_hosts: str = Field(default="", alias="BROWSER_ALLOWED_HOSTS")
+    browser_action_timeout_seconds: float = Field(
+        default=30.0, gt=0, alias="BROWSER_ACTION_TIMEOUT_SECONDS"
+    )
+    browser_max_actions_per_session: int = Field(
+        default=100, gt=0, alias="BROWSER_MAX_ACTIONS_PER_SESSION"
+    )
+    browser_max_extract_chars: int = Field(default=20000, gt=0, alias="BROWSER_MAX_EXTRACT_CHARS")
+    browser_max_screenshot_bytes: int = Field(
+        default=1024 * 1024, gt=0, alias="BROWSER_MAX_SCREENSHOT_BYTES"
+    )
+
+    # Fine-tuning (Phase 27, ADR-0023). Disabled by default: the recorded
+    # RTX 2060 (6 GB VRAM) cannot run LoRA/QLoRA. Starting an approved job
+    # lands in blocked_hardware until target GPU hardware + owner approval.
+    training_enabled: bool = Field(default=False, alias="TRAINING_ENABLED")
+    training_available_vram_gb: float = Field(default=6.0, ge=0, alias="TRAINING_AVAILABLE_VRAM_GB")
+
     # Logging
     log_level: str = Field(default="info", alias="LOG_LEVEL")
 

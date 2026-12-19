@@ -264,6 +264,7 @@ class SafeHttpClient:
             follow_redirects=False,
             headers={"User-Agent": "OMNEXA-Integration-Worker/0.1"},
             transport=transport,
+            trust_env=False,
         )
 
     async def request(
