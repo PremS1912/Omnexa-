@@ -13,6 +13,11 @@ RUN npm ci --workspaces --include-workspace-root
 # Copy source
 COPY . .
 
+# NEXT_PUBLIC_* values are inlined at build time. Hosts such as Render
+# pass service env vars as Docker build args, so declare it here.
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
 # Build the application
 RUN npm run build --workspace=@omnexa/web
 

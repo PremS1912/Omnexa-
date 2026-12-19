@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -171,6 +171,21 @@ class Settings(BaseSettings):
         default=900,
         alias="AUTH_RATE_LIMIT_LOCKOUT_SECONDS",
     )
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        """Accept plain provider URLs (e.g. Render's postgresql://…).
+
+        The async engine needs the psycopg driver spelled out; managed
+        Postgres providers hand out bare postgresql:// or postgres://
+        connection strings, which SQLAlchemy would route to psycopg2
+        (not installed). Normalize those to postgresql+psycopg://.
+        """
+        for prefix in ("postgresql://", "postgres://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix) :]
+        return value
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
