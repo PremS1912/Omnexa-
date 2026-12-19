@@ -92,7 +92,7 @@ services:
       - key: AI_PROVIDER
         value: omniroute
       - key: OMNIROUTE_BASE_URL
-        value: https://omnexa-omniroute.onrender.com/v1
+        value: https://omnexa-omniroute.onrender.com/api/v1
       # Paste the gateway API key created in the OmniRoute dashboard
       # (Endpoints page) into this value in the Render dashboard,
       # then redeploy omnexa-api. Leave blank on first Blueprint
