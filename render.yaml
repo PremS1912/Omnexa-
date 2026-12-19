@@ -4,7 +4,7 @@
 # Guide: docs/operations/deploy-render.md
 #
 # Service names decide the public URLs:
-#   https://omnexa-api.onrender.com   (API)
+#   https://omnexa-api-723h.onrender.com   (API)
 #   https://omnexa-web.onrender.com   (Web app / installable PWA)
 # If a name is already taken on Render, Render adds a suffix — then update
 # NEXT_PUBLIC_API_URL (web), CORS_ORIGINS and TRUSTED_HOSTS (api) to the
@@ -60,7 +60,7 @@ services:
       # so Render health checks work regardless. Add a custom domain here
       # (and "*.example.com" for subdomains) if one is attached later.
       - key: TRUSTED_HOSTS
-        value: '["omnexa-api.onrender.com"]'
+        value: '["omnexa-api-723h.onrender.com"]'
       # Phase 15 browser use and Phase 27 fine-tuning stay off online:
       # no Chromium runner / no GPU on the free tier (ADR-0022, ADR-0023).
       - key: BROWSER_ENABLED
@@ -107,7 +107,7 @@ services:
       # Baked into the Next.js build (NEXT_PUBLIC_*), so changing it
       # requires a redeploy. Must match the real API URL (see header).
       - key: NEXT_PUBLIC_API_URL
-        value: https://omnexa-api.onrender.com
+        value: https://omnexa-api-723h.onrender.com
 
   # ------------------------------------------------------------- Worker ---
   # Background workers are a PAID service type on Render (no free tier),
