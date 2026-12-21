@@ -64,6 +64,67 @@ describe('apiClient session handling (H8/H9)', () => {
     expect(apiClient.getAccessToken()).toBe('access-2');
   });
 
+  it('accepts refresh_token: null (cookie-only backend body) on login', async () => {
+    // Regression 2026-12-21: backend returns refresh_token: null
+    // (httpOnly cookie only); schema rejected it as unexpected shape.
+    vi.mocked(global.fetch).mockResolvedValueOnce(
+      jsonResponse({
+        access_token: 'access-null',
+        refresh_token: null,
+        token_type: 'Bearer',
+        expires_in: 900,
+      })
+    );
+    const result = await apiClient.login({ email: 'user@example.com', password: 'password123' });
+    expect(result.access_token).toBe('access-null');
+    expect(apiClient.getAccessToken()).toBe('access-null');
+  });
+
+  it('accepts refresh_token: null on register and cookie refresh', async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(
+      jsonResponse(
+        {
+          user: { id: 'u1', email: 'a@b.c', first_name: null, last_name: null },
+          organization: { id: 'o1', name: 'Org', slug: 'org' },
+          tokens: { access_token: 'reg-access', refresh_token: null, expires_in: 900 },
+        },
+        201
+      )
+    );
+    await apiClient.register({ email: 'a@b.c', password: 'password123' });
+    expect(apiClient.getAccessToken()).toBe('reg-access');
+
+    vi.mocked(global.fetch)
+      .mockResolvedValueOnce(jsonResponse({ detail: 'expired' }, 401))
+      .mockResolvedValueOnce(
+        jsonResponse({ access_token: 'refreshed', refresh_token: null, expires_in: 900 })
+      )
+      .mockResolvedValueOnce(jsonResponse({ id: 'u1', email: 'a@b.c', organizations: [] }));
+    const me = await apiClient.getMe();
+    expect(me.id).toBe('u1');
+    expect(apiClient.getAccessToken()).toBe('refreshed');
+  });
+
+  it('accepts degraded/unknown self-healing status with null provider', async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(
+      jsonResponse({
+        status: 'unknown',
+        provider: null,
+        error_class: null,
+        detail: 'Not checked yet; run diagnosis',
+        owner_action: null,
+        guidance_url: null,
+        circuit_state: 'closed',
+        last_checked_at: null,
+        last_auto_fix: null,
+        last_incident: null,
+      })
+    );
+    const status = await apiClient.getSelfHealingStatus();
+    expect(status.status).toBe('unknown');
+    expect(status.provider).toBeNull();
+  });
+
   it('clears legacy tokens from web storage (migration)', () => {
     sessionStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, 'old-access');
     sessionStorage.setItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN, 'old-refresh');

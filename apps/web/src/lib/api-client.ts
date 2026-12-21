@@ -83,8 +83,8 @@ export const AUTH_STORAGE_KEYS = {
 
 export interface TokenPair {
   access_token: string;
-  /** Cookie-only; may be absent when the backend stops returning it. */
-  refresh_token?: string;
+  /** Cookie-only; backend returns null in the body (or omits it). */
+  refresh_token?: string | null;
   token_type?: string;
   expires_in?: number;
 }
@@ -126,8 +126,8 @@ export interface OrganizationSummary {
 
 /** GET /api/v1/self-healing/status response. */
 export interface SelfHealingStatus {
-  status: 'healthy' | 'degraded' | 'down';
-  provider: string;
+  status: 'healthy' | 'degraded' | 'down' | 'unknown';
+  provider?: string | null;
   error_class?: string | null;
   detail?: string | null;
   owner_action?: string | null;
