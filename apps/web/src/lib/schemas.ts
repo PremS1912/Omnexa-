@@ -14,9 +14,10 @@ const loose = <T extends z.ZodRawShape>(shape: T) => z.object(shape).passthrough
 
 export const tokenPairSchema = loose({
   access_token: z.string().min(1),
-  // The refresh token is cookie-only; the body field is optional and
-  // ignored when a backend still returns it.
-  refresh_token: z.string().optional(),
+  // The refresh token is cookie-only; backend returns
+  // `refresh_token: null` in the body (older builds omitted it or
+  // returned a string). All three shapes must validate.
+  refresh_token: z.string().nullable().optional(),
   token_type: z.string().optional(),
   expires_in: z.number().optional(),
 });
@@ -191,11 +192,13 @@ export const streamEventSchema = loose({
 
 // Self-healing status (GET /api/v1/self-healing/status, and the same
 // shape plus `incident` from POST /api/v1/self-healing/diagnose).
-// Only `status`/`provider` are required; every other field is
-// nullable/optional so a partial backend payload still renders.
+// Backend emits status 'unknown' before first probe and
+// provider: null when no provider is configured; both must render
+// as a degraded card, not an invalid_response error. Every other
+// field is nullable/optional so a partial payload still renders.
 export const selfHealingStatusSchema = loose({
-  status: z.enum(['healthy', 'degraded', 'down']),
-  provider: z.string(),
+  status: z.enum(['healthy', 'degraded', 'down', 'unknown']),
+  provider: z.string().nullable().optional(),
   error_class: z.string().nullable().optional(),
   detail: z.string().nullable().optional(),
   owner_action: z.string().nullable().optional(),
