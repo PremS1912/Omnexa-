@@ -17,7 +17,8 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
   const [lastName, setLastName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showForgotHelp, setShowForgotHelp] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotSent, setForgotSent] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,10 +49,28 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
     }
   };
 
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await apiClient.forgotPassword(email.trim());
+      setForgotSent(result.message);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not send the reset link. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const toggleMode = () => {
     setMode((prev) => (prev === 'login' ? 'register' : 'login'));
     setError(null);
-    setShowForgotHelp(false);
+    setShowForgot(false);
+    setForgotSent(null);
   };
 
   const describedBy =
@@ -187,19 +206,40 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
         <div className="mt-4 text-center">
           <button
             type="button"
-            onClick={() => setShowForgotHelp((value) => !value)}
-            aria-expanded={showForgotHelp}
+            onClick={() => {
+              setShowForgot((value) => !value);
+              setForgotSent(null);
+              setError(null);
+            }}
+            aria-expanded={showForgot}
             className="inline-flex items-center min-h-[40px] px-2 text-sm font-medium text-primary-700 dark:text-primary-400 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-500 rounded-lg"
           >
             Forgot your password?
           </button>
-          {showForgotHelp && (
-            <p role="note" className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Self-service password reset is not available yet — there is no reset endpoint to send
-              a link from. Ask your workspace administrator to reset your password, then sign in
-              here.
-            </p>
-          )}
+          {showForgot &&
+            (forgotSent ? (
+              <p role="status" className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                {forgotSent} Check your inbox (and spam folder) for the reset link.
+              </p>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  void handleForgot(e);
+                }}
+                className="mt-2 space-y-3 text-left"
+              >
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  Enter your account email and we will send a single-use reset link.
+                </p>
+                <button
+                  type="submit"
+                  disabled={loading || !email.trim()}
+                  className={`${primaryButtonClass} w-full`}
+                >
+                  {loading ? 'Sending reset link…' : 'Send reset link'}
+                </button>
+              </form>
+            ))}
         </div>
       )}
 

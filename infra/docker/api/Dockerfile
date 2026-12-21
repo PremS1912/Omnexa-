@@ -38,6 +38,8 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY --chown=appuser:appgroup apps/api/src ./src
 COPY --chown=appuser:appgroup apps/worker/worker.py ./worker.py
 COPY --chown=appuser:appgroup apps/api/alembic.ini .
+# Owner lockout recovery (docs/operations/password-reset.md)
+COPY --chown=appuser:appgroup scripts/ops/reset_password.py ./scripts/ops/reset_password.py
 COPY --chown=appuser:appgroup apps/api/migrations ./migrations
 COPY infra/docker/api/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh

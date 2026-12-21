@@ -9,6 +9,8 @@ vi.mock('@/lib/api-client', () => ({
   apiClient: {
     login: vi.fn(),
     register: vi.fn(),
+    forgotPassword: vi.fn(),
+    resetPassword: vi.fn(),
   },
   ApiError: class extends Error {
     constructor(
@@ -146,11 +148,20 @@ describe('AuthForm', () => {
     expect(screen.getByLabelText(/password/i)).toHaveAttribute('aria-describedby', 'password-hint');
   });
 
-  it('shows honest forgot-password help (no reset endpoint exists)', () => {
+  it('sends a password reset link and shows the generic response', async () => {
+    mockApiClient.forgotPassword.mockResolvedValueOnce({
+      message: 'If an account exists for that email, a password reset link has been sent.',
+    });
     render(<AuthForm onSuccess={onSuccess} />);
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: 'user@example.com' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /forgot your password/i }));
-    expect(screen.getByText(/password reset is not available yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/workspace administrator/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /send reset link/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(/if an account exists/i);
+    });
+    expect(mockApiClient.forgotPassword).toHaveBeenCalledWith('user@example.com');
   });
 
   it('links the form error to the inputs with aria-describedby', async () => {

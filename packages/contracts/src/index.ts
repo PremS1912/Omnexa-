@@ -116,6 +116,13 @@ export type paths = {
     /** Create Run */
     post: operations["create_run_api_v1_agents__agent_id__runs_post"];
   };
+  "/api/v1/auth/forgot-password": {
+    /**
+     * Forgot Password
+     * @description Request a reset email. Always the same generic response.
+     */
+    post: operations["forgot_password_api_v1_auth_forgot_password_post"];
+  };
   "/api/v1/auth/login": {
     /** Login */
     post: operations["login_api_v1_auth_login_post"];
@@ -138,6 +145,13 @@ export type paths = {
   "/api/v1/auth/register": {
     /** Register */
     post: operations["register_api_v1_auth_register_post"];
+  };
+  "/api/v1/auth/reset-password": {
+    /**
+     * Reset Password
+     * @description Consume a single-use reset token and set a new password.
+     */
+    post: operations["reset_password_api_v1_auth_reset_password_post"];
   };
   "/api/v1/browser/sessions": {
     /** List Sessions */
@@ -3969,6 +3983,17 @@ export type components = {
       } | null;
     };
     /**
+     * ForgotPasswordRequest
+     * @description Request a password-reset email (generic response always).
+     */
+    ForgotPasswordRequest: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+    };
+    /**
      * GatewayChatMessage
      * @description One client-supplied chat message.
      *
@@ -5789,6 +5814,13 @@ export type components = {
       last_name?: string | null;
       /** Password */
       password: string;
+    };
+    /** ResetPasswordRequest */
+    ResetPasswordRequest: {
+      /** New Password */
+      new_password: string;
+      /** Token */
+      token: string;
     };
     /** ResumeRunRequest */
     ResumeRunRequest: Record<string, never>;
@@ -8984,6 +9016,38 @@ export type operations = {
       };
     };
   };
+  /**
+   * Forgot Password
+   * @description Request a reset email. Always the same generic response.
+   */
+  forgot_password_api_v1_auth_forgot_password_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ForgotPasswordRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Login */
   login_api_v1_auth_login_post: {
     parameters: {
@@ -9112,6 +9176,36 @@ export type operations = {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Reset Password
+   * @description Consume a single-use reset token and set a new password.
+   */
+  reset_password_api_v1_auth_reset_password_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResetPasswordRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */
@@ -15645,6 +15739,7 @@ export type FeatureFlagCreate = components['schemas']['FeatureFlagCreate'];
 export type FeatureFlagListResponse = components['schemas']['FeatureFlagListResponse'];
 export type FeatureFlagRead = components['schemas']['FeatureFlagRead'];
 export type FeatureFlagUpdate = components['schemas']['FeatureFlagUpdate'];
+export type ForgotPasswordRequest = components['schemas']['ForgotPasswordRequest'];
 export type GatewayChatMessage = components['schemas']['GatewayChatMessage'];
 export type GatewayChatRequest = components['schemas']['GatewayChatRequest'];
 export type GatewayResponse = components['schemas']['GatewayResponse'];
@@ -15726,6 +15821,7 @@ export type RadarViewResponse = components['schemas']['RadarViewResponse'];
 export type RagStatusResponse = components['schemas']['RagStatusResponse'];
 export type RefreshRequest = components['schemas']['RefreshRequest'];
 export type RegistrationRequest = components['schemas']['RegistrationRequest'];
+export type ResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
 export type ResumeRunRequest = components['schemas']['ResumeRunRequest'];
 export type RetrieveRequest = components['schemas']['RetrieveRequest'];
 export type RetrieveResponse = components['schemas']['RetrieveResponse'];

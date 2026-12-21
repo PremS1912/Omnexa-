@@ -97,6 +97,24 @@ services:
       # Platform-admin allowlist; blank = nobody is platform admin.
       - key: PLATFORM_ADMIN_EMAILS
         sync: false
+      # Password reset email: set SMTP_* (any SMTP provider / Gmail app
+      # password) so forgot-password links are delivered. Until then
+      # the API answers generically and logs a warning; owner recovery
+      # is scripts/ops/reset_password.py via Render Shell.
+      - key: APP_PUBLIC_URL
+        value: https://omnexa-web.onrender.com
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SMTP_USE_TLS
+        value: "true"
       # AI route (ADR-0024). Until OmniRoute is set up, AI endpoints
       # fail closed with 503. If Render suffixed the OmniRoute name,
       # edit this URL in the dashboard. Endpoint path is /api/v1 on

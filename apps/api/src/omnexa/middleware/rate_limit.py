@@ -30,7 +30,15 @@ def normalize_path(path: str) -> str:
 
 def tier_for_path(path: str, default_limit: int) -> tuple[str, int]:
     """(tier name, requests-per-window) for a normalized path."""
-    if path.endswith(("/auth/login", "/auth/register", "/auth/refresh")):
+    if path.endswith(
+        (
+            "/auth/login",
+            "/auth/register",
+            "/auth/refresh",
+            "/auth/forgot-password",
+            "/auth/reset-password",
+        )
+    ):
         return "auth", min(default_limit, 20)
     if "/ai/" in path or path.endswith(("/chat", "/chat/stream")) or "/agents" in path:
         return "ai", min(default_limit, 30)

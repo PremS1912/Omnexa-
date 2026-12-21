@@ -48,6 +48,7 @@ import {
   memoryListSchema,
   memoryRecordResponseSchema,
   memorySearchSchema,
+  messageResponseSchema,
   messageListSchema,
   messageSchema,
   organizationsSchema,
@@ -552,6 +553,26 @@ export const apiClient = {
     );
     if (data?.tokens) setSessionTokens(data.tokens);
     return data;
+  },
+
+  async forgotPassword(email: string, options?: RequestOptions): Promise<{ message: string }> {
+    return fetchJson<{ message: string }>(
+      `${API_BASE}/api/v1/auth/forgot-password`,
+      { method: 'POST', body: JSON.stringify({ email }) },
+      { ...options, auth: false, schema: messageResponseSchema }
+    );
+  },
+
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    options?: RequestOptions
+  ): Promise<{ message: string }> {
+    return fetchJson<{ message: string }>(
+      `${API_BASE}/api/v1/auth/reset-password`,
+      { method: 'POST', body: JSON.stringify({ token, new_password: newPassword }) },
+      { ...options, auth: false, schema: messageResponseSchema }
+    );
   },
 
   async logout(options?: RequestOptions): Promise<void> {

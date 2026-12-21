@@ -19,13 +19,19 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
 
 from omnexa.core.config import settings
+from omnexa.core.mailer import send_password_reset_email
 from omnexa.db.session import get_session
 from omnexa.domains.auth.deps import get_auth_service
 from omnexa.domains.auth.exceptions import InvalidCredentials, OrganizationSlugTaken
-from omnexa.domains.auth.schemas import LoginRequest, RegistrationRequest
+from omnexa.domains.auth.schemas import (
+    ForgotPasswordRequest,
+    LoginRequest,
+    RegistrationRequest,
+    ResetPasswordRequest,
+)
 from omnexa.domains.auth.service import AuthService, OrganizationService, decode_access_token
 from omnexa.observability.audit import audit_event
 
@@ -181,6 +187,52 @@ async def logout(
     audit_event("auth.logout", outcome="success")
     _clear_refresh_cookie(response)
     return {"message": "Logged out"}
+
+
+_GENERIC_RESET_MESSAGE = "If an account exists for that email, a password reset link has been sent."
+
+
+@router.post("/forgot-password")
+async def forgot_password(
+    body: ForgotPasswordRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> dict[str, Any]:
+    """Request a reset email. Always the same generic response."""
+    result = await auth_service.request_password_reset(body.email)
+    if result is not None:
+        user, raw_token = result
+        # Commit the token before emailing so the link works even if
+        # mail delivery is slow; token/password are never logged.
+        await session.commit()
+        await send_password_reset_email(user.email, raw_token)
+    return {"message": _GENERIC_RESET_MESSAGE}
+
+
+@router.post("/reset-password")
+async def reset_password(
+    body: ResetPasswordRequest,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> Any:
+    """Consume a single-use reset token and set a new password."""
+    ok = await auth_service.reset_password(body.token, body.new_password)
+    if not ok:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "type": "https://omnexa.invalid/problems/password-reset",
+                "title": "Password reset failed",
+                "status": 400,
+                "code": "auth.password_reset_token_invalid",
+                "detail": "This reset link is invalid or has expired. Request a new one.",
+            },
+        )
+    _clear_refresh_cookie(response)
+    return {"message": "Password updated. Sign in with your new password."}
 
 
 @router.get("/me")
