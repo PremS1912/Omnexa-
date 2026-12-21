@@ -120,3 +120,28 @@ class LoginLockout(Base):
     window_started_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     locked_until = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class PasswordResetToken(Base):
+    """Single-use, expiring password-reset token (migration 0029).
+
+    Only the SHA-256 hash is stored; the raw token exists solely in
+    the emailed link. ``used_at`` is claimed atomically on reset so a
+    token cannot be replayed, even concurrently.
+    """
+
+    __tablename__ = "password_reset_tokens"
+
+    id = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid7)
+    user_id = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    token_hash = mapped_column(String(64), nullable=False, unique=True, index=True)
+    expires_at = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+    user: Mapped["User"] = relationship()

@@ -28,6 +28,15 @@ class LoginRequest(_NormalizedEmail):
     password: str = Field(min_length=1, max_length=128)
 
 
+class ForgotPasswordRequest(_NormalizedEmail):
+    """Request a password-reset email (generic response always)."""
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=512)
+    new_password: str = Field(min_length=8, max_length=256)
+
+
 class TokenPair(BaseModel):
     access_token: str
     refresh_token: str | None = None  # cookie-only; never in body

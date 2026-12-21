@@ -358,6 +358,29 @@ class Settings(BaseSettings):
     auth_cookie_secure: bool | None = Field(default=None, alias="AUTH_COOKIE_SECURE")
     auth_cookie_samesite: str = Field(default="lax", alias="AUTH_COOKIE_SAMESITE")
 
+    # Password reset + outbound mail. SMTP unset = reset emails cannot
+    # be delivered; the API still answers generically (no enumeration)
+    # and logs an operator warning WITHOUT the token. Set SMTP_* and
+    # APP_PUBLIC_URL (the web origin, e.g. https://omnexa-web.onrender.com)
+    # on the API service to enable emailed reset links.
+    password_reset_token_expiry_minutes: int = Field(
+        default=60, alias="PASSWORD_RESET_TOKEN_EXPIRY_MINUTES"
+    )
+    password_reset_max_per_hour: int = Field(default=3, alias="PASSWORD_RESET_MAX_PER_HOUR")
+    app_public_url: str = Field(default="", alias="APP_PUBLIC_URL")
+    smtp_host: str = Field(default="", alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_username: str = Field(default="", alias="SMTP_USERNAME")
+    smtp_password: str = Field(default="", alias="SMTP_PASSWORD")
+    smtp_from: str = Field(default="", alias="SMTP_FROM")
+    smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(
+            self.smtp_host.strip() and (self.smtp_from.strip() or self.smtp_username.strip())
+        )
+
     def platform_admin_email_set(self) -> frozenset[str]:
         """Parse PLATFORM_ADMIN_EMAILS (comma-separated or JSON list)."""
         raw = self.platform_admin_emails.strip()

@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import secrets
 import threading
 import time
 from datetime import UTC, datetime, timedelta
@@ -11,7 +12,7 @@ from uuid import UUID, uuid4
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -27,6 +28,7 @@ from omnexa.domains.auth.models import (
     LoginLockout,
     Organization,
     OrganizationMembership,
+    PasswordResetToken,
     RefreshToken,
     User,
 )
@@ -493,6 +495,99 @@ class AuthService:
             t.is_revoked = True
             t.revoked_at = datetime.now(UTC)
         return len(tokens)
+
+    # -- Password reset ------------------------------------------------
+    async def request_password_reset(self, email: str) -> tuple[User, str] | None:
+        """Create a reset token for an active user, else None.
+
+        Callers must answer generically either way (no enumeration).
+        Rate limited per user (PASSWORD_RESET_MAX_PER_HOUR); a new
+        token invalidates every earlier unused one. Only the hash is
+        stored; the raw token is returned for emailing and must never
+        be logged or put in an API response.
+        """
+        user = await self.get_user_by_email(email)
+        if user is None or not user.is_active:
+            return None
+        now = datetime.now(UTC)
+        recent = await self.session.scalar(
+            select(func.count())
+            .select_from(PasswordResetToken)
+            .where(
+                PasswordResetToken.user_id == user.id,
+                PasswordResetToken.created_at >= now - timedelta(hours=1),
+            )
+        )
+        if recent is not None and recent >= max(settings.password_reset_max_per_hour, 0):
+            audit_event(
+                "auth.password_reset_request",
+                outcome="rate_limited",
+                actor_id=user.id,
+            )
+            return None
+        await self.session.execute(
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.user_id == user.id,
+                PasswordResetToken.used_at.is_(None),
+            )
+            .values(used_at=now)
+        )
+        raw_token = secrets.token_urlsafe(32)
+        self.session.add(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=hash_token(raw_token),
+                expires_at=now
+                + timedelta(minutes=max(settings.password_reset_token_expiry_minutes, 1)),
+                created_at=now,
+            )
+        )
+        await self.session.flush()
+        audit_event("auth.password_reset_request", outcome="token_created", actor_id=user.id)
+        return user, raw_token
+
+    async def reset_password(self, raw_token: str, new_password: str) -> bool:
+        """Consume a reset token and set a new password.
+
+        Single-use claim is atomic; expired/reused/unknown tokens all
+        return False with the same caller-facing error. On success all
+        refresh-token sessions are revoked.
+        """
+        now = datetime.now(UTC)
+        record = await self.session.scalar(
+            select(PasswordResetToken).where(PasswordResetToken.token_hash == hash_token(raw_token))
+        )
+        if record is None or record.used_at is not None:
+            return False
+        if self._aware(record.expires_at) <= now:
+            return False
+        claimed = await self.session.execute(
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.id == record.id,
+                PasswordResetToken.used_at.is_(None),
+            )
+            .values(used_at=now)
+        )
+        if claimed.rowcount != 1:  # type: ignore[attr-defined]
+            return False
+        user = await self.get_user_by_id(record.user_id)
+        if user is None or not user.is_active:
+            return False
+        user.password_hash = await asyncio.to_thread(hash_password, new_password)
+        user.updated_at = now
+        await self.session.execute(
+            update(RefreshToken)
+            .where(
+                RefreshToken.user_id == user.id,
+                RefreshToken.is_revoked.is_(False),
+            )
+            .values(is_revoked=True, revoked_at=now)
+        )
+        await self.session.flush()
+        audit_event("auth.password_reset", outcome="success", actor_id=user.id)
+        return True
 
     async def get_membership(
         self, user_id: UUID, organization_id: UUID

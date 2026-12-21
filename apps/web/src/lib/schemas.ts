@@ -22,6 +22,8 @@ export const tokenPairSchema = loose({
   expires_in: z.number().optional(),
 });
 
+export const messageResponseSchema = loose({ message: z.string() });
+
 export const registerResponseSchema = loose({
   user: loose({ id: z.string(), email: z.string() }),
   organization: loose({ id: z.string(), name: z.string(), slug: z.string() }),

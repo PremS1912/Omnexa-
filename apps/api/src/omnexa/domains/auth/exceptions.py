@@ -56,3 +56,8 @@ class UserAlreadyExists(DomainError):
 class EmailNotVerified(DomainError):
     code = "auth.email_not_verified"
     message = "Email address is not verified."
+
+
+class PasswordResetTokenInvalid(AuthError):
+    code = "auth.password_reset_token_invalid"
+    message = "This reset link is invalid or has expired. Request a new one."
