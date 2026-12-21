@@ -57,6 +57,7 @@ import {
   registerResponseSchema,
   retrieveSchema,
   searchStatusSchema,
+  selfHealingStatusSchema,
   storedFileListSchema,
   storedFileSchema,
   streamEventSchema,
@@ -121,6 +122,25 @@ export interface OrganizationSummary {
   name: string;
   slug: string;
   role?: string;
+}
+
+/** GET /api/v1/self-healing/status response. */
+export interface SelfHealingStatus {
+  status: 'healthy' | 'degraded' | 'down';
+  provider: string;
+  error_class?: string | null;
+  detail?: string | null;
+  owner_action?: string | null;
+  guidance_url?: string | null;
+  circuit_state?: string | null;
+  last_checked_at?: string | null;
+  last_auto_fix?: string | null;
+  last_incident?: Record<string, unknown> | null;
+}
+
+/** POST /api/v1/self-healing/diagnose: status plus the incident found. */
+export interface SelfHealingDiagnoseResponse extends SelfHealingStatus {
+  incident?: Record<string, unknown> | null;
 }
 
 export class ApiError extends Error {
@@ -1019,6 +1039,22 @@ export const apiClient = {
         ...options,
         schema: searchStatusSchema,
       }
+    );
+  },
+
+  async getSelfHealingStatus(options?: RequestOptions): Promise<SelfHealingStatus> {
+    return fetchJson<SelfHealingStatus>(
+      `${API_BASE}/api/v1/self-healing/status`,
+      {},
+      { ...options, schema: selfHealingStatusSchema }
+    );
+  },
+
+  async diagnoseSelfHealing(options?: RequestOptions): Promise<SelfHealingDiagnoseResponse> {
+    return fetchJson<SelfHealingDiagnoseResponse>(
+      `${API_BASE}/api/v1/self-healing/diagnose`,
+      { method: 'POST' },
+      { ...options, schema: selfHealingStatusSchema }
     );
   },
 };

@@ -188,3 +188,21 @@ export const streamEventSchema = loose({
   content: z.string().optional(),
   error: z.string().optional(),
 });
+
+// Self-healing status (GET /api/v1/self-healing/status, and the same
+// shape plus `incident` from POST /api/v1/self-healing/diagnose).
+// Only `status`/`provider` are required; every other field is
+// nullable/optional so a partial backend payload still renders.
+export const selfHealingStatusSchema = loose({
+  status: z.enum(['healthy', 'degraded', 'down']),
+  provider: z.string(),
+  error_class: z.string().nullable().optional(),
+  detail: z.string().nullable().optional(),
+  owner_action: z.string().nullable().optional(),
+  guidance_url: z.string().nullable().optional(),
+  circuit_state: z.string().nullable().optional(),
+  last_checked_at: z.string().nullable().optional(),
+  last_auto_fix: z.string().nullable().optional(),
+  last_incident: z.record(z.unknown()).nullable().optional(),
+  incident: z.record(z.unknown()).nullable().optional(),
+});

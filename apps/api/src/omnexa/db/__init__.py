@@ -29,6 +29,7 @@ def _ensure_models_imported() -> None:
     import omnexa.domains.models.models  # noqa: F401
     import omnexa.domains.opportunities.models  # noqa: F401
     import omnexa.domains.sandbox.models  # noqa: F401
+    import omnexa.domains.self_healing.models  # noqa: F401
     import omnexa.domains.seo.models  # noqa: F401
     import omnexa.domains.tools.models  # noqa: F401
     import omnexa.domains.trends.models  # noqa: F401

@@ -18256,6 +18256,96 @@ paths:
       tags:
       - Search
       - Search
+  /api/v1/self-healing/diagnose:
+    post:
+      description: Run the diagnosis sub-agent now (login / error / manual).
+      operationId: self_healing_diagnose_api_v1_self_healing_diagnose_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Self Healing Diagnose Api V1 Self Healing Diagnose Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Self Healing Diagnose
+      tags:
+      - Self-Healing
+  /api/v1/self-healing/incidents:
+    get:
+      operationId: self_healing_incidents_api_v1_self_healing_incidents_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          title: Limit
+          type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Self Healing Incidents Api V1 Self Healing Incidents Get
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Self Healing Incidents
+      tags:
+      - Self-Healing
+  /api/v1/self-healing/status:
+    get:
+      description: Current provider state; auto-checks on app open if never checked.
+      operationId: self_healing_status_api_v1_self_healing_status_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Self Healing Status Api V1 Self Healing Status Get
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Self Healing Status
+      tags:
+      - Self-Healing
   /api/v1/seo/compare:
     get:
       description: Compare two crawl executions to track SEO regressions, fixes, and score changes.

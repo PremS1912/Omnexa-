@@ -75,9 +75,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan handler."""
     configure_logging()
     logger.info("Application starting", environment=settings.app_env)
+    watchdog = None
+    if settings.self_healing_enabled:
+        from omnexa.domains.self_healing.service import get_watchdog
+
+        watchdog = get_watchdog(settings)
+        watchdog.start(settings.self_healing_interval_seconds)
 
     yield
 
+    if watchdog is not None:
+        await watchdog.stop()
     logger.info("Application shutting down")
     await close_db()
 

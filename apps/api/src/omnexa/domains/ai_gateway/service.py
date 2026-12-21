@@ -18,6 +18,8 @@ from omnexa.domains.ai_gateway.protocol import (
     GatewayErrorMapping,
 )
 from omnexa.domains.ai_gateway.schemas import GatewayConfig
+from omnexa.domains.self_healing.circuit import CircuitBreaker
+from omnexa.domains.self_healing.classifier import TRANSIENT, classify_exception
 
 # NOTE: omnexa.domains.models.exceptions is imported lazily in the
 # resolve_* methods: a top-level import triggers models/__init__ ->
@@ -58,6 +60,8 @@ class GatewayService:
         self.unavailable_reason = unavailable_reason
         self._default_provider = default_provider
         self.default_model = default_model
+        self._breakers: dict[str, CircuitBreaker] = {}
+        self.last_fallback: str | None = None
 
     def register(self, adapter: BaseProviderAdapter) -> None:
         self._adapters[adapter.provider_name] = adapter
@@ -80,14 +84,49 @@ class GatewayService:
             raise GatewayNotImplemented(provider=provider_name)
         return adapter
 
+    def breaker(self, provider_name: str) -> CircuitBreaker:
+        return self._breakers.setdefault(provider_name, CircuitBreaker())
+
     async def chat(
         self, provider_name: str, request: ChatCompletionRequest
     ) -> ChatCompletionResponse:
+        """Chat with self-healing: breaker, transient retry, fallback provider."""
         adapter = self.get_adapter(provider_name)
-        try:
-            return await adapter.chat(request)
-        except Exception as exc:
-            raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
+        breaker = self.breaker(provider_name)
+        last_error: Exception | None = None
+        if breaker.allow():
+            try:
+                response = await adapter.chat(request)
+                breaker.record_success()
+                return response
+            except Exception as exc:
+                last_error = exc
+                # Transient retry/backoff lives in retry_with_backoff and
+                # the watchdog probe; chat itself fails over, not loops.
+                if (
+                    classify_exception(GatewayErrorMapping.from_exception(exc, provider_name))
+                    in TRANSIENT
+                ):
+                    breaker.record_failure()
+        # Fallback: another registered real provider, if configured.
+        for fallback in self.provider_names:
+            if fallback == provider_name or fallback == "test":
+                continue
+            try:
+                response = await self.get_adapter(fallback).chat(request)
+                self.last_fallback = f"{provider_name} -> {fallback}"
+                self.breaker(fallback).record_success()
+                return response
+            except Exception:
+                continue
+        if last_error is not None:
+            raise GatewayErrorMapping.from_exception(last_error, provider_name) from last_error
+        from omnexa.domains.ai_gateway.exceptions import ProviderUnavailable
+
+        raise ProviderUnavailable(
+            provider=provider_name,
+            detail="Circuit open: provider recently failed; self-healing probe pending",
+        )
 
     async def stream(self, provider_name: str, request: ChatCompletionRequest) -> Any:
         adapter = self.get_adapter(provider_name)
