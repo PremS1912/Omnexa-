@@ -84,51 +84,21 @@ async def readyz(request: Request) -> JSONResponse:
             {"name": "trusted_hosts", "status": "pass", "detail": "Configured or not required"}
         )
 
-    provider = cfg.ai_provider.strip().lower()
-    if provider == "omniroute":
-        # OmniRoute is the designated AI route (ADR-0024): report
-        # configured vs actually reachable honestly. Only the host is
-        # shown — never the gateway key.
-        from omnexa.domains.ai_gateway.adapters import OmniRouteAdapter
+    from omnexa.domains.self_healing.classifier import owner_action
+    from omnexa.domains.self_healing.service import get_watchdog, probe_provider
 
-        base_url = (
-            cfg.ai_base_url.strip()
-            or getattr(cfg, "omniroute_base_url", "http://localhost:20128/api/v1").strip()
-        )
-        host = urlparse(base_url).hostname or "unknown"
-        adapter = OmniRouteAdapter(
-            base_url=base_url,
-            api_key=cfg.ai_api_key.strip() or getattr(cfg, "omniroute_api_key", "").strip(),
-        )
-        if await adapter.ping():
-            checks.append(
-                {
-                    "name": "ai_provider",
-                    "status": "pass",
-                    "detail": f"OmniRoute configured and reachable at {host}",
-                }
-            )
-        else:
-            checks.append(
-                {
-                    "name": "ai_provider",
-                    "status": "degraded",
-                    "detail": (
-                        f"OmniRoute configured at {host} but not reachable; "
-                        "AI routes fail closed with 503 until it is up"
-                    ),
-                }
-            )
-    elif provider and provider != "test" and cfg.ai_model.strip():
-        checks.append(
-            {"name": "ai_provider", "status": "pass", "detail": f"Provider {provider} configured"}
-        )
-    elif cfg.is_production:
+    probe = await probe_provider(cfg)
+    watchdog = get_watchdog(cfg)
+    if probe.ok:
         checks.append(
             {
                 "name": "ai_provider",
-                "status": "degraded",
-                "detail": "No real AI provider configured; AI routes fail closed with 503",
+                "status": "pass",
+                "detail": probe.detail,
+                "error_class": None,
+                "owner_action": None,
+                "circuit_state": watchdog.breaker.state.value,
+                "last_auto_fix": watchdog.last_auto_fix,
             }
         )
     else:
@@ -136,7 +106,11 @@ async def readyz(request: Request) -> JSONResponse:
             {
                 "name": "ai_provider",
                 "status": "degraded",
-                "detail": "No real AI provider configured; development test adapter in use",
+                "detail": probe.detail,
+                "error_class": probe.error_class.value,
+                "owner_action": owner_action(probe.error_class),
+                "circuit_state": watchdog.breaker.state.value,
+                "last_auto_fix": watchdog.last_auto_fix,
             }
         )
 

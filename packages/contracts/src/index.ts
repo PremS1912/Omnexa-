@@ -939,6 +939,24 @@ export type paths = {
     /** Get Search Status */
     get: operations["get_search_status_api_v1_search_status_get"];
   };
+  "/api/v1/self-healing/diagnose": {
+    /**
+     * Self Healing Diagnose
+     * @description Run the diagnosis sub-agent now (login / error / manual).
+     */
+    post: operations["self_healing_diagnose_api_v1_self_healing_diagnose_post"];
+  };
+  "/api/v1/self-healing/incidents": {
+    /** Self Healing Incidents */
+    get: operations["self_healing_incidents_api_v1_self_healing_incidents_get"];
+  };
+  "/api/v1/self-healing/status": {
+    /**
+     * Self Healing Status
+     * @description Current provider state; auto-checks on app open if never checked.
+     */
+    get: operations["self_healing_status_api_v1_self_healing_status_get"];
+  };
   "/api/v1/seo/compare": {
     /**
      * Compare Crawls
@@ -13630,6 +13648,85 @@ export type operations = {
       200: {
         content: {
           "application/json": components["schemas"]["SearchStatusResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Self Healing Diagnose
+   * @description Run the diagnosis sub-agent now (login / error / manual).
+   */
+  self_healing_diagnose_api_v1_self_healing_diagnose_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Self Healing Incidents */
+  self_healing_incidents_api_v1_self_healing_incidents_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Self Healing Status
+   * @description Current provider state; auto-checks on app open if never checked.
+   */
+  self_healing_status_api_v1_self_healing_status_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
         };
       };
       /** @description Validation Error */

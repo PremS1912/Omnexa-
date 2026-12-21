@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentRuns } from '@/components/AgentRuns';
 import { HealthStatus } from '@/components/HealthStatus';
 import { JobsList } from '@/components/JobsList';
+import { SelfHealingStatus } from '@/components/SelfHealingStatus';
 import { PageHeader, cardClass, secondaryButtonClass } from '@/components/ui';
 import { apiClient } from '@/lib/api-client';
 
@@ -111,6 +112,9 @@ export function DashboardPanel() {
           System Health
         </h2>
         <HealthStatus />
+        <div className="mt-4">
+          <SelfHealingStatus />
+        </div>
       </section>
 
       <section aria-labelledby="jobs-heading" className="space-y-4">

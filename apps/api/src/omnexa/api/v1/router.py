@@ -28,6 +28,7 @@ from omnexa.api.v1.routes import (
     routing,
     sandbox,
     search,
+    self_healing,
     seo,
     tools,
     trends,
@@ -65,6 +66,7 @@ api_router.include_router(content.router)
 api_router.include_router(routing.router)
 api_router.include_router(memory.router, prefix="/memory", tags=["Memory"])
 api_router.include_router(search.router, prefix="/search", tags=["Search"])
+api_router.include_router(self_healing.router, prefix="/self-healing", tags=["Self-Healing"])
 api_router.include_router(metrics.router, prefix="/metrics", tags=["Performance"])
 api_router.include_router(admin.router)
 api_router.include_router(converged.router)

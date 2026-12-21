@@ -12,6 +12,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/HealthStatus', () => ({
   HealthStatus: () => <div data-testid="health-status" />,
 }));
+vi.mock('@/components/SelfHealingStatus', () => ({
+  SelfHealingStatus: () => <div data-testid="self-healing-status" />,
+}));
 vi.mock('@/components/JobsList', () => ({
   JobsList: () => <div data-testid="jobs-list" />,
 }));
@@ -54,6 +57,9 @@ describe('DashboardPanel summary counts', () => {
     // Memory is a real total, unlabelled as recent.
     expect(screen.getByText('42')).toBeInTheDocument();
     expect(screen.getByText('Memory records')).toBeInTheDocument();
+    // Self-healing status is mounted on the dashboard next to health.
+    expect(screen.getByTestId('health-status')).toBeInTheDocument();
+    expect(screen.getByTestId('self-healing-status')).toBeInTheDocument();
   });
 
   it('offers a retry when a summary endpoint is unavailable', async () => {

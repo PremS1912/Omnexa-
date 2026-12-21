@@ -267,6 +267,10 @@ class Settings(BaseSettings):
     # Per-organization daily AI gateway token quota (estimated tokens,
     # charged before the provider call). Protects the operator's
     # upstream quota from one tenant. 0 disables the quota.
+    self_healing_enabled: bool = Field(default=True, alias="SELF_HEALING_ENABLED")
+    self_healing_interval_seconds: float = Field(
+        default=60.0, gt=0, alias="SELF_HEALING_INTERVAL_SECONDS"
+    )
     ai_gateway_org_daily_token_quota: int = Field(
         default=1_000_000, ge=0, alias="AI_GATEWAY_ORG_DAILY_TOKEN_QUOTA"
     )
