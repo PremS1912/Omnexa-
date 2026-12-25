@@ -151,6 +151,7 @@ export function MemoryPanel() {
             onChange={(e) => setContent(e.target.value)}
             className={inputClass}
             placeholder="e.g. Our launch target is March."
+            maxLength={20000}
           />
         </div>
         <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
@@ -187,7 +188,8 @@ export function MemoryPanel() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className={inputClass}
-            placeholder="launch"
+            placeholder="e.g. launch"
+            maxLength={500}
           />
         </div>
         <div className="flex gap-2">
@@ -236,7 +238,11 @@ export function MemoryPanel() {
       {items !== null && items.length > 0 && (
         <>
           <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-            {mode === 'search' ? `${total} match(es)` : `${total} record(s)`}
+            {mode === 'search'
+              ? total >= 100
+                ? '100+ match(es) (showing first 100)'
+                : `${total} match(es)`
+              : `${total} record(s)`}
             {items.length < total ? ` — showing first ${items.length}` : ''}
           </p>
           <ul className="space-y-3" aria-label="Memory records">

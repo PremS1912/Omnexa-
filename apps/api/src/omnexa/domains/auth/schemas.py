@@ -20,8 +20,8 @@ class _NormalizedEmail(BaseModel):
 
 class RegistrationRequest(_NormalizedEmail):
     password: str = Field(min_length=8, max_length=128)
-    first_name: str | None = None
-    last_name: str | None = None
+    first_name: str | None = Field(default=None, max_length=255)
+    last_name: str | None = Field(default=None, max_length=255)
 
 
 class LoginRequest(_NormalizedEmail):
@@ -59,8 +59,8 @@ class UserResponse(BaseModel):
 
     id: UUID
     email: str
-    first_name: str | None = None
-    last_name: str | None = None
+    first_name: str | None = Field(default=None, max_length=255)
+    last_name: str | None = Field(default=None, max_length=255)
     organizations: list[OrganizationSummary] = []
 
 
@@ -84,8 +84,8 @@ class AuthProfileResponse(BaseModel):
 
     id: UUID
     email: str
-    first_name: str | None = None
-    last_name: str | None = None
+    first_name: str | None = Field(default=None, max_length=255)
+    last_name: str | None = Field(default=None, max_length=255)
     organizations: list[OrganizationSummary] = []
 
 
@@ -93,8 +93,8 @@ class UserCreateRequest(_NormalizedEmail):
     """Admin request to create a user within an organization."""
 
     password: str
-    first_name: str | None = None
-    last_name: str | None = None
+    first_name: str | None = Field(default=None, max_length=255)
+    last_name: str | None = Field(default=None, max_length=255)
 
 
 class EmptyResponse(BaseModel):

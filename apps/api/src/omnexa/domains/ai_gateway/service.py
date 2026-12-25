@@ -37,6 +37,10 @@ if TYPE_CHECKING:
 # (https://github.com/ChrisCompton/omniroute).
 REAL_PROVIDERS = frozenset({"omniroute", "ollama", "openai_compatible", "vllm", "cloud"})
 
+# App-scoped breakers: GatewayService is rebuilt per request, so
+# instance breakers never accumulate. Keyed by provider name.
+_SHARED_BREAKERS: dict[str, CircuitBreaker] = {}
+
 
 class GatewayService:
     """Manages provider adapters and routes requests.
@@ -60,7 +64,7 @@ class GatewayService:
         self.unavailable_reason = unavailable_reason
         self._default_provider = default_provider
         self.default_model = default_model
-        self._breakers: dict[str, CircuitBreaker] = {}
+        self._breakers = _SHARED_BREAKERS
         self.last_fallback: str | None = None
 
     def register(self, adapter: BaseProviderAdapter) -> None:
@@ -108,6 +112,8 @@ class GatewayService:
                     in TRANSIENT
                 ):
                     breaker.record_failure()
+                else:
+                    breaker.release_probe()
         # Fallback: another registered real provider, if configured.
         for fallback in self.provider_names:
             if fallback == provider_name or fallback == "test":
@@ -130,15 +136,32 @@ class GatewayService:
 
     async def stream(self, provider_name: str, request: ChatCompletionRequest) -> Any:
         adapter = self.get_adapter(provider_name)
+        breaker = self.breaker(provider_name)
+        if not breaker.allow():
+            from omnexa.domains.ai_gateway.exceptions import ProviderUnavailable
+
+            raise ProviderUnavailable(
+                provider=provider_name,
+                detail="AI provider temporarily unavailable; please retry shortly.",
+            )
         try:
             # aclosing: client disconnect/cancellation closes the upstream
             # provider stream instead of leaking the HTTP connection.
             async with contextlib.aclosing(adapter.stream(request)) as upstream:
                 async for chunk in upstream:
                     yield chunk
+            breaker.record_success()
         except asyncio.CancelledError:
+            breaker.release_probe()
             raise
         except Exception as exc:
+            if (
+                classify_exception(GatewayErrorMapping.from_exception(exc, provider_name))
+                in TRANSIENT
+            ):
+                breaker.record_failure()
+            else:
+                breaker.release_probe()
             raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
 
     async def resolve_and_chat(
@@ -176,13 +199,23 @@ class GatewayService:
         if provider_name is None:
             provider_name = str(model.provider_id)
         adapter = self.get_adapter(provider_name)
+        breaker = self.breaker(provider_name)
         try:
             async with contextlib.aclosing(adapter.stream(request)) as upstream:
                 async for chunk in upstream:
                     yield chunk
+            breaker.record_success()
         except asyncio.CancelledError:
+            breaker.release_probe()
             raise
         except Exception as exc:
+            if (
+                classify_exception(GatewayErrorMapping.from_exception(exc, provider_name))
+                in TRANSIENT
+            ):
+                breaker.record_failure()
+            else:
+                breaker.release_probe()
             raise GatewayErrorMapping.from_exception(exc, provider_name) from exc
 
     async def retry_with_backoff(

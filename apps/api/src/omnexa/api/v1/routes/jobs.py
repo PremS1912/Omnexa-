@@ -30,7 +30,7 @@ class JobCreateResponse(BaseModel):
 async def list_jobs(
     request: Request,
     user: User = Depends(get_current_user),
-    cursor: uuid.UUID | None = Query(None, description="Pagination cursor"),
+    cursor: str | None = Query(None, description="Pagination cursor"),
     limit: int = Query(20, ge=1, le=100, description="Maximum items to return"),
     status: JobStatus | None = Query(None, description="Filter by job status"),
     type: str | None = Query(None, description="Filter by job type"),
@@ -42,7 +42,7 @@ async def list_jobs(
     # Fetch one extra row so has_more is truthful.
     jobs = await service.list_jobs(
         organization_id=org_id,
-        cursor=str(cursor) if cursor else None,
+        cursor=cursor,
         limit=limit + 1,
         status=status,
         type=type,
@@ -52,7 +52,7 @@ async def list_jobs(
     if has_more:
         jobs = jobs[:limit]
 
-    next_cursor = str(jobs[-1].id) if jobs and has_more else None
+    next_cursor = f"{jobs[-1].created_at.isoformat()}|{jobs[-1].id}" if jobs and has_more else None
 
     return JobListResponse(
         items=jobs,

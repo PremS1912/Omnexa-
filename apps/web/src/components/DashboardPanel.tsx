@@ -24,7 +24,7 @@ interface SummaryCard {
 // to the JobsList/AgentRuns requests below, and the API client dedupes
 // identical in-flight GETs, so each endpoint is hit once.
 const INITIAL_CARDS: SummaryCard[] = [
-  { label: 'Jobs (recent)', href: '/', value: null },
+  { label: 'Jobs (recent)', href: '/#jobs-heading', value: null },
   { label: 'Agent runs (recent)', href: '/agents', value: null },
   { label: 'Files (recent)', href: '/files', value: null },
   { label: 'Memory records', href: '/memory', value: null },

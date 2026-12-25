@@ -57,7 +57,7 @@ export function FilesPanel() {
       setRag(await apiClient.ragStatus());
       setRagError(null);
     } catch (err) {
-      setRagError(errorMessage(err, 'RAG status unavailable'));
+      setRagError(errorMessage(err, 'Document search status unavailable'));
     } finally {
       setRagLoading(false);
     }
@@ -169,34 +169,29 @@ export function FilesPanel() {
 
   return (
     <>
-      <PageHeader
-        title="Files & RAG"
-        description="Upload documents, index them, and query them with citations."
-      />
+      <PageHeader title="Files" description="Upload documents and ask questions about them." />
 
       <section aria-label="RAG status" className={`${cardClass} mb-6`}>
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">RAG status</h2>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          Document search
+        </h2>
         {ragLoading && !rag ? (
           <p role="status" className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Loading RAG status…
+            Loading document search status…
           </p>
         ) : rag ? (
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Embeddings: {rag.embedding_provider} / {rag.embedding_model}
             {rag.embedding_is_dev_fallback
-              ? ' — development fallback embeddings (not a real model)'
-              : ''}
-            {' · '}Vector storage: {rag.vector_storage}
-            {rag.pgvector_available ? ' (pgvector available)' : ' (pgvector not available)'}
-            {' · '}Chunks: {rag.chunk_size_chars} chars, {rag.chunk_overlap_chars} overlap
+              ? 'Basic document search is active.'
+              : 'Smart document search is active.'}
           </p>
         ) : (
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              RAG status unavailable{ragError ? `: ${ragError}` : ''}.
+              Document search status unavailable{ragError ? `: ${ragError}` : ''}.
             </p>
             <button type="button" onClick={() => void load()} className={secondaryButtonClass}>
-              Retry RAG status
+              Retry
             </button>
           </div>
         )}
@@ -355,7 +350,8 @@ export function FilesPanel() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className={inputClass}
-            placeholder="What does the pricing doc say?"
+            placeholder="e.g. What does the pricing doc say?"
+            maxLength={4000}
           />
         </div>
         <button type="submit" disabled={busy === 'query'} className={primaryButtonClass}>
@@ -385,8 +381,7 @@ export function FilesPanel() {
         )}
         {results?.embedding_is_dev_fallback && (
           <p className="text-xs text-amber-700 dark:text-amber-400">
-            Results used development fallback embeddings ({results.embedding_model}), not a real
-            embedding model.
+            Results use basic search matching.
           </p>
         )}
       </form>

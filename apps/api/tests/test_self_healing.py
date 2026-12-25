@@ -69,6 +69,13 @@ class TestCircuitBreaker:
         breaker.record_success()
         assert breaker.state is CircuitState.CLOSED
 
+    def test_release_probe_unsticks_half_open(self) -> None:
+        breaker = CircuitBreaker(failure_threshold=1, cooldown_seconds=0)
+        breaker.record_failure()
+        assert breaker.allow()  # probe
+        breaker.release_probe()  # auth error / cancellation outcome
+        assert breaker.allow()  # not stuck half-open forever
+
 
 class TestProbe:
     @pytest.mark.asyncio

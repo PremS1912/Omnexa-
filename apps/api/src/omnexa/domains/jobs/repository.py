@@ -10,6 +10,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    and_,
     func,
     or_,
     select,
@@ -220,7 +221,7 @@ class JobsRepository:
         query = (
             select(JobModel)
             .where(JobModel.organization_id == organization_id)
-            .order_by(JobModel.created_at.desc())
+            .order_by(JobModel.created_at.desc(), JobModel.id.desc())
         )
 
         if status:
@@ -229,13 +230,26 @@ class JobsRepository:
             query = query.where(JobModel.type == type)
 
         if cursor:
+            # Keyset cursor "<created_at iso>|<id>" matching the ORDER BY.
+            # (The old id-only cursor skipped/repeated rows: UUID order
+            # has nothing to do with created_at order.)
             try:
-                cursor_id = UUID(cursor)
-                query = query.where(JobModel.id < cursor_id)
+                ts_raw, id_raw = cursor.rsplit("|", 1)
+                cursor_ts = datetime.fromisoformat(ts_raw)
+                cursor_id = UUID(id_raw)
+                query = query.where(
+                    or_(
+                        JobModel.created_at < cursor_ts,
+                        and_(
+                            JobModel.created_at == cursor_ts,
+                            JobModel.id < cursor_id,
+                        ),
+                    )
+                )
             except ValueError:
                 pass
 
-        query = query.limit(limit + 1)
+        query = query.limit(limit)
         result = await self.session.execute(query)
         return list(result.scalars().all())
 

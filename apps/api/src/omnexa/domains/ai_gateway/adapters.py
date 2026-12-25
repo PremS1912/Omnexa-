@@ -40,7 +40,30 @@ def _sanitize_detail(body_text: str) -> str:
     text = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._\-]+", r"\1[redacted]", text)
     text = re.sub(r"(?i)(api[_-]?key[\"']?\s*[:=]\s*[\"']?)[^\"\s,}]+", r"\1[redacted]", text)
     text = re.sub(r"sk-[A-Za-z0-9\-]{8,}", "[redacted]", text)
+    text = re.sub(r"(?i)(basic\s+)[A-Za-z0-9+/=]+", r"\1[redacted]", text)
+    text = re.sub(
+        r"(?i)(\"(?:token|password|secret|authorization)\"\s*:\s*\")[^\"]+",
+        r"\1[redacted]",
+        text,
+    )
+    text = re.sub(r"\b(?:gsk_|xai-|AIza)[A-Za-z0-9_\-]{8,}", "[redacted]", text)
+    text = re.sub(r"eyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+", "[redacted]", text)
     return text
+
+
+def _content_text(value: Any) -> str:
+    """Provider content may be str, null, or multimodal parts list."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        parts = []
+        for part in value:
+            if isinstance(part, dict) and isinstance(part.get("text"), str):
+                parts.append(part["text"])
+            elif isinstance(part, str):
+                parts.append(part)
+        return "".join(parts)
+    return ""
 
 
 async def _post_capped(
@@ -201,7 +224,7 @@ class OllamaAdapter(BaseProviderAdapter):
             except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
                 raise ProviderUnavailable(
                     provider=self.provider_name,
-                    detail=f"Ollama runtime is not reachable at {self.base_url}: {type(exc).__name__}",
+                    detail=f"Ollama runtime is not reachable: {type(exc).__name__}",
                 ) from exc
             except (TimeoutError, httpx.ReadTimeout, httpx.WriteTimeout, httpx.PoolTimeout) as exc:
                 raise ProviderTimeout(
@@ -227,8 +250,12 @@ class OllamaAdapter(BaseProviderAdapter):
                     detail=f"Invalid JSON received from Ollama: {type(exc).__name__}",
                 ) from exc
 
-            msg = data.get("message", {})
-            content = msg.get("content", "")
+            if isinstance(data, dict) and data.get("error"):
+                raise ProviderUnknown(
+                    provider=self.provider_name, detail="AI provider returned an error."
+                )
+            msg = (data.get("message") or {}) if isinstance(data, dict) else {}
+            content = _content_text(msg.get("content"))
             done_reason = data.get("done_reason", "stop")
             prompt_eval_count = data.get("prompt_eval_count", 0)
             eval_count = data.get("eval_count", 0)
@@ -239,7 +266,7 @@ class OllamaAdapter(BaseProviderAdapter):
                 model=data.get("model", request.model),
                 finish_reason=done_reason or "stop",
                 usage=usage,
-                tool_calls=msg.get("tool_calls", []) or [],
+                tool_calls=msg.get("tool_calls") or [],
             )
         finally:
             if should_close:
@@ -274,6 +301,7 @@ class OllamaAdapter(BaseProviderAdapter):
                             body.decode("utf-8", errors="replace"),
                         )
                     streamed = 0
+                    saw_done = False
                     async for line in response.aiter_lines():
                         streamed += len(line)
                         if streamed > MAX_STREAM_BYTES:
@@ -288,9 +316,23 @@ class OllamaAdapter(BaseProviderAdapter):
                         except Exception:
                             continue
 
-                        done = chunk_json.get("done", False)
-                        msg = chunk_json.get("message", {})
-                        content = msg.get("content", "")
+                        if isinstance(chunk_json, dict) and chunk_json.get("error"):
+                            raise ProviderUnknown(
+                                provider=self.provider_name,
+                                detail="AI provider returned an error.",
+                            )
+                        done = (
+                            bool(chunk_json.get("done", False))
+                            if isinstance(chunk_json, dict)
+                            else False
+                        )
+                        saw_done = saw_done or done
+                        msg = (
+                            (chunk_json.get("message") or {})
+                            if isinstance(chunk_json, dict)
+                            else {}
+                        )
+                        content = _content_text(msg.get("content"))
                         role = msg.get("role", "assistant")
                         usage = None
                         if done:
@@ -304,10 +346,15 @@ class OllamaAdapter(BaseProviderAdapter):
                             usage=usage,
                             done=done,
                         )
+                    if not saw_done:
+                        raise ProviderUnknown(
+                            provider=self.provider_name,
+                            detail="AI provider stream ended unexpectedly.",
+                        )
             except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
                 raise ProviderUnavailable(
                     provider=self.provider_name,
-                    detail=f"Ollama runtime is not reachable at {self.base_url}: {type(exc).__name__}",
+                    detail=f"Ollama runtime is not reachable: {type(exc).__name__}",
                 ) from exc
             except (TimeoutError, httpx.ReadTimeout, httpx.WriteTimeout, httpx.PoolTimeout) as exc:
                 raise ProviderTimeout(
@@ -445,7 +492,7 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
             except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
                 raise ProviderUnavailable(
                     provider=self.provider_name,
-                    detail=f"OpenAI-compatible runtime unreachable at {self.base_url}: {type(exc).__name__}",
+                    detail=f"OpenAI-compatible runtime unreachable: {type(exc).__name__}",
                 ) from exc
             except (TimeoutError, httpx.ReadTimeout, httpx.WriteTimeout, httpx.PoolTimeout) as exc:
                 raise ProviderTimeout(
@@ -471,14 +518,17 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
                     detail=f"Invalid JSON received from OpenAI-compatible runtime: {type(exc).__name__}",
                 ) from exc
 
-            choices = data.get("choices", [])
-
-            first_choice = choices[0] if choices else {}
-            message = first_choice.get("message", {})
-            content = message.get("content", "") or ""
-            finish_reason = first_choice.get("finish_reason", "stop") or "stop"
-            tool_calls = message.get("tool_calls", [])
-            usage = data.get("usage", {})
+            if isinstance(data, dict) and data.get("error"):
+                raise ProviderUnknown(
+                    provider=self.provider_name, detail="AI provider returned an error."
+                )
+            choices = (data.get("choices") or []) if isinstance(data, dict) else []
+            first_choice = (choices[0] or {}) if choices else {}
+            message = first_choice.get("message") or {}
+            content = _content_text(message.get("content"))
+            finish_reason = first_choice.get("finish_reason") or "stop"
+            tool_calls = message.get("tool_calls") or []
+            usage = data.get("usage") or {}
 
             return ChatCompletionResponse(
                 content=content,
@@ -523,6 +573,7 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
                             body.decode("utf-8", errors="replace"),
                         )
                     streamed = 0
+                    saw_done = False
                     async for line in response.aiter_lines():
                         streamed += len(line)
                         if streamed > MAX_STREAM_BYTES:
@@ -536,6 +587,7 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
                         if clean_line.startswith("data: "):
                             clean_line = clean_line[6:].strip()
                         if clean_line == "[DONE]":
+                            saw_done = True
                             yield CompletionChunk(done=True)
                             break
                         try:
@@ -543,15 +595,26 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
                         except Exception:
                             continue
 
-                        choices = chunk_json.get("choices", [])
+                        if isinstance(chunk_json, dict) and chunk_json.get("error"):
+                            raise ProviderUnknown(
+                                provider=self.provider_name,
+                                detail="AI provider returned an error.",
+                            )
+                        choices = (
+                            (chunk_json.get("choices") or [])
+                            if isinstance(chunk_json, dict)
+                            else []
+                        )
                         if not choices:
                             continue
-                        delta = choices[0].get("delta", {})
-                        content = delta.get("content", "") or ""
-                        role = delta.get("role", "assistant")
-                        tool_calls = delta.get("tool_calls", [])
-                        finish_reason = choices[0].get("finish_reason")
+                        first = choices[0] or {}
+                        delta = first.get("delta") or {}
+                        content = _content_text(delta.get("content"))
+                        role = delta.get("role") or "assistant"
+                        tool_calls = delta.get("tool_calls") or []
+                        finish_reason = first.get("finish_reason")
                         done = finish_reason is not None
+                        saw_done = saw_done or done
 
                         yield CompletionChunk(
                             content=content,
@@ -559,10 +622,15 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
                             tool_calls=tool_calls,
                             done=done,
                         )
+                    if not saw_done:
+                        raise ProviderUnknown(
+                            provider=self.provider_name,
+                            detail="AI provider stream ended unexpectedly.",
+                        )
             except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
                 raise ProviderUnavailable(
                     provider=self.provider_name,
-                    detail=f"OpenAI-compatible runtime unreachable at {self.base_url}: {type(exc).__name__}",
+                    detail=f"OpenAI-compatible runtime unreachable: {type(exc).__name__}",
                 ) from exc
             except (TimeoutError, httpx.ReadTimeout, httpx.WriteTimeout, httpx.PoolTimeout) as exc:
                 raise ProviderTimeout(

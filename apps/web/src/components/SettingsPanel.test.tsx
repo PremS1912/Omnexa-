@@ -56,9 +56,8 @@ describe('SettingsPanel', () => {
     await waitFor(() => expect(screen.getByText(/Alex's Org/)).toBeInTheDocument());
     expect(screen.getByText(/role: owner/)).toBeInTheDocument();
     expect(screen.getByText('No provider records')).toBeInTheDocument();
-    expect(screen.getByText(/Unavailable: no search provider configured/)).toBeInTheDocument();
-    expect(screen.getByText(/development fallback/)).toBeInTheDocument();
-    expect(screen.getByText(/no API endpoint reporting the AI gateway/)).toBeInTheDocument();
+    expect(screen.getByText(/Unavailable right now/)).toBeInTheDocument();
+    expect(screen.getByText(/Basic search is active/)).toBeInTheDocument();
   });
 
   it('shows per-section errors instead of failing the whole page', async () => {
@@ -66,7 +65,7 @@ describe('SettingsPanel', () => {
     mockApi.searchStatus.mockRejectedValue(new Error('search down'));
     render(<SettingsPanel />);
     await waitFor(() =>
-      expect(screen.getByText(/Provider catalog unavailable: providers down/)).toBeInTheDocument()
+      expect(screen.getByText(/Provider catalog unavailable/)).toBeInTheDocument()
     );
     expect(screen.getByText(/Search status unavailable: search down/)).toBeInTheDocument();
     expect(screen.getByText('alex@example.com')).toBeInTheDocument();

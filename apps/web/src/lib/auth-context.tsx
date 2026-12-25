@@ -34,27 +34,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async (): Promise<UserSummary | null> => {
     const mine = ++sequence.current;
-    try {
-      const me = await apiClient.getMe();
-      if (sequence.current !== mine) return me;
-      setUser(me);
-      setError(null);
-      setStatus('authed');
-      return me;
-    } catch (err) {
+    // Cold starts (free-tier hosting) can take a while: retry transient
+    // failures with backoff instead of dead-ending on the first timeout.
+    const delaysMs = [0, 2_000, 5_000, 10_000];
+    let lastError: unknown = null;
+    for (const delay of delaysMs) {
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
       if (sequence.current !== mine) return null;
-      setUser(null);
-      if (err instanceof ApiError && err.status === 401) {
+      try {
+        const me = await apiClient.getMe();
+        if (sequence.current !== mine) return me;
+        setUser(me);
         setError(null);
-        setStatus('anon');
-      } else {
-        // The API could not confirm the session (e.g. offline). This
-        // is not proof of being logged out, so it is its own state.
-        setError(err instanceof Error ? err.message : 'Could not verify your session');
-        setStatus('error');
+        setStatus('authed');
+        return me;
+      } catch (err) {
+        if (sequence.current !== mine) return null;
+        if (err instanceof ApiError && err.status === 401) {
+          setUser(null);
+          setError(null);
+          setStatus('anon');
+          return null;
+        }
+        lastError = err;
+        const transient = err instanceof ApiError && (err.status === 0 || err.status >= 502);
+        if (!transient) break;
+        // else: server may still be waking up; keep 'loading' and retry.
       }
-      return null;
     }
+    if (sequence.current !== mine) return null;
+    setUser(null);
+    setError(lastError instanceof Error ? lastError.message : 'Could not verify your session');
+    setStatus('error');
+    return null;
   }, []);
 
   useEffect(() => {

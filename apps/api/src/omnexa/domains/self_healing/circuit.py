@@ -48,6 +48,14 @@ class CircuitBreaker:
         if self._failures >= self.failure_threshold or self._opened_at is not None:
             self._opened_at = time.monotonic()
 
+    def release_probe(self) -> None:
+        """Clear half-open probe flag without changing state.
+
+        Must be called on every non-recorded outcome (auth errors,
+        cancellation) or the breaker sticks half-open forever.
+        """
+        self._probe_in_flight = False
+
     def reset(self) -> None:
         """Clear stale state (auto-fix action after a successful probe)."""
         self.record_success()

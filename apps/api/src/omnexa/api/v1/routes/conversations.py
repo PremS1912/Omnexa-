@@ -245,9 +245,13 @@ async def list_messages(
     has_more = len(messages) > limit
     if has_more:
         messages = messages[:limit]
+    # Repository returns newest-first (latest page); present
+    # chronologically so chat reads top-to-bottom.
+    next_cursor = str(messages[-1].id) if messages and has_more else None
+    messages = list(reversed(messages))
     return MessageListResponse(
         items=messages,
-        next_cursor=str(messages[-1].id) if messages and has_more else None,
+        next_cursor=next_cursor,
         has_more=has_more,
     )
 

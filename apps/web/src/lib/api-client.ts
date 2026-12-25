@@ -66,7 +66,16 @@ import {
   userSummarySchema,
 } from './schemas';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
+// Browser calls are ALWAYS same-origin: the Next.js server rewrites
+// /api/* (and /healthz, /readyz) to the API (next.config.js), using
+// API_PROXY_URL / API_PROXY_HOSTPORT / NEXT_PUBLIC_API_URL server-side.
+// Calling the API origin directly from the browser makes the refresh
+// cookie cross-site (e.g. *.onrender.com is a public suffix, so web and
+// API subdomains are different sites) and SameSite=Lax then withholds
+// it on POST /auth/refresh — the session was lost on every reload.
+// NEXT_PUBLIC_API_URL therefore only configures the server-side proxy
+// target and the CSP connect-src, never the browser base URL.
+const API_BASE = '';
 
 /** Base URL for API calls; empty means same-origin (Next rewrite proxy). */
 export const apiBaseUrl = API_BASE;
@@ -175,6 +184,9 @@ function abortError(): Error {
 
 let accessToken: string | null = null;
 
+/** In-flight GET dedup; cleared on any auth change. */
+const inFlightGets = new Map<string, Promise<unknown>>();
+
 export function clearLegacyTokenStorage(): void {
   if (typeof window === 'undefined') return;
   for (const storage of [window.sessionStorage, window.localStorage]) {
@@ -198,11 +210,13 @@ function getAccessToken(): string | null {
 
 function setSessionTokens(tokens: { access_token: string }): void {
   accessToken = tokens.access_token;
+  inFlightGets.clear();
   clearLegacyTokenStorage();
 }
 
 function clearSession(): void {
   accessToken = null;
+  inFlightGets.clear();
   clearLegacyTokenStorage();
 }
 
@@ -218,6 +232,8 @@ export interface RequestOptions {
 interface InternalOptions extends RequestOptions {
   /** Attach the access token and allow refresh-on-401. Default true. */
   auth?: boolean;
+  /** Parse+validate the body even for this error status (readyz 503). */
+  allowErrorStatus?: number;
   schema?: z.ZodTypeAny;
 }
 
@@ -235,6 +251,17 @@ function clampLimit(limit: number, max: number): number {
  * Backend error bodies are not uniform: `detail` may be a string, a
  * `{ code, message }` object (e.g. gateway 503s), or a 422 list.
  */
+const INTERNAL_ERROR_RE =
+  /https?:\/\/|onrender\.com|omniroute|gateway|api[_-]?key|traceback|sqlalchemy|psycopg/i;
+
+/** Never show raw internal detail (hostnames, provider names, JSON). */
+export function sanitizeErrorMessage(message: string, status: number): string {
+  if (status >= 500 || INTERNAL_ERROR_RE.test(message) || message.trim().startsWith('{')) {
+    return 'The service is temporarily unavailable. Please try again in a moment.';
+  }
+  return message;
+}
+
 function apiErrorFromBody(status: number, statusText: string, bodyText: string): ApiError {
   let message = `HTTP ${status}${statusText ? `: ${statusText}` : ''}`;
   let code: string | undefined;
@@ -260,7 +287,7 @@ function apiErrorFromBody(status: number, statusText: string, bodyText: string):
   } catch {
     // Keep the HTTP status message.
   }
-  return new ApiError(message, status, code);
+  return new ApiError(sanitizeErrorMessage(message, status), status, code);
 }
 
 async function parseApiError(response: Response): Promise<ApiError> {
@@ -293,9 +320,10 @@ function validate<T>(schema: z.ZodTypeAny | undefined, data: unknown, status: nu
  * avoids refresh-token rotation races. Never sends a stored refresh
  * token — the httpOnly cookie is the only credential.
  */
-let refreshInFlight: Promise<boolean> | null = null;
+type RefreshOutcome = 'refreshed' | 'invalid' | 'transient';
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
 
-function refreshSession(): Promise<boolean> {
+function refreshSession(): Promise<RefreshOutcome> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
     try {
@@ -306,9 +334,14 @@ function refreshSession(): Promise<boolean> {
         true
       );
       setSessionTokens(tokens);
-      return true;
-    } catch {
-      return false;
+      return 'refreshed';
+    } catch (err) {
+      // 401/403 = session definitively gone. Network/429/5xx = the
+      // session may still be valid; callers must not treat it as
+      // logout (cold start / outage).
+      return err instanceof ApiError && (err.status === 401 || err.status === 403)
+        ? 'invalid'
+        : 'transient';
     } finally {
       refreshInFlight = null;
     }
@@ -382,12 +415,20 @@ async function doFetch<T>(
     options.signal?.removeEventListener('abort', onExternalAbort);
   }
 
-  if (!response.ok) {
+  if (!response.ok && response.status !== options.allowErrorStatus) {
     if (response.status === 401 && auth && !isRetry) {
       // Access token expired (or page reloaded with only the cookie):
       // refresh once and retry the original request exactly once.
-      if (await refreshSession()) {
+      const outcome = await refreshSession();
+      if (outcome === 'refreshed') {
         return doFetch<T>(url, init, options, true);
+      }
+      if (outcome === 'transient') {
+        throw new ApiError(
+          'Could not verify your session. Please try again in a moment.',
+          0,
+          'network'
+        );
       }
       clearSession();
     } else if (response.status === 401 && auth && isRetry) {
@@ -415,7 +456,6 @@ async function doFetch<T>(
 }
 
 /** In-flight GET dedup: identical concurrent GETs share one request. */
-const inFlightGets = new Map<string, Promise<unknown>>();
 
 async function fetchJson<T>(
   url: string,
@@ -472,8 +512,8 @@ function uploadOnce(
     xhr.onload = () => {
       cleanup();
       if (xhr.status === 401 && !isRetry) {
-        void refreshSession().then((refreshed) => {
-          if (refreshed) {
+        void refreshSession().then((outcome) => {
+          if (outcome === 'refreshed') {
             uploadOnce(file, options, true).then(resolve, reject);
           } else {
             clearSession();
@@ -568,11 +608,13 @@ export const apiClient = {
     newPassword: string,
     options?: RequestOptions
   ): Promise<{ message: string }> {
-    return fetchJson<{ message: string }>(
+    const result = await fetchJson<{ message: string }>(
       `${API_BASE}/api/v1/auth/reset-password`,
       { method: 'POST', body: JSON.stringify({ token, new_password: newPassword }) },
       { ...options, auth: false, schema: messageResponseSchema }
     );
+    clearSession();
+    return result;
   },
 
   async logout(options?: RequestOptions): Promise<void> {
@@ -622,6 +664,7 @@ export const apiClient = {
       {
         ...options,
         auth: false,
+        allowErrorStatus: 503,
         schema: readinessSchema,
       }
     );
@@ -645,6 +688,14 @@ export const apiClient = {
       `${API_BASE}/api/v1/agents/runs?limit=${clampLimit(limit, 100)}`,
       {},
       { ...options, schema: agentRunListSchema }
+    );
+  },
+
+  async getAgentRun(runId: string, options?: RequestOptions): Promise<AgentRunResponse> {
+    return fetchJson<AgentRunResponse>(
+      `${API_BASE}/api/v1/agents/runs/${encodeURIComponent(runId)}`,
+      {},
+      { ...options, schema: agentRunSchema }
     );
   },
 
@@ -776,7 +827,7 @@ export const apiClient = {
     kind?: MemoryKind,
     options?: RequestOptions
   ): Promise<MemorySearchResponse> {
-    const params = new URLSearchParams({ q: query });
+    const params = new URLSearchParams({ q: query, limit: '100' });
     if (kind) params.set('kind', kind);
     return fetchJson<MemorySearchResponse>(
       `${API_BASE}/api/v1/memory/search?${params.toString()}`,
@@ -864,7 +915,7 @@ export const apiClient = {
   async streamChat(
     payload: MessageCreate,
     onDelta: (delta: string) => void,
-    options?: RequestOptions
+    options?: RequestOptions & { onStart?: () => void }
   ): Promise<string> {
     const attempt = async (isRetry: boolean): Promise<string> => {
       const controller = new AbortController();
@@ -913,7 +964,15 @@ export const apiClient = {
       if (!response.ok) {
         options?.signal?.removeEventListener('abort', onExternalAbort);
         if (response.status === 401 && !isRetry) {
-          if (await refreshSession()) return attempt(true);
+          const outcome = await refreshSession();
+          if (outcome === 'refreshed') return attempt(true);
+          if (outcome === 'transient') {
+            throw new ApiError(
+              'Could not verify your session. Please try again in a moment.',
+              0,
+              'network'
+            );
+          }
           clearSession();
         } else if (response.status === 401) {
           clearSession();
@@ -948,8 +1007,16 @@ export const apiClient = {
         const result = streamEventSchema.safeParse(parsed);
         if (!result.success) return;
         const event = result.data as { event?: string; content?: string; error?: string };
+        if (event.event === 'start') {
+          options?.onStart?.();
+          return;
+        }
         if (event.event === 'error') {
-          streamError = new ApiError(event.error ?? 'Chat stream failed', 502, 'stream_error');
+          streamError = new ApiError(
+            'AI is unavailable right now. Please try again later.',
+            502,
+            'stream_error'
+          );
           return;
         }
         if (event.event === 'delta' && event.content) {

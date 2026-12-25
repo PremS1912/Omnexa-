@@ -326,3 +326,15 @@ async def org_id_for_token(client, token):
     )
     assert resp.status_code == 200, resp.text
     return resp.json()["organizations"][0]["id"]
+
+
+@pytest.fixture(autouse=True)
+def _reset_shared_breakers():
+    """Shared app-scoped breakers must not leak between tests."""
+    try:
+        from omnexa.domains.ai_gateway.service import _SHARED_BREAKERS
+
+        _SHARED_BREAKERS.clear()
+    except Exception:
+        pass
+    yield

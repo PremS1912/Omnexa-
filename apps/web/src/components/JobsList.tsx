@@ -28,6 +28,7 @@ export function JobsList({ onUnauthorized }: JobsListProps = {}) {
 
   const fetchFirstPage = useCallback(async () => {
     const mine = ++sequence.current;
+    setLoadingMore(false);
     try {
       setLoading(true);
       const response = await apiClient.getJobs({ limit: PAGE_SIZE });
@@ -81,7 +82,7 @@ export function JobsList({ onUnauthorized }: JobsListProps = {}) {
       }
       setError(err instanceof Error ? err.message : 'Failed to fetch jobs');
     } finally {
-      if (sequence.current === mine) setLoadingMore(false);
+      setLoadingMore(false);
     }
   }, [pagination.nextCursor, loadingMore, onUnauthorized]);
 

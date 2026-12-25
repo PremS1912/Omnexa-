@@ -13,7 +13,7 @@ import {
   errorMessage,
   secondaryButtonClass,
 } from '@/components/ui';
-import { apiBaseUrl, apiClient } from '@/lib/api-client';
+import { apiClient } from '@/lib/api-client';
 import type { OrganizationSummary } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 
@@ -153,15 +153,10 @@ export function SettingsPanel() {
             </span>
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            API base: {apiBaseUrl || 'same origin (Next.js rewrite to the API)'}. There is no API
-            endpoint reporting the AI gateway&apos;s configured provider, so chat and agent runs
-            surface a 503 error themselves when no provider is configured — this page does not
-            guess.
+            AI and search availability for your workspace.
           </p>
 
-          <h3 className="mt-4 font-medium text-slate-900 dark:text-slate-100">
-            Provider catalog records
-          </h3>
+          <h3 className="mt-4 font-medium text-slate-900 dark:text-slate-100">AI providers</h3>
           {providers.loading && <LoadingState label="Loading providers…" />}
           {providers.error && (
             <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
@@ -170,10 +165,7 @@ export function SettingsPanel() {
           )}
           {providers.data?.length === 0 && (
             <div className="mt-2">
-              <EmptyState
-                title="No provider records"
-                hint="The catalog is empty; this does not by itself configure the AI gateway."
-              />
+              <EmptyState title="No provider records" hint="No AI provider is set up yet." />
             </div>
           )}
           {providers.data && providers.data.length > 0 && (
@@ -197,13 +189,11 @@ export function SettingsPanel() {
           )}
           {search.data && (
             <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">
-              {search.data.available
-                ? `Available via ${search.data.provider ?? 'configured provider'}.`
-                : `Unavailable${search.data.reason ? `: ${search.data.reason}` : ''}.`}
+              {search.data.available ? 'Available.' : 'Unavailable right now.'}
             </p>
           )}
 
-          <h3 className="mt-4 font-medium text-slate-900 dark:text-slate-100">RAG embeddings</h3>
+          <h3 className="mt-4 font-medium text-slate-900 dark:text-slate-100">Document search</h3>
           {rag.loading && <LoadingState label="Loading RAG status…" />}
           {rag.error && (
             <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
@@ -212,12 +202,9 @@ export function SettingsPanel() {
           )}
           {rag.data && (
             <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">
-              {rag.data.embedding_provider} / {rag.data.embedding_model}
               {rag.data.embedding_is_dev_fallback
-                ? ' — development fallback, not a real embedding model'
-                : ''}
-              {' · '}storage: {rag.data.vector_storage}
-              {rag.data.pgvector_available ? ' (pgvector available)' : ' (no pgvector)'}
+                ? 'Basic search is active.'
+                : 'Smart document search is active.'}
             </p>
           )}
         </section>

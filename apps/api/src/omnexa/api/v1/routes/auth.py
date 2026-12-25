@@ -52,6 +52,8 @@ def _set_refresh_cookie(response: Response, token_pair: dict[str, Any]) -> None:
     samesite = settings.auth_cookie_samesite.strip().lower()
     if samesite not in ("lax", "strict", "none"):
         samesite = "lax"
+    if samesite == "none":
+        secure = True  # browsers reject SameSite=None without Secure
     response.set_cookie(
         key=settings.auth_refresh_cookie_name,
         value=str(token_pair["refresh_token"]),
@@ -69,10 +71,20 @@ def _body_token_pair(token_pair: dict[str, Any]) -> dict[str, Any]:
 
 
 def _clear_refresh_cookie(response: Response) -> None:
+    # Attributes must match _set_refresh_cookie or browsers keep the
+    # cookie (notably SameSite=None/Secure cross-site cookies).
+    secure = settings.auth_cookie_secure
+    if secure is None:
+        secure = settings.is_production
+    samesite = settings.auth_cookie_samesite.strip().lower()
+    if samesite not in ("lax", "strict", "none"):
+        samesite = "lax"
     response.delete_cookie(
         key=settings.auth_refresh_cookie_name,
         path=_COOKIE_PATH,
         httponly=True,
+        secure=secure,
+        samesite=samesite,  # type: ignore[arg-type]
     )
 
 
@@ -99,7 +111,7 @@ async def register(
         slug = base_slug if attempt == 0 else f"{base_slug}-{uuid.uuid4().hex[:8]}"
         try:
             org = await org_service.create_organization(
-                name=f"{body.first_name or body.email.split('@')[0]}'s Org",
+                name=f"{body.first_name or body.email.split('@')[0]}'s Org"[:255],
                 slug=slug,
                 owner_id=user.id,
             )
@@ -110,6 +122,7 @@ async def register(
         raise OrganizationSlugTaken()
 
     token_pair = await auth_service.create_token_pair(user, org)
+    await session.commit()
     audit_event("auth.register", outcome="success", actor_id=user.id, organization_id=org.id)
     _set_refresh_cookie(response, token_pair)
     return {
@@ -140,6 +153,7 @@ async def login(
     token_pair = await auth_service.authenticate(body.email, body.password, client_ip)
     if token_pair is None:
         raise InvalidCredentials()
+    await session.commit()
     _set_refresh_cookie(response, token_pair)
     return _body_token_pair(token_pair)
 
@@ -161,6 +175,7 @@ async def refresh(
     token_pair = await auth_service.refresh_token(token)
     if token_pair is None:
         raise InvalidCredentials()
+    await session.commit()
     _set_refresh_cookie(response, token_pair)
     return _body_token_pair(token_pair)
 

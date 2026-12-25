@@ -24,6 +24,32 @@ describe('apiClient extended endpoints', () => {
     vi.unstubAllGlobals();
   });
 
+  it('always calls the API same-origin so the refresh cookie is first-party', async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(
+      jsonResponse({ id: 'u1', email: 'a@example.com' })
+    );
+    await apiClient.getMe();
+    const url = vi.mocked(global.fetch).mock.calls[0]?.[0] as string;
+    expect(url.startsWith('/api/v1/auth/me')).toBe(true);
+    expect(url).not.toMatch(/^https?:/);
+  });
+
+  it('parses a 503 readiness body instead of discarding it', async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: 'not_ready',
+          timestamp: '2026-12-26T00:00:00Z',
+          checks: [{ name: 'database', status: 'fail', detail: 'down' }],
+        },
+        503
+      )
+    );
+    const readiness = await apiClient.getReadiness();
+    expect(readiness.status).toBe('not_ready');
+    expect(readiness.checks?.[0]?.name).toBe('database');
+  });
+
   it('lists agents and starts a run against the real routes', async () => {
     vi.mocked(global.fetch)
       .mockResolvedValueOnce(jsonResponse([]))
@@ -62,7 +88,7 @@ describe('apiClient extended endpoints', () => {
     await apiClient.searchMemory('a b', 'fact');
     expect(global.fetch).toHaveBeenNthCalledWith(
       2,
-      '/api/v1/memory/search?q=a+b&kind=fact',
+      '/api/v1/memory/search?q=a+b&limit=100&kind=fact',
       expect.anything()
     );
   });
@@ -81,7 +107,7 @@ describe('apiClient extended endpoints', () => {
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).status).toBe(503);
     expect((err as ApiError).code).toBe('gateway.provider_not_configured');
-    expect((err as ApiError).message).toBe('No provider');
+    expect((err as ApiError).message).toMatch(/temporarily unavailable/);
   });
 
   it('streams SSE deltas with credentials and resolves the full text', async () => {
@@ -161,7 +187,7 @@ describe('apiClient extended endpoints', () => {
       apiClient.streamChat({ conversation_id: 'c1', role: 'user', content: 'hi' }, (d) =>
         deltas.push(d)
       )
-    ).rejects.toThrow('provider down');
+    ).rejects.toThrow(/AI is unavailable/);
     expect(deltas).toEqual(['part']);
   });
 

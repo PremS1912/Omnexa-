@@ -11,6 +11,7 @@ vi.mock('@/lib/api-client', () => ({
   apiClient: {
     listAgents: vi.fn(),
     getAgentRuns: vi.fn(),
+    getAgentRun: vi.fn(),
     createAgent: vi.fn(),
     startAgentRun: vi.fn(),
     getRunChildren: vi.fn(),
@@ -60,6 +61,7 @@ describe('AgentsPanel', () => {
     vi.clearAllMocks();
     mockApi.listAgents.mockResolvedValue([agent]);
     mockApi.getAgentRuns.mockResolvedValue([run]);
+    mockApi.getAgentRun.mockResolvedValue(run);
   });
 
   it('lists agents and runs with the delegation tree', async () => {

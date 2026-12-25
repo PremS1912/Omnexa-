@@ -122,7 +122,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                 onChange={(e) => setFirstName(e.target.value)}
                 disabled={loading}
                 className={inputClass}
-                placeholder="Jane"
+                placeholder="e.g. Jane"
               />
             </div>
             <div>
@@ -138,7 +138,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                 onChange={(e) => setLastName(e.target.value)}
                 disabled={loading}
                 className={inputClass}
-                placeholder="Doe"
+                placeholder="e.g. Doe"
               />
             </div>
           </div>
@@ -159,7 +159,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'auth-form-error' : undefined}
             className={inputClass}
-            placeholder="user@example.com"
+            placeholder="you@company.com"
           />
         </div>
 
@@ -175,6 +175,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
             // Only enforce the length policy when creating a password;
             // a login minLength locks out legacy shorter passwords.
             minLength={mode === 'register' ? 8 : undefined}
+            maxLength={128}
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -186,7 +187,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
           />
           {mode === 'register' && (
             <p id="password-hint" className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Must be at least 8 characters long.
+              Use at least 8 characters. A longer phrase with numbers or symbols is stronger.
             </p>
           )}
         </div>

@@ -113,93 +113,57 @@ export function ChatPanel() {
     if (!selectedId || !draft.trim() || busy === 'send') return;
     const conversationId = selectedId;
     const content = draft.trim();
-    // The draft is NOT cleared until the user message is saved; on
-    // failure it stays in the box so nothing the user typed is lost.
     setBusy('send');
     setActionError(null);
     setNotice(null);
 
-    try {
-      await apiClient.createMessage({
-        conversation_id: conversationId,
-        role: 'user',
-        content,
-      });
-      setDraft('');
-      await loadMessages(conversationId);
-    } catch (err) {
-      setActionError(
-        `${errorMessage(err, 'Failed to send message')} (Your message was not saved; it is still in the box below.)`
-      );
-      clearBusy('send');
-      return;
-    }
-
+    // The streaming endpoint persists BOTH the user message and the
+    // assistant reply (including partials on error/stop). Do NOT also
+    // createMessage() here: that duplicated the user message and left
+    // empty assistant bubbles when the provider failed.
     const controller = new AbortController();
     streamAbort.current = controller;
     setStreamingText('');
     let partial = '';
+    let started = false;
     try {
-      // The stream endpoint does not persist; the user message is
-      // saved above, the completed reply is saved below.
       const reply = await apiClient.streamChat(
         { conversation_id: conversationId, role: 'user', content },
         (delta) => {
           partial += delta;
           setStreamingText(partial);
         },
-        { signal: controller.signal }
+        {
+          signal: controller.signal,
+          onStart: () => {
+            started = true;
+            setDraft('');
+          },
+        }
       );
-      if (reply) {
-        await apiClient.createMessage({
-          conversation_id: conversationId,
-          role: 'assistant',
-          content: reply,
-        });
-      }
+      void reply;
       setStreamingText(null);
       await loadMessages(conversationId);
     } catch (err) {
       const stopped = isAbortError(err);
-      // Preserve a partial reply: try to save it; if that fails, keep
-      // it on screen and say plainly that it was not saved.
-      let partialSaved = false;
-      if (partial) {
-        try {
-          await apiClient.createMessage({
-            conversation_id: conversationId,
-            role: 'assistant',
-            content: partial,
-          });
-          partialSaved = true;
-        } catch {
-          partialSaved = false;
-        }
-      }
-      if (partialSaved) {
-        setStreamingText(null);
-        await loadMessages(conversationId);
-      }
-      // If not saved, streamingText stays visible (labelled below).
+      setStreamingText(null);
+      // If the stream started, the server saved the user message and
+      // any partial reply; reload to show exactly what is stored.
+      if (started) await loadMessages(conversationId);
       if (stopped) {
         setNotice(
-          partial
-            ? partialSaved
+          started
+            ? partial
               ? 'Stopped. The partial reply was saved.'
-              : 'Stopped. The partial reply below could not be saved.'
-            : 'Stopped. Your message was saved; no reply was generated.'
+              : 'Stopped. Your message was saved; no reply was generated.'
+            : 'Stopped. Your message was not sent; it is still in the box below.'
         );
       } else {
         setActionError(
-          `${errorMessage(err, 'Chat failed')} (Your message was saved${
-            partial
-              ? partialSaved
-                ? '; the partial reply was saved'
-                : '; the partial reply below was not saved'
-              : '; no reply was generated'
-          }.)`
+          started
+            ? 'AI is unavailable right now. Your message was saved; please try again later.'
+            : 'AI is unavailable right now. Your message was not sent; it is still in the box below.'
         );
-        if (!partial) await loadMessages(conversationId);
       }
     } finally {
       if (streamAbort.current === controller) streamAbort.current = null;
@@ -215,10 +179,7 @@ export function ChatPanel() {
 
   return (
     <>
-      <PageHeader
-        title="Chat"
-        description="Conversations with streaming replies. Replies need a configured AI provider."
-      />
+      <PageHeader title="Chat" description="Chat with OMNEXA AI." />
       {notice && (
         <p role="status" className="mb-4 text-sm text-green-700 dark:text-green-400">
           {notice}
@@ -242,7 +203,7 @@ export function ChatPanel() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className={inputClass}
-                placeholder="Launch planning"
+                placeholder="e.g. Launch planning"
               />
             </div>
             <button type="submit" disabled={busy === 'create'} className={primaryButtonClass}>
@@ -317,22 +278,27 @@ export function ChatPanel() {
             </p>
           )}
           <ol className="space-y-4 mb-4" aria-label="Message list">
-            {messages.map((message) => (
-              <li key={message.id} className={message.role === 'user' ? 'text-right' : 'text-left'}>
-                <div
-                  className={`inline-block max-w-[85%] text-left rounded-lg px-4 py-2 text-sm whitespace-pre-wrap ${
-                    message.role === 'user'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100'
-                  }`}
+            {messages
+              .filter((m) => m.role !== 'assistant' || (m.content ?? '').trim() !== '')
+              .map((message) => (
+                <li
+                  key={message.id}
+                  className={message.role === 'user' ? 'text-right' : 'text-left'}
                 >
-                  <span className="block text-xs font-semibold opacity-80 mb-1">
-                    {message.role}
-                  </span>
-                  {message.content ?? ''}
-                </div>
-              </li>
-            ))}
+                  <div
+                    className={`inline-block max-w-[85%] text-left rounded-lg px-4 py-2 text-sm whitespace-pre-wrap ${
+                      message.role === 'user'
+                        ? 'bg-primary-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100'
+                    }`}
+                  >
+                    <span className="block text-xs font-semibold opacity-80 mb-1">
+                      {message.role}
+                    </span>
+                    {message.content ?? ''}
+                  </div>
+                </li>
+              ))}
             {streamingText !== null && (
               <li className="text-left">
                 <div

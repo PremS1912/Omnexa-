@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth-context';
 const NAV_ITEMS = [
   { href: '/', label: 'Dashboard' },
   { href: '/agents', label: 'Agents' },
-  { href: '/files', label: 'Files & RAG' },
+  { href: '/files', label: 'Files' },
   { href: '/memory', label: 'Memory' },
   { href: '/chat', label: 'Chat' },
   { href: '/settings', label: 'Settings' },
@@ -38,7 +38,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main id="main-content" tabIndex={-1} className="min-h-screen p-4 md:p-8">
         <div className="max-w-4xl mx-auto">
           <LoadingState
-            label={status === 'loading' ? 'Checking session…' : 'Redirecting to sign in…'}
+            label={
+              status === 'loading'
+                ? 'Checking session… the server may be waking up, this can take a minute.'
+                : 'Redirecting to sign in…'
+            }
           />
         </div>
       </main>

@@ -68,11 +68,20 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('error')).toHaveTextContent('');
   });
 
-  it('is error (not anon) when the API is unreachable', async () => {
-    mockApi.getMe.mockRejectedValue(new ApiError('Could not reach the API', 0));
-    renderProvider();
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('error'));
-    expect(screen.getByTestId('error')).toHaveTextContent('Could not reach the API');
+  it('retries transient failures (cold start) then is error, not anon', async () => {
+    vi.useFakeTimers();
+    try {
+      mockApi.getMe.mockRejectedValue(new ApiError('Could not reach the API', 0));
+      renderProvider();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      expect(screen.getByTestId('status')).toHaveTextContent('error');
+      expect(screen.getByTestId('error')).toHaveTextContent('Could not reach the API');
+      expect(mockApi.getMe.mock.calls.length).toBeGreaterThan(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('latest refresh wins over a slow stale response', async () => {

@@ -62,7 +62,7 @@ describe('AppShell', () => {
     });
     renderShell();
     await waitFor(() => expect(screen.getByText('Protected content')).toBeInTheDocument());
-    for (const label of ['Dashboard', 'Agents', 'Files & RAG', 'Memory', 'Chat', 'Settings']) {
+    for (const label of ['Dashboard', 'Agents', 'Files', 'Memory', 'Chat', 'Settings']) {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument();
     }
     expect(screen.getByRole('link', { name: 'Agents' })).toHaveAttribute('aria-current', 'page');

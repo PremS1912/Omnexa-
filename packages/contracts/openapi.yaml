@@ -7078,12 +7078,14 @@ components:
           type: string
         first_name:
           anyOf:
-          - type: string
+          - maxLength: 255
+            type: string
           - type: 'null'
           title: First Name
         last_name:
           anyOf:
-          - type: string
+          - maxLength: 255
+            type: string
           - type: 'null'
           title: Last Name
         password:
@@ -15662,8 +15664,7 @@ paths:
         required: false
         schema:
           anyOf:
-          - format: uuid
-            type: string
+          - type: string
           - type: 'null'
           description: Pagination cursor
           title: Cursor

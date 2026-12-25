@@ -261,6 +261,51 @@ class TestOpenAICompatibleAdapter:
         assert chunks[3].done is True
 
     @pytest.mark.asyncio
+    async def test_stream_error_frame_and_eof_raise(self) -> None:
+        from omnexa.domains.ai_gateway.exceptions import ProviderUnknown
+
+        for body in (
+            'data: {"error": {"message": "boom"}}\n\ndata: [DONE]\n\n',
+            'data: {"choices": [{"delta": {"content": "hi"}}]}\n\n',
+            'data: {"choices": [{"delta": null}]}\n\n',
+        ):
+            client = httpx.AsyncClient(
+                transport=httpx.MockTransport(
+                    lambda r, b=body: httpx.Response(200, content=b.encode())
+                )
+            )
+            adapter = OpenAICompatibleAdapter(client=client)
+            req = ChatCompletionRequest(
+                model="m", messages=[{"role": "user", "content": "hi"}], stream=True
+            )
+            with pytest.raises(ProviderUnknown):
+                async for _ in adapter.stream(req):
+                    pass
+
+    @pytest.mark.asyncio
+    async def test_chat_null_payloads_do_not_crash(self) -> None:
+        client = httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda r: httpx.Response(
+                    200, json={"choices": [{"message": None, "finish_reason": None}]}
+                )
+            )
+        )
+        adapter = OpenAICompatibleAdapter(client=client)
+        req = ChatCompletionRequest(model="m", messages=[{"role": "user", "content": "hi"}])
+        res = await adapter.chat(req)
+        assert res.content == ""
+
+    def test_sanitize_detail_scrubs_secrets(self) -> None:
+        from omnexa.domains.ai_gateway.adapters import _sanitize_detail
+
+        out = _sanitize_detail(
+            '{"token": "abc123", "password": "hunter2"} Authorization: Basic dXNlcg== gsk_deadbeef123'
+        )
+        assert "abc123" not in out and "hunter2" not in out
+        assert "dXNlcg" not in out and "gsk_" not in out
+
+    @pytest.mark.asyncio
     async def test_openai_compatible_context_overflow(self) -> None:
         async def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(

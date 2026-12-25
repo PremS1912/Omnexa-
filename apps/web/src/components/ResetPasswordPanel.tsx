@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { inputClass, labelClass, primaryButtonClass } from '@/components/ui';
 import { apiClient } from '@/lib/api-client';
@@ -15,6 +15,13 @@ export function ResetPasswordPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  // Scrub the reset token from the URL/history after reading it.
+  useEffect(() => {
+    if (token && typeof window !== 'undefined') {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, [token]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,6 +94,7 @@ export function ResetPasswordPanel() {
                 type="password"
                 required
                 minLength={8}
+                maxLength={128}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -95,7 +103,7 @@ export function ResetPasswordPanel() {
                 placeholder="••••••••"
               />
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Must be at least 8 characters long.
+                Use at least 8 characters. A longer phrase with numbers or symbols is stronger.
               </p>
             </div>
             <div>
@@ -107,6 +115,7 @@ export function ResetPasswordPanel() {
                 type="password"
                 required
                 minLength={8}
+                maxLength={128}
                 autoComplete="new-password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}

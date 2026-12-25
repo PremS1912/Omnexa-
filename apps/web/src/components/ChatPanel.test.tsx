@@ -41,6 +41,30 @@ function message(id: string, role: string, content: string): MessageResponse {
   };
 }
 
+// The streaming endpoint persists user+assistant server-side; mocks
+// below simulate that (ChatPanel must NOT createMessage separately).
+function streamPersists(
+  stored: MessageResponse[],
+  reply: string,
+  opts: { failAfterStart?: boolean } = {}
+) {
+  return (
+    payload: { content?: string },
+    onDelta: (d: string) => void,
+    options?: { onStart?: () => void }
+  ) => {
+    options?.onStart?.();
+    stored.push(message(`u${stored.length}`, 'user', payload.content ?? ''));
+    if (reply) {
+      onDelta(reply);
+      stored.push(message(`a${stored.length}`, 'assistant', reply));
+    }
+    return opts.failAfterStart
+      ? Promise.reject(new Error('provider died'))
+      : Promise.resolve(reply);
+  };
+}
+
 describe('ChatPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -63,109 +87,63 @@ describe('ChatPanel', () => {
     expect(screen.getByText('No conversation selected')).toBeInTheDocument();
   });
 
-  it('saves user message, streams reply, saves assistant message', async () => {
+  it('streams once; server persists user+assistant (no duplicate createMessage)', async () => {
     const stored: MessageResponse[] = [];
-    mockApi.createMessage.mockImplementation((payload) => {
-      const saved = message(`m${stored.length + 1}`, payload.role ?? 'user', payload.content ?? '');
-      stored.push(saved);
-      return Promise.resolve(saved);
-    });
     mockApi.listMessages.mockImplementation(() =>
       Promise.resolve({ items: [...stored], has_more: false })
     );
-    mockApi.streamChat.mockImplementation((_payload, onDelta) => {
-      onDelta('Hel');
-      onDelta('lo');
-      return Promise.resolve('Hello');
-    });
-
+    mockApi.streamChat.mockImplementation(streamPersists(stored, 'Hello') as never);
     render(<ChatPanel />);
     await waitFor(() => expect(screen.getByLabelText('Message')).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hi there' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-
     await waitFor(() => expect(screen.getByText('Hello')).toBeInTheDocument());
-    expect(mockApi.createMessage).toHaveBeenNthCalledWith(1, {
-      conversation_id: 'conv-1',
-      role: 'user',
-      content: 'Hi there',
-    });
-    expect(mockApi.streamChat).toHaveBeenCalledWith(
-      { conversation_id: 'conv-1', role: 'user', content: 'Hi there' },
-      expect.any(Function),
-      expect.anything()
-    );
-    const streamOptions = mockApi.streamChat.mock.calls[0]?.[2];
-    expect(streamOptions?.signal).toBeInstanceOf(AbortSignal);
-    expect(mockApi.createMessage).toHaveBeenNthCalledWith(2, {
-      conversation_id: 'conv-1',
-      role: 'assistant',
-      content: 'Hello',
-    });
+    expect(screen.getAllByText('Hi there')).toHaveLength(1);
+    expect(mockApi.createMessage).not.toHaveBeenCalled();
+    expect(mockApi.streamChat).toHaveBeenCalledTimes(1);
   });
 
-  it('reports provider-unavailable honestly and keeps the saved user message', async () => {
-    const stored: MessageResponse[] = [];
-    mockApi.createMessage.mockImplementation((payload) => {
-      const saved = message('m1', payload.role ?? 'user', payload.content ?? '');
-      stored.push(saved);
-      return Promise.resolve(saved);
-    });
-    mockApi.listMessages.mockImplementation(() =>
-      Promise.resolve({ items: [...stored], has_more: false })
-    );
-    mockApi.streamChat.mockRejectedValue(new Error('No AI provider is configured.'));
-
+  it('AI unavailable before start: friendly copy, draft kept, nothing saved', async () => {
+    mockApi.streamChat.mockRejectedValue(new Error('raw internal detail'));
     render(<ChatPanel />);
     await waitFor(() => expect(screen.getByLabelText('Message')).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-
     await waitFor(() =>
-      expect(screen.getByText(/No AI provider is configured/)).toBeInTheDocument()
+      expect(screen.getByText(/AI is unavailable right now/)).toBeInTheDocument()
     );
-    expect(screen.getByText(/no reply was generated/)).toBeInTheDocument();
-    expect(screen.getByText('Hi')).toBeInTheDocument();
+    expect(screen.queryByText(/raw internal detail/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Message')).toHaveValue('Hi');
+    expect(mockApi.createMessage).not.toHaveBeenCalled();
   });
 
-  it('keeps the draft and says not saved when saving the user message fails', async () => {
-    mockApi.createMessage.mockRejectedValue(new Error('API down'));
+  it('keeps the draft when the stream never starts', async () => {
+    mockApi.streamChat.mockRejectedValue(new Error('API down'));
     render(<ChatPanel />);
     await waitFor(() => expect(screen.getByLabelText('Message')).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Keep me' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(screen.getByText(/was not saved/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/was not sent/)).toBeInTheDocument());
     expect(screen.getByLabelText('Message')).toHaveValue('Keep me');
-    expect(mockApi.streamChat).not.toHaveBeenCalled();
   });
 
-  it('preserves and saves a partial reply when the stream fails mid-way', async () => {
+  it('partial reply saved by server is shown once on stream failure', async () => {
     const stored: MessageResponse[] = [];
-    mockApi.createMessage.mockImplementation((payload) => {
-      const saved = message(`m${stored.length + 1}`, payload.role ?? 'user', payload.content ?? '');
-      stored.push(saved);
-      return Promise.resolve(saved);
-    });
     mockApi.listMessages.mockImplementation(() =>
       Promise.resolve({ items: [...stored], has_more: false })
     );
-    mockApi.streamChat.mockImplementation((_payload, onDelta) => {
-      onDelta('Partial ans');
-      return Promise.reject(new Error('provider died'));
-    });
-
+    mockApi.streamChat.mockImplementation(
+      streamPersists(stored, 'Partial ans', { failAfterStart: true }) as never
+    );
     render(<ChatPanel />);
     await waitFor(() => expect(screen.getByLabelText('Message')).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-
-    await waitFor(() => expect(screen.getByText(/partial reply was saved/)).toBeInTheDocument());
-    expect(screen.getByText('Partial ans')).toBeInTheDocument();
-    expect(mockApi.createMessage).toHaveBeenCalledWith({
-      conversation_id: 'conv-1',
-      role: 'assistant',
-      content: 'Partial ans',
-    });
+    await waitFor(() =>
+      expect(screen.getByText(/AI is unavailable right now/)).toBeInTheDocument()
+    );
+    expect(screen.getAllByText('Partial ans')).toHaveLength(1);
+    expect(mockApi.createMessage).not.toHaveBeenCalled();
   });
 
   it('stop button aborts generation and keeps the partial reply', async () => {
@@ -181,7 +159,10 @@ describe('ChatPanel', () => {
     mockApi.streamChat.mockImplementation(
       (_payload, onDelta, options) =>
         new Promise<string>((_resolve, reject) => {
+          options?.onStart?.();
+          stored.push(message('u1', 'user', 'Hi'));
           onDelta('Thinking');
+          stored.push(message('a1', 'assistant', 'Thinking'));
           options?.signal?.addEventListener('abort', () => {
             const err = new Error('aborted');
             err.name = 'AbortError';

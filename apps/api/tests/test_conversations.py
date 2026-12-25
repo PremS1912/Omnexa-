@@ -195,6 +195,38 @@ class TestMessages:
         assert len(data["items"]) >= 1
 
     @pytest.mark.asyncio
+    async def test_list_messages_chronological(self, async_client: AsyncClient):
+        reg = await async_client.post(
+            "/api/v1/auth/register",
+            json={"email": "msgorder@example.com", "password": "password123"},
+        )
+        token = reg.json()["tokens"]["access_token"]
+        conv = await async_client.post(
+            "/api/v1/conversations",
+            json={"title": "Order"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        conv_id = conv.json()["id"]
+        for text in ("first", "second", "third"):
+            await async_client.post(
+                "/api/v1/messages",
+                json={
+                    "conversation_id": conv_id,
+                    "role": "user",
+                    "content": text,
+                    "generate_reply": False,
+                },
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        response = await async_client.get(
+            f"/api/v1/messages?conversation_id={conv_id}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200
+        contents = [m["content"] for m in response.json()["items"]]
+        assert contents == ["first", "second", "third"]
+
+    @pytest.mark.asyncio
     async def test_message_tenant_isolation(self, async_client: AsyncClient):
         """Messages from org A should not be visible to org B."""
         reg_a = await async_client.post(

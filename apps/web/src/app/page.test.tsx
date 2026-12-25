@@ -25,6 +25,14 @@ vi.mock('@/components/AgentRuns', () => ({
   AgentRuns: () => <div data-testid="agent-runs">Agent Runs Component</div>,
 }));
 
+// SelfHealingStatus fetches via apiClient.getSelfHealingStatus/isAbortError,
+// which this file's api-client mock does not provide; unmocked it threw
+// unhandled rejections and failed CI. Its own behaviour is covered in
+// SelfHealingStatus.test.tsx.
+vi.mock('@/components/SelfHealingStatus', () => ({
+  SelfHealingStatus: () => <div data-testid="self-healing-status">Self-Healing Status</div>,
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));

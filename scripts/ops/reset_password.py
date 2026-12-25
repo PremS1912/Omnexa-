@@ -38,8 +38,8 @@ def main() -> int:
         database_url = "postgresql+psycopg://" + database_url[len("postgresql://") :]
 
     password = getpass.getpass(f"New password for {email}: ")
-    if len(password) < 8:
-        print("Password must be at least 8 characters; nothing changed.")
+    if len(password) < 8 or len(password) > 128:
+        print("Password must be 8-128 characters; nothing changed.")
         return 2
     if password != getpass.getpass("Repeat new password: "):
         print("Passwords do not match; nothing changed.")

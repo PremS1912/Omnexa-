@@ -122,19 +122,14 @@ export function AgentsPanel() {
 
   const refreshDetail = useCallback(async (runId: string) => {
     const mine = ++detailSeq.current;
-    const [runList, children, delegations, steps] = await Promise.all([
-      apiClient.getAgentRuns(RUNS_LIMIT),
+    const [fresh, children, delegations, steps] = await Promise.all([
+      apiClient.getAgentRun(runId),
       apiClient.getRunChildren(runId),
       apiClient.getRunDelegations(runId),
       apiClient.getRunSteps(runId),
     ]);
     if (detailSeq.current !== mine) return;
-    setRuns(runList);
-    setDetail((prev) => {
-      const fresh = runList.find((r) => r.id === runId) ?? prev?.run;
-      if (!fresh) return prev;
-      return { run: fresh, children, delegations, steps };
-    });
+    setDetail({ run: fresh, children, delegations, steps });
   }, []);
 
   const showDetail = async (run: AgentRunResponse) => {
@@ -191,7 +186,8 @@ export function AgentsPanel() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               className={inputClass}
-              placeholder="SEO researcher"
+              placeholder="e.g. SEO researcher"
+              maxLength={255}
             />
           </div>
           <div>
@@ -203,7 +199,8 @@ export function AgentsPanel() {
               value={newPurpose}
               onChange={(e) => setNewPurpose(e.target.value)}
               className={inputClass}
-              placeholder="What this agent is for"
+              placeholder="e.g. Finds SEO opportunities"
+              maxLength={5000}
             />
           </div>
         </div>
@@ -255,7 +252,8 @@ export function AgentsPanel() {
                   value={goals[agent.id] ?? ''}
                   onChange={(e) => setGoals((g) => ({ ...g, [agent.id]: e.target.value }))}
                   className={inputClass}
-                  placeholder="Goal for this run"
+                  placeholder="e.g. Audit our homepage"
+                  maxLength={20000}
                 />
                 <button
                   type="button"
@@ -327,14 +325,20 @@ export function AgentsPanel() {
           </p>
           <button
             type="button"
-            onClick={() => void refreshDetail(detail.run.id).catch(() => undefined)}
+            onClick={() =>
+              void refreshDetail(detail.run.id).catch((err) =>
+                setActionError(errorMessage(err, 'Failed to refresh run detail'))
+              )
+            }
             aria-label={`Refresh run ${detail.run.id.slice(0, 8)} detail`}
             className={`${secondaryButtonClass} mt-3`}
           >
             Refresh detail
           </button>
           {detail.run.error && (
-            <p className="mt-1 text-sm text-red-600 dark:text-red-400">{detail.run.error}</p>
+            <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+              This run hit a problem and could not finish.
+            </p>
           )}
           <h4 className="mt-4 font-medium text-slate-900 dark:text-slate-100">
             Delegations ({detail.delegations.length})

@@ -329,10 +329,10 @@ class ChatService:
             reply_status = "complete"
         except ProviderNotConfigured as exc:
             reply_status = "unavailable"
-            reply_error = f"{exc.code}: {exc.message}"
+            reply_error = exc.code
         except GatewayError as exc:
             reply_status = "failed"
-            reply_error = f"{exc.code}: {exc.message}"
+            reply_error = exc.code
         except asyncio.CancelledError:
             assistant.metadata_json = {
                 "reply_status": "cancelled",
@@ -514,10 +514,10 @@ class ChatService:
             raise
         except GatewayError as exc:
             status = "error"
-            error = f"{exc.code}: {exc.message}"
-        except Exception as exc:  # provider blew up mid-stream
+            error = exc.code
+        except Exception:  # provider blew up mid-stream
             status = "error"
-            error = f"gateway.stream_error: {exc}"
+            error = "gateway.stream_error"
 
         await self._finalize_stream(prepared, status=status, error=error)
         if status == "complete":

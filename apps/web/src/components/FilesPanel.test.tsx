@@ -53,11 +53,10 @@ describe('FilesPanel', () => {
     });
   });
 
-  it('shows files and honest RAG status (dev fallback, no pgvector)', async () => {
+  it('shows files and document search status without internal detail', async () => {
     render(<FilesPanel />);
     await waitFor(() => expect(screen.getByText('pricing.txt')).toBeInTheDocument());
-    expect(screen.getByText(/development fallback embeddings/)).toBeInTheDocument();
-    expect(screen.getByText(/pgvector not available/)).toBeInTheDocument();
+    expect(screen.getByText(/Basic document search is active/)).toBeInTheDocument();
   });
 
   it('shows empty state and RAG-unavailable state', async () => {
@@ -65,7 +64,7 @@ describe('FilesPanel', () => {
     mockApi.ragStatus.mockRejectedValue(new Error('down'));
     render(<FilesPanel />);
     await waitFor(() => expect(screen.getByText('No files yet')).toBeInTheDocument());
-    expect(screen.getByText(/RAG status unavailable: down/)).toBeInTheDocument();
+    expect(screen.getByText(/Document search status unavailable/)).toBeInTheDocument();
   });
 
   it('queries RAG and renders citations', async () => {

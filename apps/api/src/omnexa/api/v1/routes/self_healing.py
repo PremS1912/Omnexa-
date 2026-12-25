@@ -22,7 +22,9 @@ def _cfg(request: Request) -> Settings:
 
 @router.get("/status")
 async def self_healing_status(
-    request: Request, session: AsyncSession = Depends(get_session)
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    _user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Current provider state; auto-checks on app open if never checked."""
     cfg = _cfg(request)

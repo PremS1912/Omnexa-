@@ -121,6 +121,33 @@ class TestJobsEndpoints:
         assert len(data["items"]) >= 1
 
     @pytest.mark.asyncio
+    async def test_list_jobs_pagination_no_skip_or_repeat(
+        self, async_client: AsyncClient, auth_token: str
+    ):
+        """Keyset cursor: paging to exhaustion yields each job once."""
+        created = []
+        for _ in range(25):
+            r = await async_client.post(
+                "/api/v1/jobs",
+                json={"type": "seo.crawl", "payload": {}},
+                headers={"Authorization": f"Bearer {auth_token}"},
+            )
+            created.append(r.json()["job_id"])
+        seen: list[str] = []
+        cursor = None
+        for _ in range(10):
+            url = "/api/v1/jobs?limit=10" + (f"&cursor={cursor}" if cursor else "")
+            r = await async_client.get(url, headers={"Authorization": f"Bearer {auth_token}"})
+            assert r.status_code == 200, r.text
+            data = r.json()
+            seen.extend(item["id"] for item in data["items"])
+            cursor = data["next_cursor"]
+            if not data["has_more"]:
+                break
+        assert len(seen) == len(set(seen)), "duplicate jobs across pages"
+        assert set(created) <= set(seen), "jobs skipped by pagination"
+
+    @pytest.mark.asyncio
     async def test_list_jobs_with_filter(self, async_client: AsyncClient, auth_token: str):
         """Test listing jobs with status filter."""
         await async_client.post(
