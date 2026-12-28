@@ -1,7 +1,7 @@
 # OmniRoute — OMNEXA's AI gateway
 
 By design (ADR-0024), OMNEXA routes AI traffic through **OmniRoute**
-(<https://github.com/ChrisCompton/omniroute>, a fork of
+(<https://github.com/cheaper-inference/OmniRoute>, a fork of
 diegosouzapw/OmniRoute; MIT): a free, local-first AI gateway with one
 OpenAI-compatible endpoint, smart routing and auto-fallback across
 many upstream providers (free tiers, API keys, subscriptions, local

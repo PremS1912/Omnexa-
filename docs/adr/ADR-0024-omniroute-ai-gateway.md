@@ -6,7 +6,7 @@
 ## Context
 
 OMNEXA's design specifies that AI traffic routes through **OmniRoute**
-(<https://github.com/ChrisCompton/omniroute>, a fork of
+(<https://github.com/cheaper-inference/OmniRoute>, a fork of
 diegosouzapw/OmniRoute; MIT): a free, local-first AI gateway exposing
 one OpenAI-compatible endpoint (default `http://localhost:20128/api/v1`,
 also `cloud.omniroute.online/v1`) with smart routing, load balancing,
