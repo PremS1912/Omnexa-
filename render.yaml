@@ -42,7 +42,7 @@ databases:
     # expiry or take scheduled backups (scripts/ops/backup.sh) — see
     # the guide. There is no backup automation in this Blueprint.
     plan: free
-    region: singapore
+    region: oregon
 
 services:
   # ---------------------------------------------------------------- API ---
@@ -50,7 +50,7 @@ services:
     name: omnexa-api
     runtime: docker
     plan: free
-    region: singapore
+    region: oregon
     branch: main
     autoDeploy: true
     dockerfilePath: ./infra/docker/api/Dockerfile
@@ -203,7 +203,7 @@ services:
     name: omnexa-web
     runtime: docker
     plan: free
-    region: singapore
+    region: oregon
     branch: main
     autoDeploy: true
     dockerfilePath: ./infra/docker/web/Dockerfile
@@ -248,7 +248,7 @@ services:
     name: omnexa-omniroute
     runtime: image
     plan: free
-    region: singapore
+    region: oregon
     autoDeploy: false
     image:
       url: docker.io/diegosouzapw/omniroute:3.8.56
@@ -282,7 +282,7 @@ services:
   #   name: omnexa-worker
   #   runtime: docker
   #   plan: starter
-  #   region: singapore
+  #   region: oregon
   #   branch: main
   #   autoDeploy: true
   #   dockerfilePath: ./infra/docker/api/Dockerfile
