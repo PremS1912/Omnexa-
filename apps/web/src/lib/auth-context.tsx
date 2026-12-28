@@ -36,7 +36,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const mine = ++sequence.current;
     // Cold starts (free-tier hosting) can take a while: retry transient
     // failures with backoff instead of dead-ending on the first timeout.
-    const delaysMs = [0, 2_000, 5_000, 10_000];
+    // The documented sleep chain is 30-60s per hop (web -> API), and a
+    // redeploying API answers fast 5xx through the proxy, so the retry
+    // window must span over a minute, not ~17s.
+    const delaysMs = [0, 2_000, 5_000, 10_000, 20_000, 30_000];
     let lastError: unknown = null;
     for (const delay of delaysMs) {
       if (delay > 0) await new Promise((r) => setTimeout(r, delay));
@@ -57,7 +60,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return null;
         }
         lastError = err;
-        const transient = err instanceof ApiError && (err.status === 0 || err.status >= 502);
+        // Any 5xx may be the proxy/API mid-redeploy or waking up
+        // (including a plain 500), not a definitive session answer.
+        const transient = err instanceof ApiError && (err.status === 0 || err.status >= 500);
         if (!transient) break;
         // else: server may still be waking up; keep 'loading' and retry.
       }

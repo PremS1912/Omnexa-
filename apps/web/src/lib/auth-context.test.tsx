@@ -74,11 +74,29 @@ describe('AuthProvider', () => {
       mockApi.getMe.mockRejectedValue(new ApiError('Could not reach the API', 0));
       renderProvider();
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(20_000);
+        await vi.advanceTimersByTimeAsync(70_000);
       });
       expect(screen.getByTestId('status')).toHaveTextContent('error');
       expect(screen.getByTestId('error')).toHaveTextContent('Could not reach the API');
       expect(mockApi.getMe.mock.calls.length).toBeGreaterThan(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retries a plain 500 (proxy/API mid-redeploy) and recovers', async () => {
+    vi.useFakeTimers();
+    try {
+      mockApi.getMe
+        .mockRejectedValueOnce(new ApiError('temporarily unavailable', 500))
+        .mockRejectedValueOnce(new ApiError('temporarily unavailable', 502))
+        .mockResolvedValue({ id: 'u1', email: 'a@b.c', organizations: [] });
+      renderProvider();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(screen.getByTestId('status')).toHaveTextContent('authed');
+      expect(screen.getByTestId('email')).toHaveTextContent('a@b.c');
     } finally {
       vi.useRealTimers();
     }
