@@ -80,8 +80,11 @@ const nextConfig = {
     ];
   },
   async rewrites() {
-    // Server-side API target, resolved at server start (NOT baked
-    // into the browser bundle): API_PROXY_URL (full override) wins,
+    // Server-side API target. NOTE: Next.js bakes rewrite
+    // destinations into the build manifest, so this is resolved at
+    // BUILD time, not server start — the Docker builder must receive
+    // these as build args (infra/docker/web/Dockerfile) or production
+    // silently falls back to localhost:8000. API_PROXY_URL wins,
     // then API_PROXY_HOSTPORT (Render fromService internal hostport),
     // then a non-empty NEXT_PUBLIC_API_URL (legacy direct mode), then
     // local dev. With NEXT_PUBLIC_API_URL='' the browser stays

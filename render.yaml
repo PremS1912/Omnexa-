@@ -85,7 +85,7 @@ services:
       # ["omnexa-api","omnexa-api-xxxx.onrender.com"].
       # /healthz and /readyz are exempt from this check.
       - key: TRUSTED_HOSTS
-        value: '["omnexa-api","localhost","127.0.0.1"]'
+        value: '["omnexa-api","omnexa-api-723h.onrender.com","localhost","127.0.0.1"]'
       - key: BROWSER_ENABLED
         value: "false"
       - key: TRAINING_ENABLED
@@ -224,10 +224,14 @@ services:
           name: omnexa-api
           type: web
           property: hostport
-      # Optional full override (e.g. https://api.example.com); takes
-      # precedence over API_PROXY_HOSTPORT. Leave blank normally.
+      # Full override; takes precedence over API_PROXY_HOSTPORT.
+      # MUST be a concrete value (not sync:false): Next.js bakes the
+      # rewrite destination at build time, and Render only passes
+      # env vars to the Docker build for declared ARGs (see
+      # infra/docker/web/Dockerfile). A blank/dashboard-only value
+      # left the baked rewrite pointing at localhost:8000 -> /api 500.
       - key: API_PROXY_URL
-        sync: false
+        value: https://omnexa-api-723h.onrender.com
 
   # ---------------------------------------------------------- OmniRoute ---
   # Pinned to a known published tag (3.8.56, upstream cheaper-inference/OmniRoute) — never :latest, so a

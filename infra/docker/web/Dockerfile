@@ -17,10 +17,23 @@ COPY . .
 # NEXT_PUBLIC_* values are inlined at build time. Hosts such as Render
 # pass service env vars as Docker build args, so declare it here.
 # Empty default = same-origin browser calls + server-side rewrite
-# (API_PROXY_URL/API_PROXY_HOSTPORT at runtime). Set only for legacy
+# (API_PROXY_URL/API_PROXY_HOSTPORT below). Set only for legacy
 # direct browser->API mode.
 ARG NEXT_PUBLIC_API_URL=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
+# Next.js rewrites() destinations are baked into the routes manifest
+# at BUILD time (standalone server does not re-evaluate next.config.js
+# rewrites from runtime env), so the server-side API proxy target must
+# be present during `next build`. Render passes service env vars as
+# Docker build args only for ARGs declared here; without these the
+# rewrite silently fell back to http://localhost:8000 in production
+# and every /api/* call 500'd. API_PROXY_URL (full override) wins over
+# API_PROXY_HOSTPORT (Render fromService internal hostport).
+ARG API_PROXY_URL=
+ARG API_PROXY_HOSTPORT=
+ENV API_PROXY_URL=$API_PROXY_URL
+ENV API_PROXY_HOSTPORT=$API_PROXY_HOSTPORT
 
 # Build the application
 RUN npm run build --workspace=@omnexa/web
