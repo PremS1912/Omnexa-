@@ -72,7 +72,29 @@ async def _post_capped(
     payload: dict[str, Any],
     headers: dict[str, str] | None = None,
 ) -> httpx.Response:
-    """POST and read the response with a hard byte cap (streaming)."""
+    """POST and read the response with a hard byte cap (streaming).
+
+    Ask for identity encoding: some gateways/CDNs (OmniRoute behind
+    Render/Cloudflare) return gzip/brotli bodies httpx then fails to
+    decode (DecodingError -> 503), while /models probes still pass.
+    """
+    merged = {"Accept-Encoding": "identity", **(headers or {})}
+    merged["Accept-Encoding"] = "identity"
+    try:
+        return await _post_capped_inner(client, url, payload, merged)
+    except httpx.DecodingError as exc:
+        raise ProviderUnavailable(
+            provider="gateway",
+            detail="AI provider returned an undecodable response body.",
+        ) from exc
+
+
+async def _post_capped_inner(
+    client: httpx.AsyncClient,
+    url: str,
+    payload: dict[str, Any],
+    headers: dict[str, str],
+) -> httpx.Response:
     async with client.stream("POST", url, json=payload, headers=headers) as response:
         chunks: list[bytes] = []
         total = 0
@@ -84,10 +106,18 @@ async def _post_capped(
                     detail="Provider response exceeded the maximum allowed size.",
                 )
             chunks.append(chunk)
+        # aiter_bytes() already decompresses; copying Content-Encoding/
+        # Content-Length onto the rebuilt response makes httpx decode
+        # plain bytes again -> DecodingError. Strip both.
+        clean = {
+            k: v
+            for k, v in response.headers.items()
+            if k.lower() not in {"content-encoding", "content-length", "transfer-encoding"}
+        }
         return httpx.Response(
             status_code=response.status_code,
             content=b"".join(chunks),
-            headers=response.headers,
+            headers=clean,
             request=response.request,
         )
 
@@ -462,7 +492,7 @@ class OpenAICompatibleAdapter(BaseProviderAdapter):
         )
 
     def _get_headers(self) -> dict[str, str]:
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", "Accept-Encoding": "identity"}
         if self.api_key and self.api_key != "none":
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers

@@ -8,6 +8,7 @@ selection (omniroute is the default), and fail-closed behaviour.
 
 from __future__ import annotations
 
+import gzip
 import json
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -47,6 +48,7 @@ class TestOmniRouteAdapter:
         async def handler(request: httpx.Request) -> httpx.Response:
             seen["path"] = request.url.path
             seen["auth"] = request.headers.get("authorization")
+            seen["accept_encoding"] = request.headers.get("accept-encoding")
             seen["body"] = json.loads(request.content)
             return httpx.Response(
                 200,
@@ -72,6 +74,7 @@ class TestOmniRouteAdapter:
             )
         )
         assert seen["path"] == "/api/v1/chat/completions"
+        assert seen.get("accept_encoding") == "identity"
         assert seen["auth"] == "Bearer gw-key"
         assert seen["body"] == {
             "model": "auto/best-coding",
@@ -274,3 +277,26 @@ class TestOmniRouteSelection:
             cfg,
         )
         assert service.provider_names == ["omniroute"]
+
+
+@pytest.mark.asyncio
+async def test_chat_gzip_body_does_not_double_decode() -> None:
+    """Regression: _post_capped rebuilt Response with Content-Encoding
+    gzip over already-decoded bytes -> httpx DecodingError -> 503."""
+    body = json.dumps(
+        {"choices": [{"message": {"content": "hello"}, "finish_reason": "stop"}]}
+    ).encode()
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            content=gzip.compress(body),
+            headers={"Content-Encoding": "gzip", "Content-Type": "application/json"},
+        )
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    adapter = OmniRouteAdapter(base_url=BASE, api_key="<redacted>", client=client)
+    res = await adapter.chat(
+        ChatCompletionRequest(model="auto", messages=[{"role": "user", "content": "hi"}])
+    )
+    assert res.content == "hello"
