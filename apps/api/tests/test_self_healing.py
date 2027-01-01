@@ -1,5 +1,7 @@
 """Self-healing tests: classification, breaker, watchdog, diagnosis, API."""
 
+import uuid
+
 import httpx
 import pytest
 
@@ -158,7 +160,15 @@ class TestWatchdog:
 
 @pytest.mark.asyncio
 async def test_status_endpoint(async_client) -> None:  # type: ignore[no-untyped-def]
-    response = await async_client.get("/api/v1/self-healing/status")
+    registration = await async_client.post(
+        "/api/v1/auth/register",
+        json={"email": f"self-healing-{uuid.uuid4().hex}@example.com", "password": "password123"},
+    )
+    token = registration.json()["tokens"]["access_token"]
+    response = await async_client.get(
+        "/api/v1/self-healing/status",
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert response.status_code == 200
     body = response.json()
     assert "circuit_state" in body and "provider" in body

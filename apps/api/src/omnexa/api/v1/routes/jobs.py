@@ -1,6 +1,7 @@
 """Jobs routes."""
 
 import uuid
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -52,7 +53,11 @@ async def list_jobs(
     if has_more:
         jobs = jobs[:limit]
 
-    next_cursor = f"{jobs[-1].created_at.isoformat()}|{jobs[-1].id}" if jobs and has_more else None
+    next_cursor = (
+        quote(f"{jobs[-1].created_at.isoformat()}|{jobs[-1].id}", safe="")
+        if jobs and has_more
+        else None
+    )
 
     return JobListResponse(
         items=jobs,

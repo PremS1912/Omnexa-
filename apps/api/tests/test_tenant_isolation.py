@@ -1,5 +1,7 @@
 """Tenant isolation tests - ensure data is scoped per organization."""
 
+import uuid
+
 import pytest
 from httpx import AsyncClient
 
@@ -54,13 +56,19 @@ class TestJobTenantIsolation:
         """A job from org A should not be accessible with org B's token."""
         reg_a = await async_client.post(
             "/api/v1/auth/register",
-            json={"email": "isoA@example.com", "password": "password123"},
+            json={
+                "email": f"tenant-iso-a-{uuid.uuid4().hex}@example.com",
+                "password": "password123",
+            },
         )
         token_a = reg_a.json()["tokens"]["access_token"]
 
         reg_b = await async_client.post(
             "/api/v1/auth/register",
-            json={"email": "isoB@example.com", "password": "password123"},
+            json={
+                "email": f"tenant-iso-b-{uuid.uuid4().hex}@example.com",
+                "password": "password123",
+            },
         )
         token_b = reg_b.json()["tokens"]["access_token"]
 
