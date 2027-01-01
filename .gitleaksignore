@@ -4,3 +4,4 @@
 6df2e0773a8c2e88eec28f705e378c89f5150d01:render.yaml:generic-api-key:88
 2bea7a8fba9a9cd44eac8763d933825a33ae2eaf:docs/operations/omniroute.md:generic-api-key:48
 d50d2a3790552b1668bbcd2f09fa05dfc23ca3a2:docs/operations/omniroute.md:generic-api-key:48
+# CI note: gitleaks-action needs GITHUB_TOKEN env or license; see PR #21
