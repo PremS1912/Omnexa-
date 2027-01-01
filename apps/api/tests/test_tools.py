@@ -1,5 +1,7 @@
 """P10 — Tool system tests."""
 
+import uuid
+
 import pytest
 from httpx import AsyncClient
 
@@ -149,12 +151,12 @@ class TestToolCRUD:
     async def test_tenant_isolation(self, async_client: AsyncClient):
         reg_a = await async_client.post(
             "/api/v1/auth/register",
-            json={"email": "isoA@example.com", "password": "password123"},
+            json={"email": f"tool-iso-a-{uuid.uuid4().hex}@example.com", "password": "password123"},
         )
         token_a = reg_a.json()["tokens"]["access_token"]
         reg_b = await async_client.post(
             "/api/v1/auth/register",
-            json={"email": "isoB@example.com", "password": "password123"},
+            json={"email": f"tool-iso-b-{uuid.uuid4().hex}@example.com", "password": "password123"},
         )
         token_b = reg_b.json()["tokens"]["access_token"]
         create_a = await async_client.post(
@@ -218,7 +220,7 @@ class TestToolExecution:
     async def test_unknown_tool_fails_closed(self, async_client: AsyncClient):
         reg = await async_client.post(
             "/api/v1/auth/register",
-            json={"email": "unk@example.com", "password": "password123"},
+            json={"email": f"tool-unk-{uuid.uuid4().hex}@example.com", "password": "password123"},
         )
         token = reg.json()["tokens"]["access_token"]
         response = await async_client.post(

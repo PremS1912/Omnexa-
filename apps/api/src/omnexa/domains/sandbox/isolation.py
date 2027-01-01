@@ -68,7 +68,7 @@ _LL_IOCTL_DEV = 1 << 15
 _LL_READ_ONLY = _LL_EXECUTE | _LL_READ_FILE | _LL_READ_DIR
 _LL_READ_WRITE = ((1 << 16) - 1) & ~((1 << 6) | (1 << 12))  # no MAKE_CHAR/BLOCK
 _LL_DEVICE = _LL_READ_FILE | _LL_WRITE_FILE | _LL_IOCTL_DEV
-_LL_PROC = _LL_READ_FILE | _LL_READ_DIR
+_LL_PROC = _LL_READ_ONLY
 
 # Bootstrap exit code asking for a retry without user namespaces.
 _EXIT_RETRY_WITHOUT_USERNS = 75
@@ -722,6 +722,7 @@ def _run_once(
     target_uid = _pick_session_uid(session_id) if is_root else getattr(os, "getuid", lambda: -1)()
     target_gid = target_uid if is_root else getattr(os, "getgid", lambda: -1)()
     if is_root:
+        os.chown(exec_dir, target_uid, target_gid)
         os.chown(work_dir, target_uid, target_gid)
         os.chown(os.path.join(work_dir, "tmp"), target_uid, target_gid)
     # RLIMIT_NPROC counts every task of the real uid, so the limit is
@@ -774,6 +775,7 @@ def _run_once(
     grants_host = (
         [
             {"path": work_dir, "access": _LL_READ_WRITE, "required": True},
+            {"path": "/proc", "access": _LL_PROC},
         ]
         + [{"path": path, "access": _LL_READ_ONLY} for path in system_paths]
         + [

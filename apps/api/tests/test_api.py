@@ -14,7 +14,11 @@ async def auth_token(async_client: AsyncClient):
     """Register and return an access token for authenticated tests."""
     reg = await async_client.post(
         "/api/v1/auth/register",
-        json={"email": "api@test.com", "password": "password123", "first_name": "API"},
+        json={
+            "email": f"api-{uuid.uuid4().hex}@test.com",
+            "password": "password123",
+            "first_name": "API",
+        },
     )
     assert reg.status_code == 201
     return reg.json()["tokens"]["access_token"]

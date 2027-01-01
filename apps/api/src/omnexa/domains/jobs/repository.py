@@ -235,7 +235,11 @@ class JobsRepository:
             # has nothing to do with created_at order.)
             try:
                 ts_raw, id_raw = cursor.rsplit("|", 1)
-                cursor_ts = datetime.fromisoformat(ts_raw)
+                cursor_ts = datetime.fromisoformat(ts_raw.replace(" ", "T"))
+                if cursor_ts.tzinfo is None:
+                    cursor_ts = cursor_ts.replace(tzinfo=UTC)
+                else:
+                    cursor_ts = cursor_ts.astimezone(UTC)
                 cursor_id = UUID(id_raw)
                 query = query.where(
                     or_(

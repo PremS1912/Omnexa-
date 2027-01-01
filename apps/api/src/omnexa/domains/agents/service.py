@@ -1022,11 +1022,10 @@ class AgentsService:
         tool_call: dict[str, Any] | None = None,
         duration_ms: int | None = None,
     ) -> None:
+        existing_steps = await self.repo.get_steps(run.id)
         step = AgentStep(
             agent_run_id=run.id,
-            step_index=max(run.current_step - 1, 0)
-            if action in ("act", "observe", "decide")
-            else run.current_step,
+            step_index=len(existing_steps),
             action=action,
             input=input or {"goal": run.goal, "step": run.current_step},
             output=output,
