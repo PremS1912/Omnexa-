@@ -150,11 +150,12 @@ class Settings(BaseSettings):
     training_enabled: bool = Field(default=False, alias="TRAINING_ENABLED")
     training_available_vram_gb: float = Field(default=6.0, ge=0, alias="TRAINING_AVAILABLE_VRAM_GB")
 
-    # Web search (Phase 11). Fail closed: with no provider configured —
-    # or a real provider without its key, or the explicit fake provider
-    # in production — search returns 503, never fabricated results.
-    # SEARCH_PROVIDER: "" (disabled) | "brave" | "fake" (non-prod only).
-    search_provider: str = Field(default="", alias="SEARCH_PROVIDER")
+    # Web search (Phase 11). SEARCH_PROVIDER: "auto" (default; Brave
+    # when SEARCH_API_KEY is set, otherwise the no-key DuckDuckGo
+    # lite/html fallback labelled "duckduckgo-lite") | "brave" (same
+    # key/fallback rule) | "duckduckgo-lite" | "disabled" (503) |
+    # "fake" (non-prod only). Results are never fabricated.
+    search_provider: str = Field(default="auto", alias="SEARCH_PROVIDER")
     search_api_key: str = Field(default="", alias="SEARCH_API_KEY")
     search_timeout_seconds: float = Field(default=10.0, gt=0, le=60, alias="SEARCH_TIMEOUT_SECONDS")
 
@@ -209,13 +210,14 @@ class Settings(BaseSettings):
     files_s3_access_key: str = Field(default="", alias="FILES_S3_ACCESS_KEY")
     files_s3_secret_key: str = Field(default="", alias="FILES_S3_SECRET_KEY")
 
-    # RAG & knowledge (Phase 8). Embeddings come from the AI gateway
-    # adapters (Ollama / OpenAI-compatible) when RAG_EMBEDDING_PROVIDER=
-    # gateway and a base URL + model are configured; that path fails
-    # closed when unconfigured. The default "local_hash" provider is a
-    # deterministic hash embedding for development/tests only — it is
-    # labelled as such in every response and is rejected in production
-    # unless RAG_ALLOW_DEV_EMBEDDINGS=true is set explicitly.
+    # RAG & knowledge (Phase 8). RAG_EMBEDDING_PROVIDER="auto" (default)
+    # uses gateway semantic embeddings when RAG_EMBEDDING_MODEL is set,
+    # otherwise a clearly-labelled lexical hash provider
+    # ("lexical-hash-v1", mode="lexical") so document search still works
+    # with no keys — including in production. Explicit "gateway" fails
+    # closed when unconfigured; explicit "local_hash" is the dev/test
+    # provider and is rejected in production unless
+    # RAG_ALLOW_DEV_EMBEDDINGS=true is set explicitly.
     rag_embedding_provider: str = Field(default="auto", alias="RAG_EMBEDDING_PROVIDER")
     rag_embedding_gateway_provider: str = Field(
         default="omniroute", alias="RAG_EMBEDDING_GATEWAY_PROVIDER"
@@ -358,16 +360,21 @@ class Settings(BaseSettings):
     auth_cookie_secure: bool | None = Field(default=None, alias="AUTH_COOKIE_SECURE")
     auth_cookie_samesite: str = Field(default="lax", alias="AUTH_COOKIE_SAMESITE")
 
-    # Password reset + outbound mail. SMTP unset = reset emails cannot
-    # be delivered; the API still answers generically (no enumeration)
-    # and logs an operator warning WITHOUT the token. Set SMTP_* and
-    # APP_PUBLIC_URL (the web origin, e.g. https://omnexa-web.onrender.com)
-    # on the API service to enable emailed reset links.
+    # Password reset + outbound mail. MAIL_PROVIDER: "auto" (default;
+    # Resend when RESEND_API_KEY + RESEND_FROM are set, else SMTP when
+    # SMTP_* is configured) | "resend" | "smtp". No provider configured
+    # = reset emails cannot be delivered; the API still answers
+    # generically (no enumeration) and logs an operator warning WITHOUT
+    # the token or any key. APP_PUBLIC_URL (the web origin, e.g.
+    # https://omnexa-web.onrender.com) is also required for reset links.
     password_reset_token_expiry_minutes: int = Field(
         default=60, alias="PASSWORD_RESET_TOKEN_EXPIRY_MINUTES"
     )
     password_reset_max_per_hour: int = Field(default=3, alias="PASSWORD_RESET_MAX_PER_HOUR")
     app_public_url: str = Field(default="", alias="APP_PUBLIC_URL")
+    mail_provider: str = Field(default="auto", alias="MAIL_PROVIDER")
+    resend_api_key: str = Field(default="", alias="RESEND_API_KEY")
+    resend_from: str = Field(default="", alias="RESEND_FROM")
     smtp_host: str = Field(default="", alias="SMTP_HOST")
     smtp_port: int = Field(default=587, alias="SMTP_PORT")
     smtp_username: str = Field(default="", alias="SMTP_USERNAME")
@@ -375,11 +382,23 @@ class Settings(BaseSettings):
     smtp_from: str = Field(default="", alias="SMTP_FROM")
     smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
 
+    # Billing (Stripe). All unset by default = billing fails closed:
+    # checkout/webhook return 409 stripe_not_configured naming the missing
+    # vars, and no charge is ever faked. APP_PUBLIC_URL above is also
+    # required (checkout success/cancel URLs).
+    stripe_secret_key: str = Field(default="", alias="STRIPE_SECRET_KEY")
+    stripe_webhook_secret: str = Field(default="", alias="STRIPE_WEBHOOK_SECRET")
+    stripe_price_id_pro: str = Field(default="", alias="STRIPE_PRICE_ID_PRO")
+
     @property
     def smtp_configured(self) -> bool:
         return bool(
             self.smtp_host.strip() and (self.smtp_from.strip() or self.smtp_username.strip())
         )
+
+    @property
+    def resend_configured(self) -> bool:
+        return bool(self.resend_api_key.strip() and self.resend_from.strip())
 
     def platform_admin_email_set(self) -> frozenset[str]:
         """Parse PLATFORM_ADMIN_EMAILS (comma-separated or JSON list)."""

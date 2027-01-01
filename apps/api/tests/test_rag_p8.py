@@ -130,15 +130,20 @@ class TestEmbeddings:
             build_embedding_provider(unknown)
 
     def test_local_hash_rejected_in_production(self) -> None:
+        # Explicit dev/test provider is still rejected in production;
+        # the auto default now falls back to labelled lexical instead
+        # (see test_rag_lexical_fallback.py).
         settings = Settings(  # type: ignore[call-arg]
             APP_ENV="production",
             INTEGRATION_ENCRYPTION_KEY="prod-key-0123456789abcdef0123456789",
+            RAG_EMBEDDING_PROVIDER="local_hash",
         )
         with pytest.raises(EmbeddingNotConfigured):
             build_embedding_provider(settings)
         allowed = Settings(  # type: ignore[call-arg]
             APP_ENV="production",
             INTEGRATION_ENCRYPTION_KEY="prod-key-0123456789abcdef0123456789",
+            RAG_EMBEDDING_PROVIDER="local_hash",
             RAG_ALLOW_DEV_EMBEDDINGS=True,
         )
         assert build_embedding_provider(allowed).is_dev_fallback is True
@@ -190,7 +195,9 @@ class TestRagApi:
         )
         assert pricing["index"]["status"] == "ready"
         assert pricing["index"]["chunk_count"] >= 1
-        assert pricing["index"]["embedding_is_dev_fallback"] is True
+        assert pricing["index"]["embedding_is_dev_fallback"] is False
+        assert pricing["index"]["embedding_model"] == "lexical-hash-v1"
+        assert pricing["index"]["embedding_mode"] == "lexical"
 
         retrieved = await async_client.post(
             "/api/v1/rag/retrieve",
@@ -199,7 +206,9 @@ class TestRagApi:
         )
         assert retrieved.status_code == 200, retrieved.text
         body = retrieved.json()
-        assert body["embedding_is_dev_fallback"] is True
+        assert body["embedding_is_dev_fallback"] is False
+        assert body["embedding_mode"] == "lexical"
+        assert body["embedding_is_lexical_fallback"] is True
         assert body["results"], body
         top = body["results"][0]
         assert top["citation"]["file_id"] == pricing["file"]["id"]
@@ -243,7 +252,9 @@ class TestRagApi:
         body = response.json()
         assert body["vector_storage"] == "postgres_jsonb_cosine_in_app"
         assert isinstance(body["pgvector_available"], bool)
-        assert body["embedding_is_dev_fallback"] is True
+        assert body["embedding_is_dev_fallback"] is False
+        assert body["embedding_mode"] == "lexical"
+        assert body["embedding_is_lexical_fallback"] is True
 
     @pytest.mark.asyncio
     async def test_reindex_idempotent_and_delete_index(

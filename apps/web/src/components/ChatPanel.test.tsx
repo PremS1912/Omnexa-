@@ -15,6 +15,9 @@ vi.mock('@/lib/api-client', () => ({
     listMessages: vi.fn(),
     createMessage: vi.fn(),
     streamChat: vi.fn(),
+    getClientBrain: vi
+      .fn()
+      .mockResolvedValue({ profile: null, completeness: 0, gate: 'discovery', missing: [] }),
   },
 }));
 

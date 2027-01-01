@@ -874,6 +874,54 @@ components:
       - expired
       title: ApprovalStatus
       type: string
+    AuditCreateRequest:
+      additionalProperties: false
+      properties:
+        url:
+          maxLength: 2048
+          minLength: 1
+          title: Url
+          type: string
+      required:
+      - url
+      title: AuditCreateRequest
+      type: object
+    AuditFinding:
+      properties:
+        category:
+          title: Category
+          type: string
+        evidence:
+          title: Evidence
+          type: string
+        fix:
+          title: Fix
+          type: string
+        severity:
+          title: Severity
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - category
+      - severity
+      - title
+      - evidence
+      - fix
+      title: AuditFinding
+      type: object
+    AuditListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AuditReport'
+          title: Items
+          type: array
+      required:
+      - items
+      title: AuditListResponse
+      type: object
     AuditRecordResponse:
       properties:
         action_key:
@@ -934,6 +982,86 @@ components:
       - created_at
       title: AuditRecordResponse
       type: object
+    AuditReport:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        evidence:
+          additionalProperties: true
+          title: Evidence
+          type: object
+        final_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Final Url
+        findings:
+          items:
+            $ref: '#/components/schemas/AuditFinding'
+          title: Findings
+          type: array
+        id:
+          format: uuid
+          title: Id
+          type: string
+        overall_score:
+          title: Overall Score
+          type: number
+        pages_sampled:
+          title: Pages Sampled
+          type: integer
+        scores:
+          $ref: '#/components/schemas/AuditScores'
+        status:
+          title: Status
+          type: string
+        top_fixes:
+          items:
+            type: string
+          title: Top Fixes
+          type: array
+        url:
+          title: Url
+          type: string
+      required:
+      - id
+      - url
+      - status
+      - overall_score
+      - scores
+      - findings
+      - top_fixes
+      - pages_sampled
+      - created_at
+      title: AuditReport
+      type: object
+    AuditScores:
+      description: Category scores, each 0-10.
+      properties:
+        content:
+          default: 0.0
+          title: Content
+          type: number
+        performance:
+          default: 0.0
+          title: Performance
+          type: number
+        seo:
+          default: 0.0
+          title: Seo
+          type: number
+        trust:
+          default: 0.0
+          title: Trust
+          type: number
+        ux:
+          default: 0.0
+          title: Ux
+          type: number
+      title: AuditScores
+      type: object
     AuthenticationType:
       enum:
       - oauth2
@@ -942,6 +1070,52 @@ components:
       - custom
       title: AuthenticationType
       type: string
+    BillingResponse:
+      properties:
+        current_period_end:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Current Period End
+        missing_env:
+          items:
+            type: string
+          title: Missing Env
+          type: array
+        plan:
+          enum:
+          - free
+          - pro
+          title: Plan
+          type: string
+        plans:
+          items:
+            $ref: '#/components/schemas/PlanInfo'
+          title: Plans
+          type: array
+        status:
+          enum:
+          - active
+          - past_due
+          - canceled
+          - incomplete
+          title: Status
+          type: string
+        stripe_configured:
+          title: Stripe Configured
+          type: boolean
+        usage:
+          $ref: '#/components/schemas/UsageInfo'
+      required:
+      - plan
+      - status
+      - stripe_configured
+      - missing_env
+      - plans
+      - usage
+      title: BillingResponse
+      type: object
     Body_upload_file_api_v1_files_post:
       properties:
         file:
@@ -1176,6 +1350,58 @@ components:
       - already_registered
       title: BrowserToolsRegisterResponse
       type: object
+    CalendarRequest:
+      properties:
+        days:
+          default: 7
+          enum:
+          - 7
+          - 30
+          title: Days
+          type: integer
+      title: CalendarRequest
+      type: object
+    CalendarResponse:
+      properties:
+        completeness:
+          title: Completeness
+          type: integer
+        gate:
+          title: Gate
+          type: string
+        items:
+          items:
+            $ref: '#/components/schemas/CreatorItemResponse'
+          title: Items
+          type: array
+        source:
+          title: Source
+          type: string
+      required:
+      - items
+      - source
+      - completeness
+      - gate
+      title: CalendarResponse
+      type: object
+    CheckoutRequest:
+      properties:
+        plan:
+          const: pro
+          default: pro
+          title: Plan
+          type: string
+      title: CheckoutRequest
+      type: object
+    CheckoutResponse:
+      properties:
+        checkout_url:
+          title: Checkout Url
+          type: string
+      required:
+      - checkout_url
+      title: CheckoutResponse
+      type: object
     ChunkResponse:
       properties:
         char_end:
@@ -1290,6 +1516,40 @@ components:
       - is_grounded
       title: ClaimGroundingResult
       type: object
+    ClientBrainResponse:
+      properties:
+        completeness:
+          title: Completeness
+          type: integer
+        gate:
+          title: Gate
+          type: string
+        missing:
+          items:
+            type: string
+          title: Missing
+          type: array
+        missing_questions:
+          items:
+            $ref: '#/components/schemas/MissingQuestion'
+          title: Missing Questions
+          type: array
+        profile:
+          anyOf:
+          - $ref: '#/components/schemas/ProfileResponse'
+          - type: 'null'
+      required:
+      - completeness
+      - gate
+      title: ClientBrainResponse
+      type: object
+    ClientType:
+      enum:
+      - business
+      - instagram_creator
+      - other
+      title: ClientType
+      type: string
     CompetitorBenchmarkItem:
       description: 'Comparative benchmarking metrics for a domain.
 
@@ -2622,6 +2882,41 @@ components:
       - citation_score
       title: ContentOptimizationResponse
       type: object
+    ContextPackResponse:
+      properties:
+        completeness:
+          title: Completeness
+          type: integer
+        confirmed_facts:
+          additionalProperties: true
+          title: Confirmed Facts
+          type: object
+        gate:
+          title: Gate
+          type: string
+        instruction:
+          title: Instruction
+          type: string
+        missing:
+          items:
+            type: string
+          title: Missing
+          type: array
+        missing_questions:
+          items:
+            $ref: '#/components/schemas/MissingQuestion'
+          title: Missing Questions
+          type: array
+        unconfirmed_facts:
+          additionalProperties: true
+          title: Unconfirmed Facts
+          type: object
+      required:
+      - completeness
+      - gate
+      - instruction
+      title: ContextPackResponse
+      type: object
     ConvergedIntelligenceRunRequest:
       description: Request to trigger the converged autonomous intelligence analysis loop.
       properties:
@@ -3075,6 +3370,108 @@ components:
       required:
       - target_domain
       title: CrawlCreateRequest
+      type: object
+    CreatorItemKind:
+      enum:
+      - pillar
+      - hook
+      - calendar
+      - metric
+      - learning
+      title: CreatorItemKind
+      type: string
+    CreatorItemPatchRequest:
+      properties:
+        body:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: string
+          - type: 'null'
+          title: Body
+        scheduled_date:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          title: Scheduled Date
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/CreatorItemStatus'
+          - type: 'null'
+        title:
+          anyOf:
+          - maxLength: 500
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Title
+      title: CreatorItemPatchRequest
+      type: object
+    CreatorItemResponse:
+      properties:
+        body:
+          additionalProperties: true
+          title: Body
+          type: object
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        kind:
+          title: Kind
+          type: string
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        scheduled_date:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          title: Scheduled Date
+        status:
+          title: Status
+          type: string
+        title:
+          title: Title
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - organization_id
+      - kind
+      - title
+      - status
+      - created_at
+      - updated_at
+      title: CreatorItemResponse
+      type: object
+    CreatorItemStatus:
+      enum:
+      - draft
+      - approved
+      - rejected
+      title: CreatorItemStatus
+      type: string
+    CreatorItemsResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CreatorItemResponse'
+          title: Items
+          type: array
+      required:
+      - items
+      title: CreatorItemsResponse
       type: object
     DailyBriefItem:
       description: An opportunity presented inside a daily brief.
@@ -4003,6 +4400,21 @@ components:
       - status
       title: ExecuteToolResponse
       type: object
+    ExportResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CreatorItemResponse'
+          title: Items
+          type: array
+        text:
+          title: Text
+          type: string
+      required:
+      - text
+      - items
+      title: ExportResponse
+      type: object
     ExtractedTextResponse:
       properties:
         char_count:
@@ -4408,6 +4820,14 @@ components:
         embedding_is_dev_fallback:
           title: Embedding Is Dev Fallback
           type: boolean
+        embedding_is_lexical_fallback:
+          default: false
+          title: Embedding Is Lexical Fallback
+          type: boolean
+        embedding_mode:
+          default: ''
+          title: Embedding Mode
+          type: string
         embedding_model:
           title: Embedding Model
           type: string
@@ -4782,6 +5202,26 @@ components:
       - email
       - password
       title: LoginRequest
+      type: object
+    MailStatusResponse:
+      properties:
+        configured:
+          title: Configured
+          type: boolean
+        missing_env:
+          default: []
+          items:
+            type: string
+          title: Missing Env
+          type: array
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+      required:
+      - configured
+      title: MailStatusResponse
       type: object
     MarketCreateRequest:
       description: Payload to define a target market.
@@ -5458,45 +5898,59 @@ components:
       - updated_at
       title: MessageResponse
       type: object
-    MetricsResponse:
+    MetricsRequest:
       properties:
-        error_tracking:
-          $ref: '#/components/schemas/ErrorTrackingSummary'
-        max_samples_per_route:
-          title: Max Samples Per Route
+        comments:
+          default: 0
+          minimum: 0.0
+          title: Comments
           type: integer
-        notes:
-          title: Notes
+        item_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Item Id
+        likes:
+          default: 0
+          minimum: 0.0
+          title: Likes
+          type: integer
+        note:
+          anyOf:
+          - maxLength: 2000
+            type: string
+          - type: 'null'
+          title: Note
+        saves:
+          default: 0
+          minimum: 0.0
+          title: Saves
+          type: integer
+        shares:
+          default: 0
+          minimum: 0.0
+          title: Shares
+          type: integer
+        views:
+          default: 0
+          minimum: 0.0
+          title: Views
+          type: integer
+      title: MetricsRequest
+      type: object
+    MissingQuestion:
+      properties:
+        field:
+          title: Field
           type: string
-        routes:
-          items:
-            $ref: '#/components/schemas/RouteMetrics'
-          title: Routes
-          type: array
-        status_classes:
-          additionalProperties:
-            type: integer
-          title: Status Classes
-          type: object
-        total_requests:
-          title: Total Requests
-          type: integer
-        total_server_errors:
-          title: Total Server Errors
-          type: integer
-        uptime_seconds:
-          title: Uptime Seconds
-          type: number
+        question:
+          title: Question
+          type: string
       required:
-      - uptime_seconds
-      - total_requests
-      - status_classes
-      - total_server_errors
-      - max_samples_per_route
-      - routes
-      - error_tracking
-      - notes
-      title: MetricsResponse
+      - field
+      - question
+      title: MissingQuestion
       type: object
     ModelRequest:
       properties:
@@ -6590,6 +7044,32 @@ components:
       - offset
       title: PaginatedResponse[SEOSiteResponse]
       type: object
+    PlanInfo:
+      properties:
+        features:
+          items:
+            type: string
+          title: Features
+          type: array
+        id:
+          enum:
+          - free
+          - pro
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+        price_label:
+          title: Price Label
+          type: string
+      required:
+      - id
+      - name
+      - price_label
+      - features
+      title: PlanInfo
+      type: object
     PlatformUsageRecordCreate:
       properties:
         metadata_json:
@@ -6714,6 +7194,225 @@ components:
       required:
       - items
       title: PlatformUsageSummaryResponse
+      type: object
+    ProfileResponse:
+      properties:
+        audience:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Audience
+        avoid_topics:
+          items:
+            type: string
+          title: Avoid Topics
+          type: array
+        channels:
+          items:
+            type: string
+          title: Channels
+          type: array
+        client_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client Type
+        confirmed:
+          default: false
+          title: Confirmed
+          type: boolean
+        constraints:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Constraints
+        content_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content Type
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        creator_fields:
+          additionalProperties: true
+          title: Creator Fields
+          type: object
+        face_on_camera:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Face On Camera
+        goals:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Goals
+        id:
+          format: uuid
+          title: Id
+          type: string
+        instagram_handle:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Instagram Handle
+        language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+        liked_creators:
+          items:
+            type: string
+          title: Liked Creators
+          type: array
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        niche:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Niche
+        offer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Offer
+        organization_id:
+          format: uuid
+          title: Organization Id
+          type: string
+        posting_capacity:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Posting Capacity
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        website:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Website
+      required:
+      - id
+      - organization_id
+      - created_at
+      - updated_at
+      title: ProfileResponse
+      type: object
+    ProfileUpsertRequest:
+      description: Partial profile update; only fields present are changed.
+      properties:
+        audience:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Audience
+        avoid_topics:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Avoid Topics
+        channels:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Channels
+        client_type:
+          anyOf:
+          - $ref: '#/components/schemas/ClientType'
+          - type: 'null'
+        confirmed:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Confirmed
+        constraints:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Constraints
+        content_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content Type
+        creator_fields:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Creator Fields
+        face_on_camera:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Face On Camera
+        goals:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Goals
+        instagram_handle:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Instagram Handle
+        language:
+          anyOf:
+          - maxLength: 100
+            type: string
+          - type: 'null'
+          title: Language
+        liked_creators:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Liked Creators
+        name:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Name
+        niche:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Niche
+        offer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Offer
+        posting_capacity:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Posting Capacity
+        website:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Website
+      title: ProfileUpsertRequest
       type: object
     ProjectCreate:
       properties:
@@ -6877,6 +7576,16 @@ components:
           title: Metadata
       title: ProviderUpdate
       type: object
+    PublishRequest:
+      properties:
+        item_id:
+          format: uuid
+          title: Item Id
+          type: string
+      required:
+      - item_id
+      title: PublishRequest
+      type: object
     RadarItemResponse:
       description: An item on the Trending Topics Radar.
       properties:
@@ -7039,6 +7748,14 @@ components:
         embedding_is_dev_fallback:
           title: Embedding Is Dev Fallback
           type: boolean
+        embedding_is_lexical_fallback:
+          default: false
+          title: Embedding Is Lexical Fallback
+          type: boolean
+        embedding_mode:
+          default: ''
+          title: Embedding Mode
+          type: string
         embedding_model:
           title: Embedding Model
           type: string
@@ -7157,6 +7874,14 @@ components:
         embedding_is_dev_fallback:
           title: Embedding Is Dev Fallback
           type: boolean
+        embedding_is_lexical_fallback:
+          default: false
+          title: Embedding Is Lexical Fallback
+          type: boolean
+        embedding_mode:
+          default: ''
+          title: Embedding Mode
+          type: string
         embedding_model:
           title: Embedding Model
           type: string
@@ -9084,6 +9809,29 @@ components:
       - updated_at
       title: StoredFileResponse
       type: object
+    StrategyResponse:
+      properties:
+        completeness:
+          title: Completeness
+          type: integer
+        gate:
+          title: Gate
+          type: string
+        items:
+          items:
+            $ref: '#/components/schemas/CreatorItemResponse'
+          title: Items
+          type: array
+        source:
+          title: Source
+          type: string
+      required:
+      - items
+      - source
+      - completeness
+      - gate
+      title: StrategyResponse
+      type: object
     SystemHealthOverview:
       properties:
         active_models_count:
@@ -10293,6 +11041,27 @@ components:
           title: Topic Name
       title: TrendWatchlistUpdateRequest
       type: object
+    UsageInfo:
+      properties:
+        agents:
+          title: Agents
+          type: integer
+        audits:
+          title: Audits
+          type: integer
+        conversations:
+          title: Conversations
+          type: integer
+        files:
+          title: Files
+          type: integer
+      required:
+      - conversations
+      - agents
+      - files
+      - audits
+      title: UsageInfo
+      type: object
     ValidationError:
       properties:
         ctx:
@@ -10318,23 +11087,6 @@ components:
       - msg
       - type
       title: ValidationError
-      type: object
-    WebhookResponse:
-      properties:
-        accepted:
-          title: Accepted
-          type: boolean
-        event_id:
-          title: Event Id
-          type: string
-        status:
-          title: Status
-          type: string
-      required:
-      - accepted
-      - event_id
-      - status
-      title: WebhookResponse
       type: object
     WorkflowApprovalDecisionRequest:
       description: Payload to approve or reject a pending workflow approval.
@@ -10846,6 +11598,92 @@ components:
       - output_payload
       - created_at
       title: WorkflowStepRunRead
+      type: object
+    omnexa__api__v1__routes__metrics__MetricsResponse:
+      properties:
+        error_tracking:
+          $ref: '#/components/schemas/ErrorTrackingSummary'
+        max_samples_per_route:
+          title: Max Samples Per Route
+          type: integer
+        notes:
+          title: Notes
+          type: string
+        routes:
+          items:
+            $ref: '#/components/schemas/RouteMetrics'
+          title: Routes
+          type: array
+        status_classes:
+          additionalProperties:
+            type: integer
+          title: Status Classes
+          type: object
+        total_requests:
+          title: Total Requests
+          type: integer
+        total_server_errors:
+          title: Total Server Errors
+          type: integer
+        uptime_seconds:
+          title: Uptime Seconds
+          type: number
+      required:
+      - uptime_seconds
+      - total_requests
+      - status_classes
+      - total_server_errors
+      - max_samples_per_route
+      - routes
+      - error_tracking
+      - notes
+      title: MetricsResponse
+      type: object
+    omnexa__domains__billing__schemas__WebhookResponse:
+      properties:
+        handled:
+          default: false
+          title: Handled
+          type: boolean
+        received:
+          default: true
+          title: Received
+          type: boolean
+      title: WebhookResponse
+      type: object
+    omnexa__domains__client_brain__schemas__MetricsResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CreatorItemResponse'
+          title: Items
+          type: array
+        learning:
+          $ref: '#/components/schemas/CreatorItemResponse'
+        metric:
+          $ref: '#/components/schemas/CreatorItemResponse'
+      required:
+      - metric
+      - learning
+      - items
+      title: MetricsResponse
+      type: object
+    omnexa__domains__integrations__schemas__WebhookResponse:
+      properties:
+        accepted:
+          title: Accepted
+          type: boolean
+        event_id:
+          title: Event Id
+          type: string
+        status:
+          title: Status
+          type: string
+      required:
+      - accepted
+      - event_id
+      - status
+      title: WebhookResponse
       type: object
   securitySchemes:
     HTTPBearer:
@@ -12028,6 +12866,105 @@ paths:
       tags:
       - Agents
       - Agents
+  /api/v1/audits:
+    get:
+      operationId: list_audits_api_v1_audits_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Audits
+      tags:
+      - Audits
+      - Audits
+    post:
+      operationId: create_audit_api_v1_audits_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditReport'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Audit
+      tags:
+      - Audits
+      - Audits
+  /api/v1/audits/{audit_id}:
+    get:
+      operationId: get_audit_api_v1_audits__audit_id__get
+      parameters:
+      - in: path
+        name: audit_id
+        required: true
+        schema:
+          format: uuid
+          title: Audit Id
+          type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditReport'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Audit
+      tags:
+      - Audits
+      - Audits
   /api/v1/auth/forgot-password:
     post:
       description: Request a reset email. Always the same generic response.
@@ -12259,6 +13196,90 @@ paths:
       tags:
       - Auth
       - Auth
+  /api/v1/billing:
+    get:
+      operationId: get_billing_api_v1_billing_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Billing
+      tags:
+      - Billing
+      - Billing
+  /api/v1/billing/checkout:
+    post:
+      operationId: create_checkout_api_v1_billing_checkout_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Checkout
+      tags:
+      - Billing
+      - Billing
+  /api/v1/billing/webhook:
+    post:
+      operationId: stripe_webhook_api_v1_billing_webhook_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/omnexa__domains__billing__schemas__WebhookResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Stripe Webhook
+      tags:
+      - Billing
+      - Billing
   /api/v1/browser/sessions:
     get:
       operationId: list_sessions_api_v1_browser_sessions_get
@@ -12613,6 +13634,310 @@ paths:
       tags:
       - Browser
       - Browser
+  /api/v1/client-brain:
+    get:
+      operationId: get_client_brain_api_v1_client_brain_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientBrainResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Client Brain
+      tags:
+      - Client Brain
+      - Client Brain
+    put:
+      operationId: put_client_brain_api_v1_client_brain_put
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpsertRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientBrainResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Put Client Brain
+      tags:
+      - Client Brain
+      - Client Brain
+  /api/v1/client-brain/context-pack:
+    get:
+      operationId: get_context_pack_api_v1_client_brain_context_pack_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextPackResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Context Pack
+      tags:
+      - Client Brain
+      - Client Brain
+  /api/v1/client-brain/creator/calendar:
+    post:
+      operationId: create_creator_calendar_api_v1_client_brain_creator_calendar_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Creator Calendar
+      tags:
+      - Client Brain
+      - Client Brain
+  /api/v1/client-brain/creator/export:
+    get:
+      operationId: export_creator_pack_api_v1_client_brain_creator_export_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Export Creator Pack
+      tags:
+      - Client Brain
+      - Client Brain
+  /api/v1/client-brain/creator/items:
+    get:
+      operationId: list_creator_items_api_v1_client_brain_creator_items_get
+      parameters:
+      - in: query
+        name: kind
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/CreatorItemKind'
+          - type: 'null'
+          title: Kind
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorItemsResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Creator Items
+      tags:
+      - Client Brain
+      - Client Brain
+  /api/v1/client-brain/creator/items/{item_id}:
+    patch:
+      operationId: patch_creator_item_api_v1_client_brain_creator_items__item_id__patch
+      parameters:
+      - in: path
+        name: item_id
+        required: true
+        schema:
+          format: uuid
+          title: Item Id
+          type: string
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatorItemPatchRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorItemResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Patch Creator Item
+      tags:
+      - Client Brain
+      - Client Brain
+  /api/v1/client-brain/creator/metrics:
+    post:
+      operationId: record_creator_metrics_api_v1_client_brain_creator_metrics_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MetricsRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/omnexa__domains__client_brain__schemas__MetricsResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Record Creator Metrics
+      tags:
+      - Client Brain
+      - Client Brain
+  /api/v1/client-brain/creator/publish:
+    post:
+      operationId: publish_creator_item_api_v1_client_brain_creator_publish_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                title: Response Publish Creator Item Api V1 Client Brain Creator Publish Post
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Publish Creator Item
+      tags:
+      - Client Brain
+      - Client Brain
+  /api/v1/client-brain/creator/strategy:
+    post:
+      operationId: create_creator_strategy_api_v1_client_brain_creator_strategy_post
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Creator Strategy
+      tags:
+      - Client Brain
+      - Client Brain
   /api/v1/competitors:
     get:
       description: List tracked competitors for the organization.
@@ -15786,6 +17111,32 @@ paths:
       summary: Get Job
       tags:
       - Jobs
+  /api/v1/mail/status:
+    get:
+      operationId: get_mail_status_api_v1_mail_status_get
+      parameters:
+      - in: query
+        name: request
+        required: false
+        schema:
+          title: Request
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailStatusResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Mail Status
+      tags:
+      - Mail
+      - Mail
   /api/v1/markets:
     get:
       description: List defined target markets for the organization.
@@ -16541,7 +17892,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MetricsResponse'
+                $ref: '#/components/schemas/omnexa__api__v1__routes__metrics__MetricsResponse'
           description: Successful Response
         '422':
           content:
@@ -20428,7 +21779,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/WebhookResponse'
+                $ref: '#/components/schemas/omnexa__domains__integrations__schemas__WebhookResponse'
           description: Successful Response
         '422':
           content:

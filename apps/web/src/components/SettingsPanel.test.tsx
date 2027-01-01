@@ -22,6 +22,7 @@ vi.mock('@/lib/api-client', () => ({
     listProviders: vi.fn(),
     searchStatus: vi.fn(),
     ragStatus: vi.fn(),
+    mailStatus: vi.fn(),
   },
 }));
 
@@ -38,6 +39,11 @@ describe('SettingsPanel', () => {
       available: false,
       provider: null,
       reason: 'no search provider configured',
+    });
+    mockApi.mailStatus.mockResolvedValue({
+      configured: false,
+      provider: null,
+      missing_env: ['SMTP_HOST', 'RESEND_API_KEY'],
     });
     mockApi.ragStatus.mockResolvedValue({
       embedding_provider: 'local-hash',

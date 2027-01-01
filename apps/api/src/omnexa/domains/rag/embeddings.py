@@ -1,12 +1,15 @@
 """Embedding providers (Phase 8).
 
-Real embeddings come through the AI gateway adapters (Ollama /
-OpenAI-compatible ``embed``) when configured. The default provider is a
-deterministic local hash embedding — a bag-of-words/bigrams hashing
-vectorizer — that exists so development and tests have a real, rankable
-vector space without a model server. It is labelled ``dev/test`` in its
-model name and in every API response, and it is rejected in production
-unless explicitly allowed. It is never presented as a semantic model.
+Semantic embeddings come through the AI gateway adapters (Ollama /
+OpenAI-compatible ``embed``) when a model is configured. When no
+semantic model is configured (the ``auto`` default), a deterministic
+lexical hash embedding — a bag-of-words/bigrams hashing vectorizer,
+model ``lexical-hash-v1``, mode ``lexical`` — keeps document search
+working with no keys, including in production. It is clearly labelled
+lexical in its model name and in every API response and is never
+presented as a semantic model: it ranks by word overlap only. The
+explicit ``local_hash`` dev/test provider keeps its old label and is
+still rejected in production unless explicitly allowed.
 """
 
 from __future__ import annotations
@@ -23,13 +26,18 @@ from omnexa.domains.rag.exceptions import EmbeddingNotConfigured, EmbeddingUnava
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 LOCAL_HASH_MODEL = "local-hash-dev-v1"
+LEXICAL_HASH_MODEL = "lexical-hash-v1"
 
 
 class EmbeddingProvider(Protocol):
     """Async embedding interface used by the RAG service."""
 
     model_name: str
+    provider_name: str
+    # "semantic" (real model) or "lexical" (word-overlap hashing).
+    mode: str
     is_dev_fallback: bool
+    is_lexical_fallback: bool
 
     async def embed(self, texts: list[str]) -> list[list[float]]: ...
 
@@ -38,16 +46,22 @@ def tokenize(text: str) -> list[str]:
     return _TOKEN_RE.findall(text.lower())
 
 
-class LocalHashEmbeddingProvider:
-    """Deterministic hashing vectorizer (development/tests only).
+class LexicalHashEmbeddingProvider:
+    """Deterministic lexical hashing vectorizer (no model, no keys).
 
     Unigrams + bigrams are hashed into a fixed-dimension space with a
     signed count, then L2-normalized, so cosine similarity reflects real
-    lexical overlap and identical input always yields identical vectors.
+    lexical (word-overlap) similarity and identical input always yields
+    identical vectors. This is the production-safe fallback when no
+    semantic embedding model is configured; it is labelled
+    ``lexical-hash-v1`` / mode ``lexical`` everywhere it surfaces.
     """
 
-    model_name = LOCAL_HASH_MODEL
-    is_dev_fallback = True
+    model_name = LEXICAL_HASH_MODEL
+    provider_name = "lexical-hash"
+    mode = "lexical"
+    is_dev_fallback = False
+    is_lexical_fallback = True
 
     def __init__(self, dimension: int = 384) -> None:
         if dimension <= 0:
@@ -75,10 +89,24 @@ class LocalHashEmbeddingProvider:
         return [self.embed_one(text) for text in texts]
 
 
+class LocalHashEmbeddingProvider(LexicalHashEmbeddingProvider):
+    """Explicit dev/test variant; keeps the historical model label so
+    chunks indexed under it stay distinguishable. Rejected in
+    production by the factory unless explicitly allowed."""
+
+    model_name = LOCAL_HASH_MODEL
+    provider_name = "local-hash"
+    is_dev_fallback = True
+    is_lexical_fallback = False
+
+
 class GatewayEmbeddingProvider:
     """Embeddings via an AI gateway provider adapter (real model server)."""
 
+    provider_name = "gateway"
+    mode = "semantic"
     is_dev_fallback = False
+    is_lexical_fallback = False
 
     def __init__(self, adapter: BaseProviderAdapter, model: str) -> None:
         self.adapter = adapter
@@ -113,20 +141,31 @@ class GatewayEmbeddingProvider:
 
 
 def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
-    """Select the configured provider; misconfiguration fails closed."""
+    """Select the configured provider.
+
+    - ``auto`` (default) / empty: gateway semantic embeddings when
+      ``RAG_EMBEDDING_MODEL`` is set, otherwise the labelled lexical
+      hash provider — in every environment, with no keys required, so
+      production document search works out of the box.
+    - ``lexical`` / ``lexical_hash``: lexical hash explicitly.
+    - ``gateway``: semantic via the gateway; fails closed when the
+      model/base URL is missing (explicit selection is not silently
+      downgraded).
+    - ``local_hash``: dev/test provider; rejected in production unless
+      ``RAG_ALLOW_DEV_EMBEDDINGS=true``.
+    """
     provider = settings.rag_embedding_provider.strip().lower()
     if provider in ("", "auto"):
-        # Sensible default: dev/test uses the labelled local hash;
-        # production uses the OmniRoute gateway (ADR-0024) and fails
-        # closed with a clear message if no embedding model is set.
-        if settings.app_env.lower() != "production" or settings.rag_allow_dev_embeddings:
-            provider = "local_hash"
-        else:
+        if settings.rag_embedding_model.strip():
             provider = "gateway"
             if not settings.rag_embedding_base_url.strip():
                 settings = settings.model_copy(
                     update={"rag_embedding_base_url": getattr(settings, "omniroute_base_url", "")}
                 )
+        else:
+            provider = "lexical"
+    if provider in ("lexical", "lexical_hash", "lexical-hash"):
+        return LexicalHashEmbeddingProvider(dimension=settings.rag_embedding_dimension)
     if provider == "local_hash":
         if settings.app_env.lower() == "production" and not settings.rag_allow_dev_embeddings:
             raise EmbeddingNotConfigured(
@@ -192,7 +231,7 @@ def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
     raise EmbeddingNotConfigured(
         message=(
             f"Unknown RAG_EMBEDDING_PROVIDER {settings.rag_embedding_provider!r}; "
-            "expected 'local_hash' or 'gateway'."
+            "expected 'auto', 'lexical', 'local_hash' or 'gateway'."
         )
     )
 

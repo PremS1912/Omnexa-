@@ -18,5 +18,6 @@ _SEARCH_CACHE: TTLCache[SearchCacheKey, SearchResponse] = TTLCache(maxsize=256, 
 async def get_search_service(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> SearchService:
-    """Build the service from settings; raises 503 when unconfigured."""
+    """Build the service from settings; raises 503 only when disabled/
+    misconfigured (auto falls back to DuckDuckGo without a key)."""
     return SearchService(build_search_provider(settings), cache=_SEARCH_CACHE)

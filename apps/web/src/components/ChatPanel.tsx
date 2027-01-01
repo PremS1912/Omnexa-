@@ -35,6 +35,13 @@ export function ChatPanel() {
   const [draft, setDraft] = useState('');
   const [streamingText, setStreamingText] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [brain, setBrain] = useState<{ completeness: number; gate: string } | null>(null);
+  useEffect(() => {
+    apiClient
+      .getClientBrain()
+      .then((s) => setBrain({ completeness: s.completeness, gate: s.gate }))
+      .catch(() => setBrain(null));
+  }, []);
 
   // Latest-wins guards: a slow response for a previously selected
   // conversation must never overwrite the current one.
@@ -180,6 +187,14 @@ export function ChatPanel() {
   return (
     <>
       <PageHeader title="Chat" description="Chat with OMNEXA AI." />
+      {brain && (
+        <p role="status" className="mb-4 text-sm text-slate-600 dark:text-slate-300">
+          Client Brain: {brain.completeness}% understood (gate: {brain.gate}).{' '}
+          {brain.completeness < 70
+            ? 'Complete Understand Me before strategy/content — OMNEXA will not invent client facts.'
+            : 'Confirmed context pack is available to agents.'}
+        </p>
+      )}
       {notice && (
         <p role="status" className="mb-4 text-sm text-green-700 dark:text-green-400">
           {notice}

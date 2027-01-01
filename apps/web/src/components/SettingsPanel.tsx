@@ -14,7 +14,7 @@ import {
   secondaryButtonClass,
 } from '@/components/ui';
 import { apiClient } from '@/lib/api-client';
-import type { OrganizationSummary } from '@/lib/api-client';
+import type { MailStatus, OrganizationSummary } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 
 interface Section<T> {
@@ -33,6 +33,7 @@ export function SettingsPanel() {
   const [providers, setProviders] = useState<Section<ProviderResponse[]>>(initial);
   const [search, setSearch] = useState<Section<SearchStatusResponse>>(initial);
   const [rag, setRag] = useState<Section<RagStatusResponse>>(initial);
+  const [mail, setMail] = useState<Section<MailStatus>>(initial);
 
   const load = useCallback(async () => {
     const settle = async <T,>(
@@ -59,6 +60,7 @@ export function SettingsPanel() {
       settle(apiClient.listProviders(), setProviders),
       settle(apiClient.searchStatus(), setSearch),
       settle(apiClient.ragStatus(), setRag),
+      settle(apiClient.mailStatus(), setMail),
     ]);
   }, []);
 
@@ -189,7 +191,9 @@ export function SettingsPanel() {
           )}
           {search.data && (
             <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">
-              {search.data.available ? 'Available.' : 'Unavailable right now.'}
+              {search.data.available
+                ? `Available (${search.data.provider ?? 'configured'}).`
+                : 'Unavailable right now.'}
             </p>
           )}
 
@@ -205,6 +209,22 @@ export function SettingsPanel() {
               {rag.data.embedding_is_dev_fallback
                 ? 'Basic search is active.'
                 : 'Smart document search is active.'}
+            </p>
+          )}
+          <h3 className="mt-4 font-medium text-slate-900 dark:text-slate-100">
+            Password-reset email
+          </h3>
+          {mail.loading && <LoadingState label="Loading mail status…" />}
+          {mail.error && (
+            <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+              Mail status unavailable: {mail.error}
+            </p>
+          )}
+          {mail.data && (
+            <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">
+              {mail.data.configured
+                ? `Configured via ${mail.data.provider ?? 'mail provider'}.`
+                : `Not configured. Owner must set one of: SMTP_HOST + SMTP_FROM (or RESEND_API_KEY + RESEND_FROM). Missing: ${mail.data.missing_env.join(', ')}`}
             </p>
           )}
         </section>

@@ -19,7 +19,8 @@ __all__ = ["get_embedding_provider", "get_organization_id", "get_rag_service"]
 def get_embedding_provider(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> EmbeddingProvider:
-    """Configured embedding provider; misconfiguration fails closed (503)."""
+    """Configured embedding provider (auto: semantic if a model is set,
+    else the labelled lexical fallback; explicit gateway fails closed)."""
     return build_embedding_provider(settings)
 
 

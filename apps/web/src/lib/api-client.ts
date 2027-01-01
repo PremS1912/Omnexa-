@@ -153,6 +153,54 @@ export interface SelfHealingDiagnoseResponse extends SelfHealingStatus {
   incident?: Record<string, unknown> | null;
 }
 
+export interface AuditFinding {
+  category: string;
+  severity: string;
+  title: string;
+  evidence?: string;
+  fix?: string;
+}
+export interface AuditReport {
+  id: string;
+  url: string;
+  final_url?: string;
+  status: string;
+  overall_score: number;
+  scores: Record<string, number>;
+  findings: AuditFinding[];
+  top_fixes: string[];
+  pages_sampled: number;
+  created_at: string;
+}
+export interface ClientBrainState {
+  profile: Record<string, unknown> | null;
+  completeness: number;
+  gate: string;
+  missing: string[];
+}
+export interface CreatorItem {
+  id: string;
+  kind: string;
+  title: string;
+  body?: unknown;
+  status: string;
+  scheduled_date?: string | null;
+  created_at?: string;
+}
+export interface BillingState {
+  plan: string;
+  status: string;
+  stripe_configured: boolean;
+  missing_env: string[];
+  plans: { id: string; name: string; price_label: string; features: string[] }[];
+  usage: Record<string, number>;
+}
+export interface MailStatus {
+  configured: boolean;
+  provider: string | null;
+  missing_env: string[];
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -1144,5 +1192,97 @@ export const apiClient = {
       { method: 'POST' },
       { ...options, schema: selfHealingStatusSchema }
     );
+  },
+  async createAudit(url: string, options?: RequestOptions): Promise<AuditReport> {
+    return fetchJson<AuditReport>(
+      `${API_BASE}/api/v1/audits`,
+      { method: 'POST', body: JSON.stringify({ url }) },
+      options
+    );
+  },
+  async listAudits(options?: RequestOptions): Promise<{ items: AuditReport[] }> {
+    return fetchJson<{ items: AuditReport[] }>(`${API_BASE}/api/v1/audits`, {}, options);
+  },
+  async getClientBrain(options?: RequestOptions): Promise<ClientBrainState> {
+    return fetchJson<ClientBrainState>(`${API_BASE}/api/v1/client-brain`, {}, options);
+  },
+  async saveClientBrain(
+    payload: Record<string, unknown>,
+    options?: RequestOptions
+  ): Promise<ClientBrainState> {
+    return fetchJson<ClientBrainState>(
+      `${API_BASE}/api/v1/client-brain`,
+      { method: 'PUT', body: JSON.stringify(payload) },
+      options
+    );
+  },
+  async creatorStrategy(options?: RequestOptions): Promise<{ items: CreatorItem[] }> {
+    return fetchJson<{ items: CreatorItem[] }>(
+      `${API_BASE}/api/v1/client-brain/creator/strategy`,
+      { method: 'POST', body: JSON.stringify({}) },
+      options
+    );
+  },
+  async creatorCalendar(days: number, options?: RequestOptions): Promise<{ items: CreatorItem[] }> {
+    return fetchJson<{ items: CreatorItem[] }>(
+      `${API_BASE}/api/v1/client-brain/creator/calendar`,
+      { method: 'POST', body: JSON.stringify({ days }) },
+      options
+    );
+  },
+  async listCreatorItems(options?: RequestOptions): Promise<{ items: CreatorItem[] }> {
+    return fetchJson<{ items: CreatorItem[] }>(
+      `${API_BASE}/api/v1/client-brain/creator/items`,
+      {},
+      options
+    );
+  },
+  async updateCreatorItem(
+    id: string,
+    payload: Record<string, unknown>,
+    options?: RequestOptions
+  ): Promise<CreatorItem> {
+    return fetchJson<CreatorItem>(
+      `${API_BASE}/api/v1/client-brain/creator/items/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify(payload) },
+      options
+    );
+  },
+  async creatorExport(options?: RequestOptions): Promise<{ text: string }> {
+    return fetchJson<{ text: string }>(
+      `${API_BASE}/api/v1/client-brain/creator/export`,
+      {},
+      options
+    );
+  },
+  async creatorMetrics(
+    payload: Record<string, unknown>,
+    options?: RequestOptions
+  ): Promise<unknown> {
+    return fetchJson<unknown>(
+      `${API_BASE}/api/v1/client-brain/creator/metrics`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      options
+    );
+  },
+  async creatorPublish(itemId: string, options?: RequestOptions): Promise<unknown> {
+    return fetchJson<unknown>(
+      `${API_BASE}/api/v1/client-brain/creator/publish`,
+      { method: 'POST', body: JSON.stringify({ item_id: itemId }) },
+      options
+    );
+  },
+  async getBilling(options?: RequestOptions): Promise<BillingState> {
+    return fetchJson<BillingState>(`${API_BASE}/api/v1/billing`, {}, options);
+  },
+  async billingCheckout(options?: RequestOptions): Promise<{ checkout_url: string }> {
+    return fetchJson<{ checkout_url: string }>(
+      `${API_BASE}/api/v1/billing/checkout`,
+      { method: 'POST', body: JSON.stringify({ plan: 'pro' }) },
+      options
+    );
+  },
+  async mailStatus(options?: RequestOptions): Promise<MailStatus> {
+    return fetchJson<MailStatus>(`${API_BASE}/api/v1/mail/status`, {}, options);
   },
 };

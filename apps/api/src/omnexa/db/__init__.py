@@ -18,8 +18,11 @@ __all__ = [
 def _ensure_models_imported() -> None:
     """Import domain models so they register with Base.metadata."""
     import omnexa.domains.agents.models  # noqa: F401
+    import omnexa.domains.audit.models  # noqa: F401
     import omnexa.domains.auth.models  # noqa: F401
+    import omnexa.domains.billing.models  # noqa: F401
     import omnexa.domains.browser.models  # noqa: F401
+    import omnexa.domains.client_brain.models  # noqa: F401
     import omnexa.domains.competitor.models  # noqa: F401
     import omnexa.domains.content.models  # noqa: F401
     import omnexa.domains.conversations.models  # noqa: F401

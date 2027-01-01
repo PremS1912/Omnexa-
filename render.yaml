@@ -115,6 +115,20 @@ services:
         sync: false
       - key: SMTP_USE_TLS
         value: "true"
+      # Or Resend HTTP API instead of SMTP:
+      - key: MAIL_PROVIDER
+        value: auto
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
+      # Billing (fail-closed until set):
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_ID_PRO
+        sync: false
       # AI route (ADR-0024). Until OmniRoute is set up, AI endpoints
       # fail closed with 503. If Render suffixed the OmniRoute name,
       # edit this URL in the dashboard. Endpoint path is /api/v1 on
@@ -127,13 +141,13 @@ services:
       - key: OMNIROUTE_API_KEY
         sync: false
       - key: OMNIROUTE_MODEL
-        value: gemini/gemini-2.5-flash
+        value: gemini/gemini-3.1-flash-lite
       - key: AI_BASE_URL
         sync: false
       - key: AI_API_KEY
         sync: false
       - key: AI_MODEL
-        sync: false
+        value: gemini/gemini-3.1-flash-lite
       # --- File storage (H13) -------------------------------------
       # WARNING: local backend = EPHEMERAL disk. Uploaded files are
       # DELETED on every redeploy/restart while DB/RAG rows remain.

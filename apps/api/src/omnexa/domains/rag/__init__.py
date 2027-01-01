@@ -9,6 +9,7 @@ from omnexa.domains.rag.chunking import TextChunk, chunk_text
 from omnexa.domains.rag.embeddings import (
     EmbeddingProvider,
     GatewayEmbeddingProvider,
+    LexicalHashEmbeddingProvider,
     LocalHashEmbeddingProvider,
     build_embedding_provider,
     cosine_similarity,
@@ -27,6 +28,7 @@ __all__ = [
     "EmbeddingProvider",
     "EmbeddingUnavailable",
     "GatewayEmbeddingProvider",
+    "LexicalHashEmbeddingProvider",
     "LocalHashEmbeddingProvider",
     "RagError",
     "RagValidationFailed",

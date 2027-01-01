@@ -14,6 +14,9 @@ const NAV_ITEMS = [
   { href: '/files', label: 'Files' },
   { href: '/memory', label: 'Memory' },
   { href: '/chat', label: 'Chat' },
+  { href: '/understand', label: 'Understand' },
+  { href: '/audit', label: 'Audit' },
+  { href: '/billing', label: 'Billing' },
   { href: '/settings', label: 'Settings' },
 ] as const;
 

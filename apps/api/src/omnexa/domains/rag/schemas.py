@@ -13,6 +13,10 @@ class IndexFileResponse(BaseModel):
     chunk_count: int
     embedding_model: str
     embedding_is_dev_fallback: bool
+    # Honest mode: "semantic" (real model) or "lexical" (word-overlap
+    # hash fallback, model lexical-hash-v1). Never conflated.
+    embedding_mode: str = ""
+    embedding_is_lexical_fallback: bool = False
     indexed_at: datetime | None = None
 
 
@@ -60,13 +64,19 @@ class RetrieveResponse(BaseModel):
     query: str
     embedding_model: str
     embedding_is_dev_fallback: bool
+    embedding_mode: str = ""
+    embedding_is_lexical_fallback: bool = False
     results: list[RetrievedChunk]
 
 
 class RagStatusResponse(BaseModel):
+    # Actual provider in use (e.g. "lexical-hash", "gateway"), not the
+    # raw RAG_EMBEDDING_PROVIDER setting ("auto").
     embedding_provider: str
     embedding_model: str
     embedding_is_dev_fallback: bool
+    embedding_mode: str = ""
+    embedding_is_lexical_fallback: bool = False
     vector_storage: str
     pgvector_available: bool
     chunk_size_chars: int
