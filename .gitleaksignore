@@ -1,2 +1,6 @@
 # Historical false positive: CI-only throwaway secret in workflow echo (allowlisted pattern, pre-config commit)
 8bcee7a98539b156dedad13b40dd44e5fc2eafc1:.github/workflows/ci.yml:generic-api-key:357
+# False positives under gitleaks 8.24.3 (CI action default): TRUSTED_HOSTS hostname list and docs prose, no secret values
+6df2e0773a8c2e88eec28f705e378c89f5150d01:render.yaml:generic-api-key:88
+2bea7a8fba9a9cd44eac8763d933825a33ae2eaf:docs/operations/omniroute.md:generic-api-key:48
+d50d2a3790552b1668bbcd2f09fa05dfc23ca3a2:docs/operations/omniroute.md:generic-api-key:48
