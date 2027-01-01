@@ -95,6 +95,8 @@ services:
       context: ../..
       dockerfile: infra/docker/api/Dockerfile
       target: runner
+    healthcheck:
+      disable: true
     container_name: omnexa-worker
     environment:
       APP_ENV: development
