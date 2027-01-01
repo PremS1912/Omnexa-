@@ -1,0 +1,2 @@
+# Historical false positive: CI-only throwaway secret in workflow echo (allowlisted pattern, pre-config commit)
+8bcee7a98539b156dedad13b40dd44e5fc2eafc1:.github/workflows/ci.yml:generic-api-key:357
