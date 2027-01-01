@@ -6,8 +6,11 @@ from omnexa.api.v1.routes import (
     admin,
     agents,
     ai_gateway,
+    audits,
     auth,
+    billing,
     browser,
+    client_brain,
     competitors,
     content,
     converged,
@@ -17,6 +20,7 @@ from omnexa.api.v1.routes import (
     health,
     integrations,
     jobs,
+    mail,
     markets,
     memory,
     metrics,
@@ -66,6 +70,10 @@ api_router.include_router(content.router)
 api_router.include_router(routing.router)
 api_router.include_router(memory.router, prefix="/memory", tags=["Memory"])
 api_router.include_router(search.router, prefix="/search", tags=["Search"])
+api_router.include_router(audits.router, prefix="/audits", tags=["Audits"])
+api_router.include_router(client_brain.router, prefix="/client-brain", tags=["Client Brain"])
+api_router.include_router(billing.router, prefix="/billing", tags=["Billing"])
+api_router.include_router(mail.router, prefix="/mail", tags=["Mail"])
 api_router.include_router(self_healing.router, prefix="/self-healing", tags=["Self-Healing"])
 api_router.include_router(metrics.router, prefix="/metrics", tags=["Performance"])
 api_router.include_router(admin.router)

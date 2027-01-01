@@ -102,6 +102,8 @@ def _reset_database() -> None:
         conn.execute(text("DROP TABLE IF EXISTS organizations CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS users CASCADE"))
         conn.execute(text("DROP TABLE IF EXISTS jobs CASCADE"))
+        for table in ("website_audits", "client_profiles", "creator_items", "subscriptions"):
+            conn.execute(text(f"DROP TABLE IF EXISTS {table} CASCADE"))
         for table in (
             "integration_webhook_events",
             "integration_audit_records",

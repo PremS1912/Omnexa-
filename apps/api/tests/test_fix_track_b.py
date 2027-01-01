@@ -276,13 +276,18 @@ class TestRag:
         assert cosine_similarity([float("nan")], [1.0]) == 0.0
 
     def test_auto_embeddings_dev_and_prod(self) -> None:
-        assert build_embedding_provider(Settings()).is_dev_fallback is True  # type: ignore[call-arg]
+        # Auto with no semantic model: labelled lexical fallback in
+        # every environment (no longer a production failure).
+        dev = build_embedding_provider(Settings())  # type: ignore[call-arg]
+        assert dev.model_name == "lexical-hash-v1"
+        assert dev.mode == "lexical"
         prod = Settings(  # type: ignore[call-arg]
             APP_ENV="production",
             INTEGRATION_ENCRYPTION_KEY="x" * 40,
         )
-        with pytest.raises(Exception, match="RAG_EMBEDDING_MODEL"):
-            build_embedding_provider(prod)
+        prod_provider = build_embedding_provider(prod)
+        assert prod_provider.model_name == "lexical-hash-v1"
+        assert prod_provider.is_dev_fallback is False
 
 
 class TestFinetuningGate:

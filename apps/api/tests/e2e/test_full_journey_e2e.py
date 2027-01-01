@@ -28,10 +28,11 @@ pytestmark = [pytest.mark.e2e, pytest.mark.asyncio]
 def _e2e_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # Explicit test-only wiring: the deterministic test provider is
     # forbidden in production (select_gateway_from_settings), search has
-    # no provider/key, and RAG uses the default JSONB vector path.
+    # search explicitly disabled (no key would use the DuckDuckGo
+    # fallback), and RAG uses the default JSONB vector path.
     monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("AI_PROVIDER", "test")
-    monkeypatch.setenv("SEARCH_PROVIDER", "")
+    monkeypatch.setenv("SEARCH_PROVIDER", "disabled")
     monkeypatch.setenv("SEARCH_API_KEY", "")
     monkeypatch.setenv("RAG_VECTOR_STORE", "jsonb")
     app.dependency_overrides[get_file_storage] = lambda: LocalDiskStorage(tmp_path / "files")
@@ -196,7 +197,7 @@ async def test_full_user_journey(async_client: AsyncClient) -> None:
     assert children.json()[0]["status"] == "completed"
     assert children.json()[0]["parent_run_id"] == parent_run_id
 
-    # --- search fails closed without a provider key -------------------------
+    # --- search is 503 when explicitly disabled ----------------------------
     search = await async_client.post(
         "/api/v1/search", headers=headers, json={"query": "salesforce agentforce"}
     )

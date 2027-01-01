@@ -50,6 +50,15 @@ class RagService:
         self.embeddings = embeddings
         self.settings = settings
 
+    @property
+    def _embedding_mode(self) -> str:
+        # getattr: custom/test providers may predate the mode attribute.
+        return str(getattr(self.embeddings, "mode", "") or "")
+
+    @property
+    def _is_lexical_fallback(self) -> bool:
+        return bool(getattr(self.embeddings, "is_lexical_fallback", False))
+
     async def index_file(self, organization_id: UUID, file_id: UUID) -> IndexFileResponse:
         record = await self.files.get(organization_id, file_id)
         try:
@@ -165,6 +174,8 @@ class RagService:
                 query=query,
                 embedding_model=self.embeddings.model_name,
                 embedding_is_dev_fallback=self.embeddings.is_dev_fallback,
+                embedding_mode=self._embedding_mode,
+                embedding_is_lexical_fallback=self._is_lexical_fallback,
                 results=[
                     RetrievedChunk(
                         score=score,
@@ -230,15 +241,23 @@ class RagService:
             query=query,
             embedding_model=self.embeddings.model_name,
             embedding_is_dev_fallback=self.embeddings.is_dev_fallback,
+            embedding_mode=self._embedding_mode,
+            embedding_is_lexical_fallback=self._is_lexical_fallback,
             results=scored[:top_k],
         )
 
     async def status(self) -> RagStatusResponse:
         pgvector_ready = await self.repo.pgvector_ready()
         return RagStatusResponse(
-            embedding_provider=self.settings.rag_embedding_provider,
+            # Actual provider in use, not the raw "auto" setting.
+            embedding_provider=str(
+                getattr(self.embeddings, "provider_name", "")
+                or self.settings.rag_embedding_provider
+            ),
             embedding_model=self.embeddings.model_name,
             embedding_is_dev_fallback=self.embeddings.is_dev_fallback,
+            embedding_mode=self._embedding_mode,
+            embedding_is_lexical_fallback=self._is_lexical_fallback,
             # The path retrieval will actually use, not just what exists.
             vector_storage=(
                 PGVECTOR_STORAGE if pgvector_requested() and pgvector_ready else JSONB_STORAGE
@@ -256,5 +275,7 @@ class RagService:
             chunk_count=record.chunk_count,
             embedding_model=record.embedding_model or self.embeddings.model_name,
             embedding_is_dev_fallback=self.embeddings.is_dev_fallback,
+            embedding_mode=self._embedding_mode,
+            embedding_is_lexical_fallback=self._is_lexical_fallback,
             indexed_at=record.indexed_at,
         )

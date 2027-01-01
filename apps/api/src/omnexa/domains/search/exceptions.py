@@ -33,7 +33,9 @@ class SearchNotConfigured(SearchError):
 
     code = "search.not_configured"
     message = (
-        "Web search is not configured (set SEARCH_PROVIDER=brave and SEARCH_API_KEY to enable it)."
+        "Web search is not configured (SEARCH_PROVIDER=disabled, or an "
+        "unknown provider; unset it for the DuckDuckGo fallback or set "
+        "SEARCH_API_KEY for Brave)."
     )
     status_code = 503
 

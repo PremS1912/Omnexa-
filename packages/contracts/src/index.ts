@@ -116,6 +116,16 @@ export type paths = {
     /** Create Run */
     post: operations["create_run_api_v1_agents__agent_id__runs_post"];
   };
+  "/api/v1/audits": {
+    /** List Audits */
+    get: operations["list_audits_api_v1_audits_get"];
+    /** Create Audit */
+    post: operations["create_audit_api_v1_audits_post"];
+  };
+  "/api/v1/audits/{audit_id}": {
+    /** Get Audit */
+    get: operations["get_audit_api_v1_audits__audit_id__get"];
+  };
   "/api/v1/auth/forgot-password": {
     /**
      * Forgot Password
@@ -152,6 +162,18 @@ export type paths = {
      * @description Consume a single-use reset token and set a new password.
      */
     post: operations["reset_password_api_v1_auth_reset_password_post"];
+  };
+  "/api/v1/billing": {
+    /** Get Billing */
+    get: operations["get_billing_api_v1_billing_get"];
+  };
+  "/api/v1/billing/checkout": {
+    /** Create Checkout */
+    post: operations["create_checkout_api_v1_billing_checkout_post"];
+  };
+  "/api/v1/billing/webhook": {
+    /** Stripe Webhook */
+    post: operations["stripe_webhook_api_v1_billing_webhook_post"];
   };
   "/api/v1/browser/sessions": {
     /** List Sessions */
@@ -191,6 +213,44 @@ export type paths = {
      * @description Register the browser.* definitions in the existing tool registry.
      */
     post: operations["register_browser_tools_api_v1_browser_tools_register_post"];
+  };
+  "/api/v1/client-brain": {
+    /** Get Client Brain */
+    get: operations["get_client_brain_api_v1_client_brain_get"];
+    /** Put Client Brain */
+    put: operations["put_client_brain_api_v1_client_brain_put"];
+  };
+  "/api/v1/client-brain/context-pack": {
+    /** Get Context Pack */
+    get: operations["get_context_pack_api_v1_client_brain_context_pack_get"];
+  };
+  "/api/v1/client-brain/creator/calendar": {
+    /** Create Creator Calendar */
+    post: operations["create_creator_calendar_api_v1_client_brain_creator_calendar_post"];
+  };
+  "/api/v1/client-brain/creator/export": {
+    /** Export Creator Pack */
+    get: operations["export_creator_pack_api_v1_client_brain_creator_export_get"];
+  };
+  "/api/v1/client-brain/creator/items": {
+    /** List Creator Items */
+    get: operations["list_creator_items_api_v1_client_brain_creator_items_get"];
+  };
+  "/api/v1/client-brain/creator/items/{item_id}": {
+    /** Patch Creator Item */
+    patch: operations["patch_creator_item_api_v1_client_brain_creator_items__item_id__patch"];
+  };
+  "/api/v1/client-brain/creator/metrics": {
+    /** Record Creator Metrics */
+    post: operations["record_creator_metrics_api_v1_client_brain_creator_metrics_post"];
+  };
+  "/api/v1/client-brain/creator/publish": {
+    /** Publish Creator Item */
+    post: operations["publish_creator_item_api_v1_client_brain_creator_publish_post"];
+  };
+  "/api/v1/client-brain/creator/strategy": {
+    /** Create Creator Strategy */
+    post: operations["create_creator_strategy_api_v1_client_brain_creator_strategy_post"];
   };
   "/api/v1/competitors": {
     /**
@@ -611,6 +671,10 @@ export type paths = {
      * @description Get a job by ID.
      */
     get: operations["get_job_api_v1_jobs__job_id__get"];
+  };
+  "/api/v1/mail/status": {
+    /** Get Mail Status */
+    get: operations["get_mail_status_api_v1_mail_status_get"];
   };
   "/api/v1/markets": {
     /**
@@ -1865,6 +1929,29 @@ export type components = {
      * @enum {string}
      */
     ApprovalStatus: "pending" | "approved" | "rejected" | "expired";
+    /** AuditCreateRequest */
+    AuditCreateRequest: {
+      /** Url */
+      url: string;
+    };
+    /** AuditFinding */
+    AuditFinding: {
+      /** Category */
+      category: string;
+      /** Evidence */
+      evidence: string;
+      /** Fix */
+      fix: string;
+      /** Severity */
+      severity: string;
+      /** Title */
+      title: string;
+    };
+    /** AuditListResponse */
+    AuditListResponse: {
+      /** Items */
+      items: components["schemas"]["AuditReport"][];
+    };
     /** AuditRecordResponse */
     AuditRecordResponse: {
       /** Action Key */
@@ -1899,11 +1986,96 @@ export type components = {
       /** Status */
       status: string;
     };
+    /** AuditReport */
+    AuditReport: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Evidence */
+      evidence?: {
+        [key: string]: unknown;
+      };
+      /** Final Url */
+      final_url?: string | null;
+      /** Findings */
+      findings: components["schemas"]["AuditFinding"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Overall Score */
+      overall_score: number;
+      /** Pages Sampled */
+      pages_sampled: number;
+      scores: components["schemas"]["AuditScores"];
+      /** Status */
+      status: string;
+      /** Top Fixes */
+      top_fixes: string[];
+      /** Url */
+      url: string;
+    };
+    /**
+     * AuditScores
+     * @description Category scores, each 0-10.
+     */
+    AuditScores: {
+      /**
+       * Content
+       * @default 0
+       */
+      content?: number;
+      /**
+       * Performance
+       * @default 0
+       */
+      performance?: number;
+      /**
+       * Seo
+       * @default 0
+       */
+      seo?: number;
+      /**
+       * Trust
+       * @default 0
+       */
+      trust?: number;
+      /**
+       * Ux
+       * @default 0
+       */
+      ux?: number;
+    };
     /**
      * AuthenticationType
      * @enum {string}
      */
     AuthenticationType: "oauth2" | "api_key" | "basic" | "custom";
+    /** BillingResponse */
+    BillingResponse: {
+      /** Current Period End */
+      current_period_end?: string | null;
+      /** Missing Env */
+      missing_env: string[];
+      /**
+       * Plan
+       * @enum {string}
+       */
+      plan: "free" | "pro";
+      /** Plans */
+      plans: components["schemas"]["PlanInfo"][];
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "past_due" | "canceled" | "incomplete";
+      /** Stripe Configured */
+      stripe_configured: boolean;
+      usage: components["schemas"]["UsageInfo"];
+    };
     /** Body_upload_file_api_v1_files_post */
     Body_upload_file_api_v1_files_post: {
       /** File */
@@ -2037,6 +2209,40 @@ export type components = {
       /** Registered */
       registered: string[];
     };
+    /** CalendarRequest */
+    CalendarRequest: {
+      /**
+       * Days
+       * @default 7
+       * @enum {integer}
+       */
+      days?: 7 | 30;
+    };
+    /** CalendarResponse */
+    CalendarResponse: {
+      /** Completeness */
+      completeness: number;
+      /** Gate */
+      gate: string;
+      /** Items */
+      items: components["schemas"]["CreatorItemResponse"][];
+      /** Source */
+      source: string;
+    };
+    /** CheckoutRequest */
+    CheckoutRequest: {
+      /**
+       * Plan
+       * @default pro
+       * @constant
+       */
+      plan?: "pro";
+    };
+    /** CheckoutResponse */
+    CheckoutResponse: {
+      /** Checkout Url */
+      checkout_url: string;
+    };
     /** ChunkResponse */
     ChunkResponse: {
       /** Char End */
@@ -2114,6 +2320,23 @@ export type components = {
       /** Source Id */
       source_id?: string | null;
     };
+    /** ClientBrainResponse */
+    ClientBrainResponse: {
+      /** Completeness */
+      completeness: number;
+      /** Gate */
+      gate: string;
+      /** Missing */
+      missing?: string[];
+      /** Missing Questions */
+      missing_questions?: components["schemas"]["MissingQuestion"][];
+      profile?: components["schemas"]["ProfileResponse"] | null;
+    };
+    /**
+     * ClientType
+     * @enum {string}
+     */
+    ClientType: "business" | "instagram_creator" | "other";
     /**
      * CompetitorBenchmarkItem
      * @description Comparative benchmarking metrics for a domain.
@@ -2964,6 +3187,27 @@ export type components = {
       /** Structure Score */
       structure_score: number;
     };
+    /** ContextPackResponse */
+    ContextPackResponse: {
+      /** Completeness */
+      completeness: number;
+      /** Confirmed Facts */
+      confirmed_facts?: {
+        [key: string]: unknown;
+      };
+      /** Gate */
+      gate: string;
+      /** Instruction */
+      instruction: string;
+      /** Missing */
+      missing?: string[];
+      /** Missing Questions */
+      missing_questions?: components["schemas"]["MissingQuestion"][];
+      /** Unconfirmed Facts */
+      unconfirmed_facts?: {
+        [key: string]: unknown;
+      };
+    };
     /**
      * ConvergedIntelligenceRunRequest
      * @description Request to trigger the converged autonomous intelligence analysis loop.
@@ -3276,6 +3520,68 @@ export type components = {
        * @description Root domain or URL to crawl
        */
       target_domain: string;
+    };
+    /**
+     * CreatorItemKind
+     * @enum {string}
+     */
+    CreatorItemKind: "pillar" | "hook" | "calendar" | "metric" | "learning";
+    /** CreatorItemPatchRequest */
+    CreatorItemPatchRequest: {
+      /** Body */
+      body?: {
+        [key: string]: unknown;
+      } | string | null;
+      /** Scheduled Date */
+      scheduled_date?: string | null;
+      status?: components["schemas"]["CreatorItemStatus"] | null;
+      /** Title */
+      title?: string | null;
+    };
+    /** CreatorItemResponse */
+    CreatorItemResponse: {
+      /** Body */
+      body?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Kind */
+      kind: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Scheduled Date */
+      scheduled_date?: string | null;
+      /** Status */
+      status: string;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /**
+     * CreatorItemStatus
+     * @enum {string}
+     */
+    CreatorItemStatus: "draft" | "approved" | "rejected";
+    /** CreatorItemsResponse */
+    CreatorItemsResponse: {
+      /** Items */
+      items: components["schemas"]["CreatorItemResponse"][];
     };
     /**
      * DailyBriefItem
@@ -3894,6 +4200,13 @@ export type components = {
        */
       truncated?: boolean;
     };
+    /** ExportResponse */
+    ExportResponse: {
+      /** Items */
+      items: components["schemas"]["CreatorItemResponse"][];
+      /** Text */
+      text: string;
+    };
     /** ExtractedTextResponse */
     ExtractedTextResponse: {
       /** Char Count */
@@ -4160,6 +4473,16 @@ export type components = {
       chunk_count: number;
       /** Embedding Is Dev Fallback */
       embedding_is_dev_fallback: boolean;
+      /**
+       * Embedding Is Lexical Fallback
+       * @default false
+       */
+      embedding_is_lexical_fallback?: boolean;
+      /**
+       * Embedding Mode
+       * @default
+       */
+      embedding_mode?: string;
       /** Embedding Model */
       embedding_model: string;
       /**
@@ -4381,6 +4704,18 @@ export type components = {
       email: string;
       /** Password */
       password: string;
+    };
+    /** MailStatusResponse */
+    MailStatusResponse: {
+      /** Configured */
+      configured: boolean;
+      /**
+       * Missing Env
+       * @default []
+       */
+      missing_env?: string[];
+      /** Provider */
+      provider?: string | null;
     };
     /**
      * MarketCreateRequest
@@ -4791,25 +5126,44 @@ export type components = {
       /** Usage Total Tokens */
       usage_total_tokens?: number | null;
     };
-    /** MetricsResponse */
-    MetricsResponse: {
-      error_tracking: components["schemas"]["ErrorTrackingSummary"];
-      /** Max Samples Per Route */
-      max_samples_per_route: number;
-      /** Notes */
-      notes: string;
-      /** Routes */
-      routes: components["schemas"]["RouteMetrics"][];
-      /** Status Classes */
-      status_classes: {
-        [key: string]: number;
-      };
-      /** Total Requests */
-      total_requests: number;
-      /** Total Server Errors */
-      total_server_errors: number;
-      /** Uptime Seconds */
-      uptime_seconds: number;
+    /** MetricsRequest */
+    MetricsRequest: {
+      /**
+       * Comments
+       * @default 0
+       */
+      comments?: number;
+      /** Item Id */
+      item_id?: string | null;
+      /**
+       * Likes
+       * @default 0
+       */
+      likes?: number;
+      /** Note */
+      note?: string | null;
+      /**
+       * Saves
+       * @default 0
+       */
+      saves?: number;
+      /**
+       * Shares
+       * @default 0
+       */
+      shares?: number;
+      /**
+       * Views
+       * @default 0
+       */
+      views?: number;
+    };
+    /** MissingQuestion */
+    MissingQuestion: {
+      /** Field */
+      field: string;
+      /** Question */
+      question: string;
     };
     /** ModelRequest */
     ModelRequest: {
@@ -5517,6 +5871,20 @@ export type components = {
       /** Total */
       total: number;
     };
+    /** PlanInfo */
+    PlanInfo: {
+      /** Features */
+      features: string[];
+      /**
+       * Id
+       * @enum {string}
+       */
+      id: "free" | "pro";
+      /** Name */
+      name: string;
+      /** Price Label */
+      price_label: string;
+    };
     /** PlatformUsageRecordCreate */
     PlatformUsageRecordCreate: {
       /** Metadata Json */
@@ -5594,6 +5962,113 @@ export type components = {
       organization_id?: string | null;
       /** Start Time */
       start_time?: string | null;
+    };
+    /** ProfileResponse */
+    ProfileResponse: {
+      /** Audience */
+      audience?: string | null;
+      /** Avoid Topics */
+      avoid_topics?: string[];
+      /** Channels */
+      channels?: string[];
+      /** Client Type */
+      client_type?: string | null;
+      /**
+       * Confirmed
+       * @default false
+       */
+      confirmed?: boolean;
+      /** Constraints */
+      constraints?: string | null;
+      /** Content Type */
+      content_type?: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Creator Fields */
+      creator_fields?: {
+        [key: string]: unknown;
+      };
+      /** Face On Camera */
+      face_on_camera?: boolean | null;
+      /** Goals */
+      goals?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Instagram Handle */
+      instagram_handle?: string | null;
+      /** Language */
+      language?: string | null;
+      /** Liked Creators */
+      liked_creators?: string[];
+      /** Name */
+      name?: string | null;
+      /** Niche */
+      niche?: string | null;
+      /** Offer */
+      offer?: string | null;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Posting Capacity */
+      posting_capacity?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Website */
+      website?: string | null;
+    };
+    /**
+     * ProfileUpsertRequest
+     * @description Partial profile update; only fields present are changed.
+     */
+    ProfileUpsertRequest: {
+      /** Audience */
+      audience?: string | null;
+      /** Avoid Topics */
+      avoid_topics?: string[] | null;
+      /** Channels */
+      channels?: string[] | null;
+      client_type?: components["schemas"]["ClientType"] | null;
+      /** Confirmed */
+      confirmed?: boolean | null;
+      /** Constraints */
+      constraints?: string | null;
+      /** Content Type */
+      content_type?: string | null;
+      /** Creator Fields */
+      creator_fields?: {
+        [key: string]: unknown;
+      } | null;
+      /** Face On Camera */
+      face_on_camera?: boolean | null;
+      /** Goals */
+      goals?: string | null;
+      /** Instagram Handle */
+      instagram_handle?: string | null;
+      /** Language */
+      language?: string | null;
+      /** Liked Creators */
+      liked_creators?: string[] | null;
+      /** Name */
+      name?: string | null;
+      /** Niche */
+      niche?: string | null;
+      /** Offer */
+      offer?: string | null;
+      /** Posting Capacity */
+      posting_capacity?: string | null;
+      /** Website */
+      website?: string | null;
     };
     /** ProjectCreate */
     ProjectCreate: {
@@ -5694,6 +6169,14 @@ export type components = {
         [key: string]: unknown;
       } | null;
     };
+    /** PublishRequest */
+    PublishRequest: {
+      /**
+       * Item Id
+       * Format: uuid
+       */
+      item_id: string;
+    };
     /**
      * RadarItemResponse
      * @description An item on the Trending Topics Radar.
@@ -5787,6 +6270,16 @@ export type components = {
       chunk_size_chars: number;
       /** Embedding Is Dev Fallback */
       embedding_is_dev_fallback: boolean;
+      /**
+       * Embedding Is Lexical Fallback
+       * @default false
+       */
+      embedding_is_lexical_fallback?: boolean;
+      /**
+       * Embedding Mode
+       * @default
+       */
+      embedding_mode?: string;
       /** Embedding Model */
       embedding_model: string;
       /** Embedding Provider */
@@ -5845,6 +6338,16 @@ export type components = {
     RetrieveResponse: {
       /** Embedding Is Dev Fallback */
       embedding_is_dev_fallback: boolean;
+      /**
+       * Embedding Is Lexical Fallback
+       * @default false
+       */
+      embedding_is_lexical_fallback?: boolean;
+      /**
+       * Embedding Mode
+       * @default
+       */
+      embedding_mode?: string;
       /** Embedding Model */
       embedding_model: string;
       /** Query */
@@ -7051,6 +7554,17 @@ export type components = {
        */
       updated_at: string;
     };
+    /** StrategyResponse */
+    StrategyResponse: {
+      /** Completeness */
+      completeness: number;
+      /** Gate */
+      gate: string;
+      /** Items */
+      items: components["schemas"]["CreatorItemResponse"][];
+      /** Source */
+      source: string;
+    };
     /** SystemHealthOverview */
     SystemHealthOverview: {
       /** Active Models Count */
@@ -7813,6 +8327,17 @@ export type components = {
       /** Topic Name */
       topic_name?: string | null;
     };
+    /** UsageInfo */
+    UsageInfo: {
+      /** Agents */
+      agents: number;
+      /** Audits */
+      audits: number;
+      /** Conversations */
+      conversations: number;
+      /** Files */
+      files: number;
+    };
     /** ValidationError */
     ValidationError: {
       /** Context */
@@ -7825,15 +8350,6 @@ export type components = {
       msg: string;
       /** Error Type */
       type: string;
-    };
-    /** WebhookResponse */
-    WebhookResponse: {
-      /** Accepted */
-      accepted: boolean;
-      /** Event Id */
-      event_id: string;
-      /** Status */
-      status: string;
     };
     /**
      * WorkflowApprovalDecisionRequest
@@ -8206,6 +8722,55 @@ export type components = {
       step_name: string;
       /** Step Type */
       step_type: string;
+    };
+    /** MetricsResponse */
+    omnexa__api__v1__routes__metrics__MetricsResponse: {
+      error_tracking: components["schemas"]["ErrorTrackingSummary"];
+      /** Max Samples Per Route */
+      max_samples_per_route: number;
+      /** Notes */
+      notes: string;
+      /** Routes */
+      routes: components["schemas"]["RouteMetrics"][];
+      /** Status Classes */
+      status_classes: {
+        [key: string]: number;
+      };
+      /** Total Requests */
+      total_requests: number;
+      /** Total Server Errors */
+      total_server_errors: number;
+      /** Uptime Seconds */
+      uptime_seconds: number;
+    };
+    /** WebhookResponse */
+    omnexa__domains__billing__schemas__WebhookResponse: {
+      /**
+       * Handled
+       * @default false
+       */
+      handled?: boolean;
+      /**
+       * Received
+       * @default true
+       */
+      received?: boolean;
+    };
+    /** MetricsResponse */
+    omnexa__domains__client_brain__schemas__MetricsResponse: {
+      /** Items */
+      items: components["schemas"]["CreatorItemResponse"][];
+      learning: components["schemas"]["CreatorItemResponse"];
+      metric: components["schemas"]["CreatorItemResponse"];
+    };
+    /** WebhookResponse */
+    omnexa__domains__integrations__schemas__WebhookResponse: {
+      /** Accepted */
+      accepted: boolean;
+      /** Event Id */
+      event_id: string;
+      /** Status */
+      status: string;
     };
   };
   responses: never;
@@ -9016,6 +9581,81 @@ export type operations = {
       };
     };
   };
+  /** List Audits */
+  list_audits_api_v1_audits_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AuditListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Audit */
+  create_audit_api_v1_audits_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AuditCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["AuditReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Audit */
+  get_audit_api_v1_audits__audit_id__get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+      path: {
+        audit_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AuditReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /**
    * Forgot Password
    * @description Request a reset email. Always the same generic response.
@@ -9206,6 +9846,77 @@ export type operations = {
       200: {
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Billing */
+  get_billing_api_v1_billing_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BillingResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Checkout */
+  create_checkout_api_v1_billing_checkout_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CheckoutRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CheckoutResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Stripe Webhook */
+  stripe_webhook_api_v1_billing_webhook_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["omnexa__domains__billing__schemas__WebhookResponse"];
         };
       };
       /** @description Validation Error */
@@ -9461,6 +10172,255 @@ export type operations = {
       200: {
         content: {
           "application/json": components["schemas"]["BrowserToolsRegisterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Client Brain */
+  get_client_brain_api_v1_client_brain_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ClientBrainResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Put Client Brain */
+  put_client_brain_api_v1_client_brain_put: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProfileUpsertRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ClientBrainResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Context Pack */
+  get_context_pack_api_v1_client_brain_context_pack_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ContextPackResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Creator Calendar */
+  create_creator_calendar_api_v1_client_brain_creator_calendar_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalendarRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["CalendarResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Export Creator Pack */
+  export_creator_pack_api_v1_client_brain_creator_export_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExportResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Creator Items */
+  list_creator_items_api_v1_client_brain_creator_items_get: {
+    parameters: {
+      query?: {
+        kind?: components["schemas"]["CreatorItemKind"] | null;
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CreatorItemsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Patch Creator Item */
+  patch_creator_item_api_v1_client_brain_creator_items__item_id__patch: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+      path: {
+        item_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatorItemPatchRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CreatorItemResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Record Creator Metrics */
+  record_creator_metrics_api_v1_client_brain_creator_metrics_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MetricsRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["omnexa__domains__client_brain__schemas__MetricsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Publish Creator Item */
+  publish_creator_item_api_v1_client_brain_creator_publish_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PublishRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Creator Strategy */
+  create_creator_strategy_api_v1_client_brain_creator_strategy_post: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["StrategyResponse"];
         };
       };
       /** @description Validation Error */
@@ -11843,6 +12803,28 @@ export type operations = {
       };
     };
   };
+  /** Get Mail Status */
+  get_mail_status_api_v1_mail_status_get: {
+    parameters: {
+      query?: {
+        request?: unknown;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MailStatusResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /**
    * List Markets
    * @description List defined target markets for the organization.
@@ -12361,7 +13343,7 @@ export type operations = {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["MetricsResponse"];
+          "application/json": components["schemas"]["omnexa__api__v1__routes__metrics__MetricsResponse"];
         };
       };
       /** @description Validation Error */
@@ -15174,7 +16156,7 @@ export type operations = {
       /** @description Successful Response */
       202: {
         content: {
-          "application/json": components["schemas"]["WebhookResponse"];
+          "application/json": components["schemas"]["omnexa__domains__integrations__schemas__WebhookResponse"];
         };
       };
       /** @description Validation Error */
@@ -15655,8 +16637,14 @@ export type ApprovalDecision = components['schemas']['ApprovalDecision'];
 export type ApprovalRequest = components['schemas']['ApprovalRequest'];
 export type ApprovalResponse = components['schemas']['ApprovalResponse'];
 export type ApprovalStatus = components['schemas']['ApprovalStatus'];
+export type AuditCreateRequest = components['schemas']['AuditCreateRequest'];
+export type AuditFinding = components['schemas']['AuditFinding'];
+export type AuditListResponse = components['schemas']['AuditListResponse'];
 export type AuditRecordResponse = components['schemas']['AuditRecordResponse'];
+export type AuditReport = components['schemas']['AuditReport'];
+export type AuditScores = components['schemas']['AuditScores'];
 export type AuthenticationType = components['schemas']['AuthenticationType'];
+export type BillingResponse = components['schemas']['BillingResponse'];
 export type Body_upload_file_api_v1_files_post = components['schemas']['Body_upload_file_api_v1_files_post'];
 export type BrowserActionRequest = components['schemas']['BrowserActionRequest'];
 export type BrowserActionResponse = components['schemas']['BrowserActionResponse'];
@@ -15664,9 +16652,15 @@ export type BrowserSessionCreate = components['schemas']['BrowserSessionCreate']
 export type BrowserSessionResponse = components['schemas']['BrowserSessionResponse'];
 export type BrowserToolResponse = components['schemas']['BrowserToolResponse'];
 export type BrowserToolsRegisterResponse = components['schemas']['BrowserToolsRegisterResponse'];
+export type CalendarRequest = components['schemas']['CalendarRequest'];
+export type CalendarResponse = components['schemas']['CalendarResponse'];
+export type CheckoutRequest = components['schemas']['CheckoutRequest'];
+export type CheckoutResponse = components['schemas']['CheckoutResponse'];
 export type ChunkResponse = components['schemas']['ChunkResponse'];
 export type Citation = components['schemas']['Citation'];
 export type ClaimGroundingResult = components['schemas']['ClaimGroundingResult'];
+export type ClientBrainResponse = components['schemas']['ClientBrainResponse'];
+export type ClientType = components['schemas']['ClientType'];
 export type CompetitorBenchmarkItem = components['schemas']['CompetitorBenchmarkItem'];
 export type CompetitorBenchmarkResponse = components['schemas']['CompetitorBenchmarkResponse'];
 export type CompetitorCreateRequest = components['schemas']['CompetitorCreateRequest'];
@@ -15697,6 +16691,7 @@ export type ContentGapAnalysisResponse = components['schemas']['ContentGapAnalys
 export type ContentGapItem = components['schemas']['ContentGapItem'];
 export type ContentOptimizationRequest = components['schemas']['ContentOptimizationRequest'];
 export type ContentOptimizationResponse = components['schemas']['ContentOptimizationResponse'];
+export type ContextPackResponse = components['schemas']['ContextPackResponse'];
 export type ConvergedIntelligenceRunRequest = components['schemas']['ConvergedIntelligenceRunRequest'];
 export type ConvergedIntelligenceRunResponse = components['schemas']['ConvergedIntelligenceRunResponse'];
 export type ConvergedRecommendationDecisionRequest = components['schemas']['ConvergedRecommendationDecisionRequest'];
@@ -15708,6 +16703,11 @@ export type ConversationListResponse = components['schemas']['ConversationListRe
 export type ConversationResponse = components['schemas']['ConversationResponse'];
 export type CrawlComparisonResponse = components['schemas']['CrawlComparisonResponse'];
 export type CrawlCreateRequest = components['schemas']['CrawlCreateRequest'];
+export type CreatorItemKind = components['schemas']['CreatorItemKind'];
+export type CreatorItemPatchRequest = components['schemas']['CreatorItemPatchRequest'];
+export type CreatorItemResponse = components['schemas']['CreatorItemResponse'];
+export type CreatorItemStatus = components['schemas']['CreatorItemStatus'];
+export type CreatorItemsResponse = components['schemas']['CreatorItemsResponse'];
 export type DailyBriefItem = components['schemas']['DailyBriefItem'];
 export type DailyBriefResponse = components['schemas']['DailyBriefResponse'];
 export type DatasetCreate = components['schemas']['DatasetCreate'];
@@ -15734,6 +16734,7 @@ export type ExamplesCreate = components['schemas']['ExamplesCreate'];
 export type ExecuteByNameRequest = components['schemas']['ExecuteByNameRequest'];
 export type ExecuteToolRequest = components['schemas']['ExecuteToolRequest'];
 export type ExecuteToolResponse = components['schemas']['ExecuteToolResponse'];
+export type ExportResponse = components['schemas']['ExportResponse'];
 export type ExtractedTextResponse = components['schemas']['ExtractedTextResponse'];
 export type FeatureFlagCreate = components['schemas']['FeatureFlagCreate'];
 export type FeatureFlagListResponse = components['schemas']['FeatureFlagListResponse'];
@@ -15760,6 +16761,7 @@ export type KeywordGapItem = components['schemas']['KeywordGapItem'];
 export type KeywordGapSummary = components['schemas']['KeywordGapSummary'];
 export type LinkGraphResponse = components['schemas']['LinkGraphResponse'];
 export type LoginRequest = components['schemas']['LoginRequest'];
+export type MailStatusResponse = components['schemas']['MailStatusResponse'];
 export type MarketCreateRequest = components['schemas']['MarketCreateRequest'];
 export type MarketListResponse = components['schemas']['MarketListResponse'];
 export type MarketResponse = components['schemas']['MarketResponse'];
@@ -15777,7 +16779,8 @@ export type MemoryUpdateRequest = components['schemas']['MemoryUpdateRequest'];
 export type MessageCreate = components['schemas']['MessageCreate'];
 export type MessageListResponse = components['schemas']['MessageListResponse'];
 export type MessageResponse = components['schemas']['MessageResponse'];
-export type MetricsResponse = components['schemas']['MetricsResponse'];
+export type MetricsRequest = components['schemas']['MetricsRequest'];
+export type MissingQuestion = components['schemas']['MissingQuestion'];
 export type ModelRequest = components['schemas']['ModelRequest'];
 export type ModelResponse = components['schemas']['ModelResponse'];
 export type ModelRoutingPolicyCreate = components['schemas']['ModelRoutingPolicyCreate'];
@@ -15806,16 +16809,20 @@ export type PaginatedResponse_SEOLinkResponse_ = components['schemas']['Paginate
 export type PaginatedResponse_SEOMetricObservationResponse_ = components['schemas']['PaginatedResponse_SEOMetricObservationResponse_'];
 export type PaginatedResponse_SEOPageResponse_ = components['schemas']['PaginatedResponse_SEOPageResponse_'];
 export type PaginatedResponse_SEOSiteResponse_ = components['schemas']['PaginatedResponse_SEOSiteResponse_'];
+export type PlanInfo = components['schemas']['PlanInfo'];
 export type PlatformUsageRecordCreate = components['schemas']['PlatformUsageRecordCreate'];
 export type PlatformUsageRecordRead = components['schemas']['PlatformUsageRecordRead'];
 export type PlatformUsageSummaryItem = components['schemas']['PlatformUsageSummaryItem'];
 export type PlatformUsageSummaryResponse = components['schemas']['PlatformUsageSummaryResponse'];
+export type ProfileResponse = components['schemas']['ProfileResponse'];
+export type ProfileUpsertRequest = components['schemas']['ProfileUpsertRequest'];
 export type ProjectCreate = components['schemas']['ProjectCreate'];
 export type ProjectListResponse = components['schemas']['ProjectListResponse'];
 export type ProjectResponse = components['schemas']['ProjectResponse'];
 export type ProviderRequest = components['schemas']['ProviderRequest'];
 export type ProviderResponse = components['schemas']['ProviderResponse'];
 export type ProviderUpdate = components['schemas']['ProviderUpdate'];
+export type PublishRequest = components['schemas']['PublishRequest'];
 export type RadarItemResponse = components['schemas']['RadarItemResponse'];
 export type RadarViewResponse = components['schemas']['RadarViewResponse'];
 export type RagStatusResponse = components['schemas']['RagStatusResponse'];
@@ -15864,6 +16871,7 @@ export type SearchResult = components['schemas']['SearchResult'];
 export type SearchStatusResponse = components['schemas']['SearchStatusResponse'];
 export type ShareOfVoiceItem = components['schemas']['ShareOfVoiceItem'];
 export type StoredFileResponse = components['schemas']['StoredFileResponse'];
+export type StrategyResponse = components['schemas']['StrategyResponse'];
 export type SystemHealthOverview = components['schemas']['SystemHealthOverview'];
 export type SystemSettingCreate = components['schemas']['SystemSettingCreate'];
 export type SystemSettingListResponse = components['schemas']['SystemSettingListResponse'];
@@ -15891,8 +16899,8 @@ export type TrendWatchlistCreateRequest = components['schemas']['TrendWatchlistC
 export type TrendWatchlistListResponse = components['schemas']['TrendWatchlistListResponse'];
 export type TrendWatchlistResponse = components['schemas']['TrendWatchlistResponse'];
 export type TrendWatchlistUpdateRequest = components['schemas']['TrendWatchlistUpdateRequest'];
+export type UsageInfo = components['schemas']['UsageInfo'];
 export type ValidationError = components['schemas']['ValidationError'];
-export type WebhookResponse = components['schemas']['WebhookResponse'];
 export type WorkflowApprovalDecisionRequest = components['schemas']['WorkflowApprovalDecisionRequest'];
 export type WorkflowApprovalListResponse = components['schemas']['WorkflowApprovalListResponse'];
 export type WorkflowApprovalRead = components['schemas']['WorkflowApprovalRead'];
@@ -15905,6 +16913,10 @@ export type WorkflowRunListResponse = components['schemas']['WorkflowRunListResp
 export type WorkflowRunRead = components['schemas']['WorkflowRunRead'];
 export type WorkflowRunTriggerRequest = components['schemas']['WorkflowRunTriggerRequest'];
 export type WorkflowStepRunRead = components['schemas']['WorkflowStepRunRead'];
+export type omnexa__api__v1__routes__metrics__MetricsResponse = components['schemas']['omnexa__api__v1__routes__metrics__MetricsResponse'];
+export type omnexa__domains__billing__schemas__WebhookResponse = components['schemas']['omnexa__domains__billing__schemas__WebhookResponse'];
+export type omnexa__domains__client_brain__schemas__MetricsResponse = components['schemas']['omnexa__domains__client_brain__schemas__MetricsResponse'];
+export type omnexa__domains__integrations__schemas__WebhookResponse = components['schemas']['omnexa__domains__integrations__schemas__WebhookResponse'];
 
 export interface HealthResponse {
   status: string;

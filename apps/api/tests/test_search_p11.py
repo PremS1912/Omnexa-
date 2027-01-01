@@ -1,8 +1,9 @@
 """P11 — Web search tests.
 
 No network: the Brave adapter is exercised through an httpx
-MockTransport. Fail-closed behaviour (no provider / no key / fake in
-production / unknown provider) is asserted at factory and API level.
+MockTransport. Disabled / fake-in-production / unknown-provider
+behaviour is asserted at factory and API level; the no-key
+DuckDuckGo fallback has its own suite (test_search_fallback.py).
 """
 
 import uuid
@@ -22,6 +23,7 @@ from omnexa.domains.search.exceptions import (
 from omnexa.domains.search.providers import (
     BRAVE_SEARCH_URL,
     BraveSearchProvider,
+    DuckDuckGoLiteSearchProvider,
     FakeSearchProvider,
     build_search_provider,
 )
@@ -136,10 +138,16 @@ async def test_brave_adapter_errors_are_typed_and_honest() -> None:
 
 
 def test_factory_fails_closed() -> None:
+    # No key: labelled DuckDuckGo fallback, not a failure.
+    for provider_name in ("", "auto", "brave"):
+        fallback = build_search_provider(
+            _settings(search_provider=provider_name, search_api_key="")
+        )
+        assert isinstance(fallback, DuckDuckGoLiteSearchProvider)
+        assert fallback.name == "duckduckgo-lite"
+        assert fallback.is_fake is False
     with pytest.raises(SearchNotConfigured):
-        build_search_provider(_settings(search_provider="", search_api_key=""))
-    with pytest.raises(SearchNotConfigured):
-        build_search_provider(_settings(search_provider="brave", search_api_key=""))
+        build_search_provider(_settings(search_provider="disabled", search_api_key=""))
     with pytest.raises(SearchNotConfigured):
         build_search_provider(
             _settings(app_env="production", search_provider="fake", search_api_key="")
@@ -162,7 +170,7 @@ def test_factory_fails_closed() -> None:
 async def test_search_api_unconfigured_is_503_not_fake(async_client: AsyncClient) -> None:
     token = await _register(async_client, "p11off")
     app.dependency_overrides[get_settings] = lambda: _settings(
-        search_provider="", search_api_key=""
+        search_provider="disabled", search_api_key=""
     )
     try:
         response = await async_client.post(

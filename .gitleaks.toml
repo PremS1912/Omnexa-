@@ -5,7 +5,7 @@ useDefault = true
 
 # Intentional fake values used to test secret rejection and CI-only
 # throwaway credentials. Real secrets must never be committed.
-[[allowlists]]
+[allowlist]
 description = "Fake test and CI-only credentials"
 regexes = [
   '''^abcd1234efgh5678$''',
@@ -13,4 +13,6 @@ regexes = [
   '''^ci-test-secret-ci-test-secret-0123456789$''',
   '''^ci-integration-secret$''',
   '''^01234567890123456789012345678901$''',
+  '''^prod-key-[0-9]+abcdef[0-9]*$''',
+  '''^test-encryption-key-[0-9]+abcdef$''',
 ]

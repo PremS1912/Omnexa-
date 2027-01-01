@@ -53,6 +53,39 @@ TS contract in sync (drift check pass), Playwright auth journey
 (incl. logout) passed, live smoke (register/upload/RAG/memory/agent/
 chat/logout + web pages) passed.
 
+## Understanding-first v2 (2027-01-01, local branch)
+
+New in `feat/understanding-first-v2` (not deployed until merged + Render sync):
+
+- **Understand / Client Brain** (`/understand`): client type, niche, audience, offer/content,
+  language, goals, channels, constraints, confirmed flag, completeness % with gates
+  (0–39 discovery, 40–69 draft only, 70–89 strategy with approval, 90+ fuller).
+  `GET /api/v1/client-brain/context-pack` exposes confirmed facts + missing questions;
+  chat shows the completeness banner. Agents must not invent client facts.
+- **Instagram Creator**: onboarding questions, strategy (pillars/hooks) and 7/30-day
+  calendar drafts (AI gateway when available, otherwise clearly-labelled template),
+  approve/reject queue, export pack, manual metrics + learning notes.
+  Publishing is honestly blocked until Meta OAuth + app review are configured.
+- **Website Audit** (`/audit`): SSRF-guarded fetch of homepage/robots/sitemap + sampled
+  pages, deterministic content/UX/SEO/trust/performance-signal scores, findings with
+  evidence and top fixes, persisted per organisation.
+- **Document search**: works without an embedding key via labelled lexical search;
+  set `RAG_EMBEDDING_PROVIDER=gateway` + `RAG_EMBEDDING_MODEL` for semantic search.
+- **Web search**: works out of the box via DuckDuckGo Lite fallback; set
+  `SEARCH_PROVIDER=brave` + `SEARCH_API_KEY` for Brave. `SEARCH_PROVIDER=disabled` turns it off.
+- **Password-reset email**: set SMTP (`SMTP_HOST`, `SMTP_FROM`, optionally
+  `SMTP_USERNAME`/`SMTP_PASSWORD`) **or** Resend (`RESEND_API_KEY`, `RESEND_FROM`);
+  `MAIL_PROVIDER=auto|smtp|resend`. Settings shows configured/missing env names.
+- **Billing** (`/billing`): Free/Pro plans, usage counts, Stripe Checkout + signed
+  webhook when `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_PRO`
+  are set; otherwise upgrade fails closed naming the missing env vars.
+- AI model default is `gemini/gemini-3.1-flash-lite` via OmniRoute
+  (`OMNIROUTE_MODEL`/`AI_MODEL` in `render.yaml`).
+
+Owner env steps: Brave key (optional), SMTP or Resend credentials, Stripe keys +
+price + webhook endpoint (`/api/v1/billing/webhook`), Meta app/OAuth for Instagram
+publishing. Never paste secret values into chat/issues.
+
 ---
 
 ## What OMNEXA is intended to become
